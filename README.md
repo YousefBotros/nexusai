@@ -15,8 +15,14 @@ security, evaluation, observability, and cloud deployment.
 - `infra/` — Docker and Terraform
 - `docs/` — plan, architecture, ADRs, reports
 
-## Local setup (filled in during Phase 0)
+## Local setup
+
+Prerequisites: Python 3.11+, [uv](https://docs.astral.sh/uv/), Docker with Compose v2.
 
 1. `cp .env.example .env` and fill in your keys (never commit `.env`).
-2. `make up` — start PostgreSQL, Redis, and Qdrant.
-3. `make test` — run the test suite.
+2. `make install` — install dependencies and git hooks.
+3. `make up` — start PostgreSQL, Redis, and Qdrant and wait until healthy.
+4. `make smoke` — verify infra and external APIs (keys left empty are skipped).
+5. `make test` / `make lint` — run tests and lint/type checks.
+
+Run `make help` for all targets. Architecture decisions live in [docs/adr/](docs/adr/).
