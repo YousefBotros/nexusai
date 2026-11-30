@@ -1,0 +1,767 @@
+# NexusAI — Master Project Plan
+
+> **Purpose:** Turn the NexusAI project brief into an ordered, checkable plan covering *all* the work before any code is written.
+> **Created:** 2026-11-30 · **Status:** Planning · **Owner:** Solo developer
+
+---
+
+## 0. How to Use This Plan
+
+- Every phase has **Goal → Tasks → Deliverables → Exit Criteria**. A phase is *done* only when its exit criteria pass, not when the code "looks finished".
+- Tasks are checkboxes (`- [ ]`). Tick them in this file or mirror them as GitHub Issues in a Project board.
+- **Schedule assumption:** ~15–20 hours/week → **~24 weeks**. If you work full-time (~40 h/week), compress to **~12–14 weeks**. Everything below is expressed as "Week N" so you can scale it.
+- **Golden rule:** every phase ends with software that **runs, is tested, and can be demoed**. Never move on with something half-working.
+
+---
+
+## 1. Strategy: How Not to Drown
+
+This brief is large. These rules keep it finishable.
+
+1. **Vertical slices, not layers.** Get one thin path working end-to-end (upload → ingest → ask → cited answer) early, then deepen each part.
+2. **Tenant-aware from day one.** Retrofitting multi-tenancy is painful. Every table and every Qdrant payload carries `org_id` from the first migration.
+3. **Auth-lite early, full security later.** Phase 1 adds basic JWT login with `org_id` in the token. Phase 5 hardens it into full RBAC/guardrails. *(This is a deliberate change from the brief's order.)*
+4. **Evaluation starts in Phase 2, not Phase 7.** Build the golden dataset while you ingest documents. Every RAG change from Phase 3 onward is measured against it. Phase 7 formalizes it.
+5. **Depth in one domain beats breadth.** Pick one demo domain (Section 4) and make it excellent.
+6. **Mock the outside world, make the core real.** Use a mock ERP/expense API; keep retrieval, agents, security, and evaluation genuinely engineered.
+7. **Write ADRs as you decide**, not at the end (Section 6). They become your interview talking points.
+8. **Keep an experiment log** (`docs/experiments.md`): config → metrics table. "Hybrid + rerank improved Recall@5 from 0.71 to 0.88" is the sentence that wins interviews.
+9. **Control cost.** Use Gemini's cheaper/free tiers for development, cache aggressively, run only a small eval subset in CI.
+
+---
+
+## 2. Scope Tiers (Decide What Is Non-Negotiable)
+
+| Tier | Meaning | Contents |
+|------|---------|----------|
+| **Tier 1 — Must ship** | The defensible core. If only this exists, the project still works in interviews. | Ingestion pipeline · Hybrid RAG + rerank + citations · LangGraph agent with HITL · Reimbursement workflow · JWT + RBAC + tenant isolation · Core guardrails · Eval framework with metrics · Structured logs + Prometheus/Grafana basics · Docker + CI · Deployed on Cloud Run |
+| **Tier 2 — Should ship** | What makes it "enterprise-grade". | Full OpenTelemetry tracing · Sentry · LangSmith dashboards · Circuit breakers + provider fallback · Second workflow · Locust load report · Terraform · Backup/restore drill · Prompt-injection red-team suite |
+| **Tier 3 — Stretch** | Impressive if time allows. | Semantic cache · Contextual retrieval · External OAuth IdP (Google/Keycloak) · WebSockets · Multi-agent supervisor pattern · Near-duplicate detection · Postgres Row-Level Security |
+
+If a phase falls behind, cut from Tier 3 first, then Tier 2 (see Section 12).
+
+---
+
+## 3. Roadmap Overview
+
+| Phase | Name | Weeks | Main Output | Tier |
+|-------|------|-------|-------------|------|
+| 0 | Setup & Foundations | 1 | Repo, tooling, local stack, ADR template, demo data plan | 1 |
+| 1 | Backend Foundation & Database | 2–3 | FastAPI skeleton, Postgres schema, migrations, auth-lite, CI | 1 |
+| 2 | Document Ingestion & Processing | 4–5 | Async ingestion pipeline → Qdrant, status tracking, golden set v0 | 1 |
+| 3 | Advanced RAG | 6–8 | Hybrid retrieval, rewriting, rerank, citations, ablation results | 1 |
+| 4 | LangGraph Agent Orchestration | 9–11 | Intent routing, planning, tools, memory, HITL | 1 |
+| 5 | Enterprise Auth & AI Security | 12–13 | Full RBAC, tenant isolation, guardrails, rate limiting, audit | 1 |
+| 6 | Business Workflow Automation | 14–15 | Reimbursement workflow end-to-end, approvals, audit trail | 1 |
+| 7 | AI Evaluation & Testing | 16–17 | Metrics suite, regression gate, security + load tests | 1–2 |
+| 8 | Observability & Monitoring | 18–19 | Traces, metrics, dashboards, cost tracking, alerts | 1–2 |
+| 9 | Reliability & Scalability | 20–21 | Caching, retries, breakers, fallback, DLQ, backup, chaos tests | 2 |
+| 10 | Docker, CI/CD & Cloud | 22–23 | Terraform, Cloud Run deployment, rollback, smoke tests | 1–2 |
+| 11 | Finalization & Interview Prep | 24 | Docs, reports, demo video, interview pack | 1 |
+
+> Docker Compose and a basic GitHub Actions pipeline start in **Phase 0/1**. Phase 10 only adds cloud deployment, Terraform, and release automation.
+
+---
+
+## 4. Demo Domain & Data
+
+Pick **one** domain and fake it convincingly.
+
+**Recommended domain:** internal HR / finance / IT policy knowledge for a bank or telecom (fits the reimbursement example and your target employers).
+
+**Seed data plan (synthetic, no real confidential data):**
+
+- **2 organizations** (e.g., `AcmeBank`, `TelcoCo`) → proves tenant isolation.
+- **3 departments each** (HR, Finance, IT) → proves department-level permissions.
+- **5 users per org** with roles: `employee`, `manager`, `dept_admin`, `org_admin`, plus one `auditor`.
+- **~30–50 documents per org** in mixed formats (PDF, DOCX, TXT, CSV): expense policy, travel policy, leave policy, IT security policy, product FAQs, org charts, expense-limit tables (CSV).
+- Include **deliberate traps**: contradictory policy versions, near-duplicate files, a restricted HR document, a document containing an embedded prompt injection, a scanned-style messy PDF.
+
+**Tasks**
+- [ ] Generate synthetic documents (use an LLM, then hand-edit for realism and traps).
+- [ ] Write `scripts/seed_demo.py` that creates orgs, departments, users, roles, and uploads documents.
+- [ ] Document the demo domain in `docs/demo-domain.md`.
+
+---
+
+## 5. Target Repository Layout
+
+```text
+nexusai/
+├── src/nexusai/
+│   ├── core/            # config (pydantic-settings), logging, exceptions, constants
+│   ├── api/
+│   │   ├── v1/          # routers: auth, orgs, users, documents, chat, workflows, approvals, eval, admin
+│   │   ├── deps.py      # dependency injection (db session, current user, scope)
+│   │   └── middleware/  # request-id, rate limit, audit, error handling
+│   ├── db/
+│   │   ├── models/      # SQLAlchemy models
+│   │   ├── repositories/# data-access layer (tenant-scoped base repo)
+│   │   └── migrations/  # Alembic
+│   ├── services/        # business logic layer
+│   ├── ingestion/       # parsers, cleaners, chunkers, metadata, embedders, indexers
+│   ├── rag/             # retrievers, query transforms, reranker, compression, generation, citations
+│   ├── agents/          # LangGraph graphs, nodes, state, tools registry, memory
+│   ├── workflows/       # workflow definitions, business rules, extractors
+│   ├── security/        # authn/authz, RBAC, guardrails, PII, injection detection
+│   ├── observability/   # logging, tracing, metrics, cost tracking
+│   ├── evaluation/      # datasets, metrics, runners, reports
+│   ├── resilience/      # retry, circuit breaker, fallback, idempotency
+│   └── workers/         # Celery app and tasks
+├── apps/
+│   ├── ui/              # Streamlit frontend
+│   └── mock_erp/        # tiny FastAPI service simulating expense/ERP API
+├── tests/
+│   ├── unit/  integration/  api/  security/  rag/  agents/  load/
+├── eval/
+│   ├── datasets/        # golden Q&A, agent tasks, attack prompts
+│   └── reports/
+├── infra/
+│   ├── docker/          # Dockerfiles, compose files, otel/prometheus/grafana configs
+│   └── terraform/
+├── docs/
+│   ├── architecture.md  adr/  api.md  runbook.md  experiments.md  reports/
+├── scripts/             # seed_demo.py, backup, utilities
+├── .github/workflows/
+├── pyproject.toml  Makefile  .pre-commit-config.yaml  README.md
+```
+
+**Tooling decisions (Phase 0):** `uv` or Poetry for dependencies · `ruff` (lint + format) · `mypy` (type check) · `pre-commit` · `pytest` · `Makefile` for common commands.
+
+---
+
+## 6. ADR Backlog (Engineering Decision Records)
+
+Write one short ADR (Context → Options → Decision → Consequences) per item, at the phase shown.
+
+| # | Decision | Phase |
+|---|----------|-------|
+| 1 | Monolith with modular layers vs. microservices | 0 |
+| 2 | Tenant isolation strategy: shared tables + `org_id` (+ optional RLS) vs. schema/DB per tenant | 1 |
+| 3 | Chunking strategy (recursive vs. structure-aware) and chunk size/overlap | 2 |
+| 4 | Embedding model, dimension, and model-version pinning | 2 |
+| 5 | Qdrant layout: single collection with tenant payload filter vs. collection per tenant | 2 |
+| 6 | Document versioning and re-index strategy (blue/green swap) | 2 |
+| 7 | Hybrid search fusion method (RRF vs. weighted) | 3 |
+| 8 | Reranker placement and candidate count | 3 |
+| 9 | Citation format and verification approach | 3 |
+| 10 | Agent graph shape: single graph with subgraphs vs. multi-agent supervisor | 4 |
+| 11 | Checkpointer/persistence for agent state and HITL | 4 |
+| 12 | Authorization model: RBAC + document ACL, and where it is enforced | 5 |
+| 13 | Guardrail layering (what is deterministic vs. LLM-based) | 5 |
+| 14 | "LLM proposes, code validates, human approves" workflow principle | 6 |
+| 15 | Eval judge model choice and calibration | 7 |
+| 16 | Cache key design (must be org + permission scoped) | 9 |
+| 17 | Celery on Cloud Run vs. alternatives; DLQ design | 9/10 |
+| 18 | Redis/Postgres/Qdrant hosting choices and cost trade-offs | 10 |
+
+---
+
+# PART A — PHASE-BY-PHASE EXECUTION PLAN
+
+---
+
+## Phase 0 — Setup & Foundations *(Week 1)*
+
+**Goal:** A clean, reproducible workspace so later phases never fight tooling.
+
+**Tasks**
+- [ ] Create GitHub repo, `README` skeleton, license, `.gitignore`, `.env.example`.
+- [ ] Set up Python environment (3.11/3.12), dependency manager, `ruff`, `mypy`, `pre-commit`.
+- [ ] Create `docker-compose.yml` with **PostgreSQL, Redis, Qdrant** (+ named volumes, healthchecks).
+- [ ] Create `Makefile` targets: `up`, `down`, `test`, `lint`, `migrate`, `seed`, `fmt`.
+- [ ] Add GitHub Actions workflow: lint + type-check + unit tests (will run almost nothing at first — that is fine).
+- [ ] Create GitHub Project board; convert this plan's phases into milestones and the first 2 phases into issues.
+- [ ] Create `docs/adr/0000-template.md` and write ADR-1.
+- [ ] Create API keys (Gemini/OpenAI, Jina, LangSmith) and store them only in `.env`; confirm nothing secret is committed.
+- [ ] Smoke-test each external service with a 10-line script (embed one sentence with Jina; call the LLM once; write/read one Qdrant point).
+- [ ] Decide the demo domain and start generating seed documents (Section 4).
+
+**Deliverables:** repo skeleton, running local stack, green CI, ADR template, smoke-test script.
+
+**Exit criteria:** `make up && make test` works on a fresh clone; CI is green; all three infrastructure containers report healthy.
+
+---
+
+## Phase 1 — Backend Foundation & Database *(Weeks 2–3)*
+
+**Goal:** A well-structured FastAPI backend with the relational schema, migrations, and basic authentication.
+
+**Tasks**
+- [ ] **Config:** `pydantic-settings` with environment-based config (dev/test/prod).
+- [ ] **App factory:** FastAPI app, API versioning (`/api/v1`), router registration, OpenAPI tags and metadata.
+- [ ] **Logging:** structured JSON logging with a request ID attached to every log line.
+- [ ] **Error handling:** centralized exception handlers returning a consistent error schema (code, message, request_id).
+- [ ] **Database:** async SQLAlchemy engine/session, connection pooling configured, dependency-injected session.
+- [ ] **Models (v1):** organizations, departments, users, roles, user_roles, documents (metadata), conversations, messages, audit_logs (see Appendix A).
+- [ ] **Alembic:** initial migration; migration check in CI.
+- [ ] **Layers:** repository layer (with a tenant-scoped base repository that *always* filters by `org_id`) and service layer; routers stay thin.
+- [ ] **Auth-lite:** register/login endpoints, password hashing (argon2/bcrypt), JWT access token containing `sub`, `org_id`, `roles`; `get_current_user` dependency.
+- [ ] **Pagination & filtering:** reusable pagination (cursor or page/size) and filter helpers.
+- [ ] **Health endpoints:** `/health/live` and `/health/ready` (checks Postgres, Redis, Qdrant).
+- [ ] **Tests:** pytest + HTTPX async client; test DB (testcontainers or compose); fixtures for orgs/users; first API tests.
+- [ ] **CI:** run tests against service containers in GitHub Actions.
+
+**Deliverables:** running API with Swagger docs, migrations, seeded demo users, passing tests.
+
+**Exit criteria:** a user from Org A can register, log in, and call a protected endpoint; a repository query without `org_id` is impossible by design (test proves it); CI runs migrations + tests green.
+
+**Interview angle:** layered architecture, dependency injection, why tenant scoping lives in the repository base class.
+
+---
+
+## Phase 2 — Document Ingestion & Processing *(Weeks 4–5)*
+
+**Goal:** Reliable, asynchronous, idempotent ingestion from upload to searchable vectors.
+
+**Pipeline stages**
+```text
+Upload → Store file → Create document/version/job → [Celery]
+  Parse → Clean/normalize → Chunk → Extract metadata → Embed (batched) → Upsert to Qdrant → Mark ready
+```
+
+**Tasks**
+- [ ] **Upload API:** `POST /documents` (multipart), file type + size validation, store file via a storage abstraction (local volume now; GCS-ready later).
+- [ ] **Parsers:** PDF (text-based; note OCR as out of scope or Tier 3), DOCX, TXT, CSV (row/column-aware, not blindly flattened).
+- [ ] **Cleaning:** whitespace/encoding normalization, header/footer removal heuristics, hyphenation fixes.
+- [ ] **Chunking:** implement at least two strategies (recursive + structure/heading-aware); compare them with the retrieval metric once golden set v0 exists. Keep page/section/heading in chunk metadata.
+- [ ] **Metadata:** title, document type, department, language, page, section, effective date, version, ACL fields.
+- [ ] **Embeddings:** Jina client with batching, rate-limit handling, and a pinned model version in config (verify the current model name in Jina's docs).
+- [ ] **Qdrant:** create collection with dense vectors (+ plan sparse vector field now for Phase 3); payload indexes on `org_id`, `department_id`, `document_id`, `version`, `is_active`; deterministic point IDs (e.g., hash of `doc_id + version + chunk_idx`) so re-runs overwrite instead of duplicating.
+- [ ] **Versioning:** uploading a changed file creates a new version; new version is indexed first, then old version is deactivated/removed (no search gap).
+- [ ] **Duplicate detection:** SHA-256 content hash per org; reject/link exact duplicates.
+- [ ] **Incremental ingestion:** skip unchanged documents on re-upload or bulk sync.
+- [ ] **Deletion & re-index:** `DELETE /documents/{id}` removes vectors + metadata + file; `POST /documents/{id}/reindex`.
+- [ ] **Celery:** worker app, task per document, retries with exponential backoff, `acks_late`, idempotent stages.
+- [ ] **Status tracking:** `ingestion_jobs` table with stage, status, error, attempts, timestamps; `GET /documents/{id}/status`.
+- [ ] **Failure recovery:** failed jobs keep their error; manual retry endpoint; resume from the failed stage where practical.
+- [ ] **Golden dataset v0:** write the first **30–40 question/answer pairs** with labeled source documents/pages while you ingest. Store in `eval/datasets/golden_v0.jsonl`.
+- [ ] **Tests:** parser fixtures per format; chunker property tests (no empty chunks, overlap correct, metadata preserved); idempotency (run twice → same point count); failure injection (Jina down → job fails cleanly and is retryable).
+
+**Deliverables:** ingestion pipeline, status API, seeded corpus indexed for both demo orgs, golden set v0.
+
+**Exit criteria:** bulk-upload the demo corpus; all documents reach `ready`; killing the worker mid-ingestion and restarting it does not duplicate or lose data; re-uploading an unchanged file does nothing.
+
+**Interview angle:** idempotency, versioning without downtime, why deterministic point IDs matter.
+
+---
+
+## Phase 3 — Advanced RAG *(Weeks 6–8)*
+
+**Goal:** Accurate, grounded, cited answers — with *measured* proof that each technique helps.
+
+**Build in this order (measure after every step, log in `docs/experiments.md`):**
+
+1. [ ] **Baseline:** dense retrieval → top-K → generation. Record Precision@K, Recall@K, MRR, NDCG on golden v0. This is your "before" number.
+2. [ ] **Sparse retrieval:** add sparse vectors (BM25-style via FastEmbed or SPLADE) to Qdrant.
+3. [ ] **Hybrid search:** combine dense + sparse with fusion (RRF first; try weighted); use Qdrant's query/prefetch capabilities.
+4. [ ] **Metadata filtering:** filters by org (mandatory), department, document type, date, active version — built from a `RetrievalScope` object, never from user-supplied text.
+5. [ ] **Query rewriting:** conversation-aware rewrite into a standalone query (resolves "what about for managers?").
+6. [ ] **Multi-query retrieval:** generate 2–4 query variants, retrieve for each, fuse results.
+7. [ ] **Reranking:** Jina Reranker over the top 20–50 candidates → keep top 5–8. Measure latency vs. quality gain.
+8. [ ] **Context compression:** trim retrieved chunks to the sentences relevant to the question; enforce a token budget.
+9. [ ] **Generation with citations:** structured output where each claim cites chunk IDs; **post-verify** that every cited ID exists in the retrieved set; render `[Doc title, p.X]` in responses.
+10. [ ] **Abstention:** if retrieval confidence is low or context lacks the answer, say so instead of guessing. Test with unanswerable questions.
+11. [ ] **Multi-turn:** conversation history storage, history-aware rewriting, token-budgeted history.
+12. [ ] **Streaming:** SSE endpoint for token streaming plus a final event carrying citations.
+13. [ ] **Contextual retrieval (Tier 3):** prepend a short LLM-generated context to each chunk before embedding; measure the gain.
+14. [ ] **Prompt management:** prompts live in versioned files, not inline strings.
+
+**Ablation table to produce (this is the headline artifact):**
+
+| Config | P@5 | R@5 | MRR | NDCG@10 | Latency p95 |
+|--------|-----|-----|-----|---------|-------------|
+| Dense only | | | | | |
+| + Hybrid | | | | | |
+| + Rewrite | | | | | |
+| + Multi-query | | | | | |
+| + Rerank | | | | | |
+| + Compression | | | | | |
+
+**Tests:** retrieval unit tests with a fixed mini-corpus; citation-verification tests; abstention tests; filter-scope tests (user from Org A can never retrieve Org B chunks).
+
+**Exit criteria:** ablation table filled; chosen default config justified in an ADR; unanswerable questions return an abstention; every answer has verifiable citations.
+
+**Interview angle:** why hybrid beats dense alone on policy/ID-heavy text, reranker trade-offs, how you verified citations.
+
+---
+
+## Phase 4 — LangGraph Agent Orchestration *(Weeks 9–11)*
+
+**Goal:** An agent that decides *what kind of help is needed* and executes multi-step tasks safely.
+
+**Graph design (see Appendix C):** `classify_intent → route → {rag_answer | plan → execute_subtasks | clarify | refuse} → validate_output → respond`.
+
+**Tasks**
+- [ ] **State schema:** typed `AgentState` (messages, intent, plan, subtask results, scope, user/org, approvals, errors, retry counts).
+- [ ] **Intent classification:** structured output (`knowledge_question | workflow_request | chit_chat | out_of_scope | needs_clarification`) with confidence; low confidence → clarify.
+- [ ] **RAG as a tool/subgraph:** reuse the Phase 3 pipeline; the agent calls it only when needed.
+- [ ] **Tool registry:** each tool has a Pydantic input/output schema, description, required permission, and **risk level** (`read | write | sensitive`). Tools are registered centrally and discoverable by the planner.
+- [ ] **Initial tools:** `search_knowledge_base`, `get_policy_requirements`, `get_employee_profile`, `validate_expense` (stub), `create_reimbursement_request` (calls mock ERP), `notify_manager` (stub).
+- [ ] **Planning & decomposition:** planner produces a typed plan (steps with dependencies); executor runs steps in dependency order; independent steps may run in parallel.
+- [ ] **Conditional routing:** edges based on state (e.g., validation failed → ask user; sensitive tool → approval node).
+- [ ] **Persistence:** Postgres checkpointer so runs survive restarts and can be resumed.
+- [ ] **Human-in-the-loop:** use LangGraph's interrupt mechanism before sensitive tools; approval resumes the run via API.
+- [ ] **Memory:** short-term (thread state) + conversation summarization when history exceeds budget; long-term memory is Tier 3.
+- [ ] **Retry & failure handling:** per-node retry policy, tool-error → recoverable vs. fatal classification, graceful final message on failure.
+- [ ] **Structured outputs:** final responses validated against Pydantic schemas.
+- [ ] **Execution tracking:** persist `workflow_runs` and `workflow_steps` (node, input summary, output summary, status, duration, tokens).
+- [ ] **Agent API:** `POST /agent/runs`, `GET /agent/runs/{id}`, streaming of step events, `POST /approvals/{id}/decision`.
+- [ ] **Tests:** run the graph with a **fake/deterministic LLM** to test routing and state transitions; trajectory tests (expected node/tool sequence for scripted scenarios); interrupt/resume tests.
+
+**Exit criteria:** the same endpoint correctly handles (a) a pure knowledge question, (b) a workflow request that pauses for approval, (c) an ambiguous request that triggers clarification, (d) an out-of-scope request that is refused.
+
+**Interview angle:** why a graph instead of a free-running ReAct loop, how interrupts/checkpoints make HITL reliable.
+
+---
+
+## Phase 5 — Enterprise Authentication, Authorization & AI Security *(Weeks 12–13)*
+
+**Goal:** Prove that users cannot see or do anything outside their permissions — and that malicious inputs cannot change that.
+
+### 5A. Identity & Access
+- [ ] **OAuth 2.0 + JWT:** token endpoint, short-lived access tokens, refresh tokens (rotation + revocation list in Redis), secure cookie/session handling for the UI.
+- [ ] *(Tier 3)* Login through an external IdP (Google OIDC or Keycloak).
+- [ ] **RBAC:** roles → permissions matrix (see Appendix A); permission checks via a dependency/decorator (`require("documents:read")`).
+- [ ] **Scopes:** organization → department → document ACL. A `RetrievalScope` is built **once per request from verified claims** and is the only thing allowed to construct Qdrant filters and DB queries.
+- [ ] **Document-level authorization:** ACL fields in Postgres *and* in Qdrant payloads; enforced **before retrieval** (filter), never by post-filtering generated text.
+- [ ] **Tool authorization:** every tool call checks the caller's permission and the tool's risk level before execution.
+- [ ] **User/role management APIs** (admin only).
+- [ ] **Rate limiting:** Redis sliding-window limits per user/org/endpoint; stricter on chat and upload.
+- [ ] **Audit trail:** append-only `audit_logs` for auth events, document access, permission changes, tool executions, approvals.
+- [ ] *(Tier 3)* Postgres Row-Level Security as defense-in-depth.
+
+### 5B. AI Guardrails (layered)
+- [ ] **Input layer:** length/format validation, encoding checks, prompt-injection detection (heuristics + a lightweight classifier/LLM check), PII detection (e.g., Presidio), content-safety check.
+- [ ] **Retrieval layer:** treat retrieved text strictly as *data* (clear delimiters, instruction hierarchy in the system prompt); scan chunks for **indirect injection** at ingestion and at retrieval time.
+- [ ] **Output layer:** PII redaction, groundedness/citation check, schema validation, policy check for disallowed content.
+- [ ] **Action layer (most important):** deterministic tool allowlist + RBAC + schema validation + approval gates. Even a *fully successful* injection must not be able to trigger an unauthorized action, because authorization never depends on the model's judgment.
+- [ ] **Security events:** log every blocked/flagged event with type, severity, user, org, and request ID.
+
+### 5C. Security Test Suites
+- [ ] **Tenant isolation tests:** automated tests for every endpoint and retrieval path (A can't read B's documents, conversations, runs, approvals).
+- [ ] **Authorization tests:** each role × each endpoint matrix.
+- [ ] **Prompt-injection suite:** 50+ curated attacks (direct, indirect-in-document, tool-hijack, data-exfiltration, role-play jailbreaks); record block rate and — critically — *unauthorized actions executed = 0*.
+- [ ] **Abuse tests:** oversized files, malformed JWTs, replayed/expired tokens, rate-limit bypass attempts.
+
+**Exit criteria:** zero cross-tenant leaks across the test suite; injection suite report generated; every sensitive tool is unreachable without both permission and approval.
+
+**Interview angle:** "authorization is deterministic and enforced before retrieval/execution; guardrails are defense-in-depth, not the security boundary."
+
+---
+
+## Phase 6 — Business Workflow Automation *(Weeks 14–15)*
+
+**Goal:** Controlled execution of real business processes, not just chat.
+
+**Core principle (ADR-14):** *LLM proposes → code validates → human approves → API executes.*
+
+**Primary workflow — Expense Reimbursement**
+```text
+Request → classify → retrieve applicable policy → extract requirements
+ → extract fields from user input/receipt → build structured request
+ → validate with deterministic business rules (limits, category, date window, receipt present)
+ → [fail] explain what's missing / [pass] request manager approval (HITL)
+ → on approval: submit to mock ERP (idempotency key) → record status → notify → audit
+```
+
+**Tasks**
+- [ ] **Mock ERP service** (`apps/mock_erp`): create/get/cancel reimbursement, with auth, latency, and a configurable failure mode for testing.
+- [ ] **Structured extraction:** Pydantic schemas for expense request/receipt; extract from text, CSV, and PDF receipts; confidence + missing-field reporting.
+- [ ] **Business-rules engine:** deterministic Python rules (category limits from policy tables, per-diem, submission window, duplicate claim check). The LLM never decides eligibility.
+- [ ] **Approval flow:** approvals inbox for managers (`GET /approvals?status=pending`), decision endpoint, approver must be authorized *for that request's org/department*; approval expiry.
+- [ ] **Idempotent submission:** idempotency key per request so retries never double-submit.
+- [ ] **Execution tracking:** status machine (`draft → validated → pending_approval → approved → submitted → completed | rejected | failed`).
+- [ ] **Failure recovery:** if ERP fails after approval, retry with backoff; if still failing, mark `failed`, keep the approval, allow manual resume; no duplicate submissions.
+- [ ] **Audit:** every state transition, approval, and external call logged with actor and reason.
+- [ ] **Second workflow (Tier 2):** e.g., IT access request or leave request, to prove the framework is generic and not hard-coded to one process.
+- [ ] **UI:** Streamlit pages for chat, approvals inbox, workflow run viewer, and document management.
+- [ ] **Tests:** rule-engine unit tests (boundary values), end-to-end workflow tests with the mock ERP (happy path, rejection, ERP failure, duplicate submission, unauthorized approver).
+
+**Exit criteria:** the full reimbursement scenario runs from a natural-language request to ERP submission after approval, with a complete audit trail and correct behavior on every failure path.
+
+---
+
+## Phase 7 — AI Evaluation & Testing *(Weeks 16–17)*
+
+**Goal:** Make quality measurable, repeatable, and gated.
+
+**Datasets**
+- [ ] **Retrieval/RAG golden set (150–200 questions):** single-fact, multi-hop, multi-document, tabular (CSV), version-sensitive, unanswerable, permission-restricted, and multi-turn follow-ups. Each has expected answer + relevant chunk/document labels. Combine synthetic generation (e.g., RAGAS testset generator) with **human review**.
+- [ ] **Agent task set (30–50 tasks):** expected intent, expected tool sequence, expected final state.
+- [ ] **Attack set** (from Phase 5) versioned in `eval/datasets/`.
+
+**Metrics implementation**
+- [ ] **Retrieval (custom, label-based):** Precision@K, Recall@K, MRR, NDCG — computed from labeled relevant chunks/docs.
+- [ ] **Generation (RAGAS):** faithfulness, answer correctness, context relevance/precision/recall; hallucination assessment via groundedness checks.
+- [ ] **Agent:** task success rate (rule-based final-state check) and tool-selection accuracy (expected vs. actual).
+- [ ] **Judge calibration:** use a stronger/different judge model than the generator; hand-label ~30 samples and check judge agreement. Record the result in ADR-15.
+
+**Infrastructure**
+- [ ] **Prompt version management:** prompt registry (files + `prompt_versions` table); every eval run records prompt hash, model, config, and git SHA.
+- [ ] **Evaluation runner:** CLI + API to run a dataset against a config; results stored in `eval_runs` / `eval_results` and pushed to LangSmith experiments.
+- [ ] **Regression gate in CI:** small fast subset (~20–30 cases, cheap model) with thresholds; fails the build if a metric drops beyond tolerance.
+- [ ] **Nightly full run:** scheduled GitHub Action (or manual) running the full set and publishing a report artifact.
+- [ ] **Report generator:** markdown/HTML report comparing runs.
+
+**Remaining test coverage**
+- [ ] Fill gaps: API tests for every endpoint, DB tests, external-API mocks (LLM, Jina, ERP), failure-recovery tests.
+- [ ] **Load tests (Locust):** scenarios for login, document search/chat, upload, approval; run against a local scaled stack; record results.
+- [ ] Coverage target: ≥ 80% on `services/`, `security/`, `rag/`, `workflows/`.
+
+**Initial targets (calibrate after your baseline is known):**
+
+| Metric | Initial target |
+|--------|---------------|
+| Recall@5 | ≥ 0.85 |
+| MRR | ≥ 0.70 |
+| Faithfulness | ≥ 0.90 |
+| Answer correctness | ≥ 0.75 |
+| Agent task success | ≥ 0.80 |
+| Tool accuracy | ≥ 0.90 |
+| Cross-tenant leakage | **0** |
+| Unauthorized actions under attack | **0** |
+
+**Exit criteria:** one command produces a full evaluation report; CI blocks quality regressions; load-test and security reports exist in `docs/reports/`.
+
+---
+
+## Phase 8 — Observability & Monitoring *(Weeks 18–19)*
+
+**Goal:** See what the system and the AI are doing, what it costs, and when it breaks.
+
+**Tasks**
+- [ ] **Structured logging:** JSON logs with `trace_id`, `request_id`, `org_id`, `user_id`, `conversation_id`, `run_id`; never log raw secrets or unredacted PII.
+- [ ] **OpenTelemetry:** instrument FastAPI, SQLAlchemy, Redis, HTTPX, Celery; propagate trace context from API → Celery task; add **custom spans** for each RAG stage (rewrite, retrieve, rerank, compress, generate) and each tool call.
+- [ ] **Prometheus metrics:** request latency histograms (p50/p95/p99), throughput, error rate, retrieval latency, agent duration, cache hit ratio, Celery queue depth + task failure rate, LLM tokens in/out, **cost per request**, resource utilization.
+- [ ] **Cost tracking:** `llm_usage` table (request, model, prompt/completion tokens, computed cost from a maintained price table); per-org cost reporting endpoint.
+- [ ] **LangSmith:** trace every LLM/agent run with tags (`org`, `prompt_version`, `env`); link evaluation experiments to traces.
+- [ ] **Sentry:** error tracking with release tags, environment, and PII scrubbing.
+- [ ] **Grafana dashboards (provisioned as code):** (1) API health, (2) RAG performance, (3) Agent execution, (4) Cost & tokens, (5) Workers/queues, (6) Security events.
+- [ ] **Alerting rules:** p95 latency, 5xx rate, queue backlog, task failure rate, cost spike, ingestion failures, repeated security events.
+- [ ] **Compose profile** `observability`: OTel collector, Prometheus, Grafana, and a trace backend (Tempo or Jaeger).
+
+**Exit criteria:** a single chat request can be followed from API log → trace → retrieval spans → LLM call → cost record; dashboards populate under a Locust run; an induced failure triggers an alert and a Sentry event.
+
+---
+
+## Phase 9 — Reliability & Scalability *(Weeks 20–21)*
+
+**Goal:** Behave sensibly when dependencies are slow, down, or overloaded.
+
+**Tasks**
+- [ ] **Caching (Redis):** embedding cache, retrieval-result cache, frequently used reference data; *(Tier 3)* semantic answer cache. **All cache keys include org + permission scope** so one user's cached answer can never leak to another (ADR-16).
+- [ ] **Timeouts** on every external call (LLM, Jina, Qdrant, ERP, DB).
+- [ ] **Retries:** exponential backoff + jitter (e.g., `tenacity`) only for idempotent/transient failures.
+- [ ] **Circuit breakers** around LLM, Jina, and Qdrant clients.
+- [ ] **LLM provider fallback:** provider abstraction layer; Gemini ↔ OpenAI failover with consistent output schemas.
+- [ ] **Graceful degradation matrix** (documented and tested):
+
+| Failure | Degraded behavior |
+|---------|-------------------|
+| Reranker down | Skip rerank, return hybrid results |
+| Sparse index unavailable | Dense-only retrieval |
+| Primary LLM down | Fallback LLM; if both down, return retrieved passages with a notice |
+| Redis down | Bypass cache; rate limiter fails safe per policy |
+| Celery workers down | Uploads accepted and queued; status shows `queued` |
+| ERP down | Workflow pauses in `submission_retrying`, no data loss |
+
+- [ ] **Idempotent operations:** idempotency keys on mutating endpoints that call external systems.
+- [ ] **Celery hardening:** `acks_late`, visibility timeout, task time limits, retry policies; **dead-letter handling** (Redis/Celery has no native DLQ → route exhausted tasks to a `failed_tasks` table/queue with replay endpoint).
+- [ ] **DB:** tune pool size/overflow, statement timeouts, indexes verified with `EXPLAIN` on hot queries.
+- [ ] **Probes:** meaningful liveness vs. readiness (readiness fails if critical deps are unavailable).
+- [ ] **Backup & recovery:** scheduled Postgres dumps (Cloud SQL backups in cloud), Qdrant snapshots; **perform and document one real restore drill**.
+- [ ] **Horizontal scaling check:** run ≥ 2 API replicas and ≥ 2 workers behind a load balancer locally; confirm no in-process state breaks correctness.
+- [ ] **Chaos tests:** kill/pause Qdrant, Redis, Postgres, the worker, and the LLM (via mock) during a Locust run; verify behavior matches the degradation matrix.
+- [ ] **Performance report:** before/after numbers for caching and tuning.
+
+**Initial performance targets (calibrate):** non-LLM API p95 < 300 ms at 50 concurrent users · chat time-to-first-token p95 < 3 s · error rate < 1% during chaos scenarios excluding the deliberately failed dependency.
+
+**Exit criteria:** chaos scenarios pass; restore drill documented; load report committed.
+
+---
+
+## Phase 10 — Docker, CI/CD & Cloud Deployment *(Weeks 22–23)*
+
+**Goal:** One-command, repeatable, rollback-able deployment.
+
+**Tasks**
+- [ ] **Docker:** multi-stage builds, slim base image, non-root user, pinned dependencies, healthcheck, separate targets for API, worker, UI, mock ERP.
+- [ ] **Compose:** `dev`, `test`, and `prod-like` configurations.
+- [ ] **CI pipeline (GitHub Actions):**
+  `lint → type-check → unit tests → integration tests (service containers) → eval smoke gate → security scan (pip-audit, container scan such as Trivy) → build images → push to Artifact Registry → deploy to staging → smoke tests → (manual approval) → production`.
+- [ ] **Secrets:** GCP Secret Manager; no secrets in images, repo, or CI logs; GitHub → GCP via **Workload Identity Federation** (no long-lived keys).
+- [ ] **Terraform:** remote state (GCS bucket), modules for Cloud Run services, Cloud SQL (Postgres), Artifact Registry, Secret Manager, service accounts with least-privilege IAM, networking, budget alerts.
+- [ ] **Hosting decisions (ADR-18):**
+  - Postgres → Cloud SQL.
+  - Qdrant → Qdrant Cloud (free/low tier) or a small VM.
+  - Redis → managed Redis (Memorystore is relatively expensive; evaluate a cheaper managed option).
+  - Celery workers → Cloud Run is built for request-driven services, so choose deliberately: a Cloud Run worker/always-on-CPU configuration or a small VM. Document the reasoning.
+- [ ] **Migrations:** Alembic runs as a pre-deploy job (e.g., Cloud Run Job); deploys abort if migration fails.
+- [ ] **Deploy safety:** health-check gated rollout, traffic split for canary, **documented one-command rollback** to the previous revision; rehearse it.
+- [ ] **Environments:** `staging` and `prod` configs (can share a project with separate services if cost-constrained).
+- [ ] **Cost control:** budget alert, scale-to-zero where possible, a `terraform destroy` path for demos.
+- [ ] **Post-deploy smoke test:** login → upload → ask → cited answer → run workflow → approve.
+
+**Exit criteria:** merging to `main` deploys automatically to staging; promotion to prod is gated; a bad release is rolled back in under 5 minutes; the live URL passes the smoke test.
+
+---
+
+## Phase 11 — Finalization & Interview Prep *(Week 24)*
+
+**Goal:** Turn a working system into a defensible portfolio piece.
+
+- [ ] **README:** problem, architecture diagram, quick start, demo GIF, tech choices, headline metrics.
+- [ ] **Architecture doc:** C4-style diagrams (Mermaid) for context, containers, RAG pipeline, agent graph, security boundaries, deployment.
+- [ ] **API docs:** curated OpenAPI + usage examples (`docs/api.md`).
+- [ ] **ADRs:** all 18 completed and cross-linked.
+- [ ] **Reports in `docs/reports/`:** evaluation report (ablation + final metrics), load/performance report, security report (isolation + injection results), reliability/chaos report, cost report.
+- [ ] **Runbook:** deploy, rollback, restore, rotate secrets, replay dead-letter tasks, investigate an alert.
+- [ ] **Demo:** seeded demo tenants; 5-minute scripted walkthrough (Section 13); 3–5 minute recorded video.
+- [ ] **Cleanup:** remove dead code, resolve TODOs, tag `v1.0.0`, write a changelog.
+- [ ] **Resume bullets:** 4–5 quantified bullets drawn from your reports.
+
+**Exit criteria:** a stranger can clone the repo, run `make up && make seed`, and complete the demo script using only the README.
+
+---
+
+# PART B — APPENDICES
+
+---
+
+## Appendix A — Data Model Sketch
+
+**PostgreSQL tables (all tenant tables carry `org_id`)**
+
+| Domain | Tables |
+|--------|--------|
+| Identity | `organizations`, `departments`, `users`, `roles`, `permissions`, `role_permissions`, `user_roles`, `refresh_tokens` |
+| Documents | `documents`, `document_versions`, `ingestion_jobs`, `document_acl` |
+| Conversations | `conversations`, `messages` (with citations JSON, token counts) |
+| Agents & workflows | `workflow_runs`, `workflow_steps`, `approvals`, `reimbursement_requests`, `failed_tasks` |
+| Governance | `audit_logs` (append-only), `security_events` |
+| LLMOps | `prompt_versions`, `eval_datasets`, `eval_runs`, `eval_results`, `llm_usage` |
+
+**Qdrant payload per chunk:** `org_id`, `department_id`, `document_id`, `version`, `is_active`, `chunk_index`, `page`, `section`, `doc_type`, `effective_date`, `acl` (roles/groups), `content_hash`.
+
+**Starter permission matrix**
+
+| Permission | employee | manager | dept_admin | org_admin | auditor |
+|-----------|:-------:|:------:|:---------:|:--------:|:------:|
+| `documents:read` (own dept) | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `documents:write` | | | ✓ | ✓ | |
+| `chat:use` | ✓ | ✓ | ✓ | ✓ | |
+| `workflow:start` | ✓ | ✓ | ✓ | ✓ | |
+| `workflow:approve` | | ✓ | ✓ | ✓ | |
+| `users:manage` | | | dept | ✓ | |
+| `audit:read` | | | | ✓ | ✓ |
+| `eval:run` | | | | ✓ | |
+
+---
+
+## Appendix B — API Surface Sketch (`/api/v1`)
+
+| Area | Endpoints |
+|------|-----------|
+| Auth | `POST /auth/register`, `POST /auth/token`, `POST /auth/refresh`, `POST /auth/logout`, `GET /auth/me` |
+| Admin | `/orgs`, `/departments`, `/users`, `/roles` (CRUD, RBAC-protected) |
+| Documents | `POST /documents`, `GET /documents`, `GET /documents/{id}`, `GET /documents/{id}/status`, `POST /documents/{id}/reindex`, `DELETE /documents/{id}`, `GET /documents/{id}/versions` |
+| Chat | `POST /chat` (SSE streaming), `GET /conversations`, `GET /conversations/{id}` |
+| Agent | `POST /agent/runs`, `GET /agent/runs/{id}`, `GET /agent/runs/{id}/events` |
+| Approvals | `GET /approvals`, `POST /approvals/{id}/decision` |
+| Evaluation | `POST /eval/runs`, `GET /eval/runs/{id}`, `GET /eval/runs` |
+| Governance | `GET /audit-logs`, `GET /security-events`, `GET /usage/cost` |
+| Ops | `GET /health/live`, `GET /health/ready`, `GET /metrics` |
+
+---
+
+## Appendix C — Agent Graph Sketch
+
+```text
+            ┌──────────────┐
+ request →  │ guard_input  │── blocked ──► refuse
+            └──────┬───────┘
+                   ▼
+            ┌──────────────────┐
+            │ classify_intent  │── low confidence ──► clarify ──► (user)
+            └──────┬───────────┘
+        ┌──────────┼───────────────┬──────────────┐
+        ▼          ▼               ▼              ▼
+   rag_answer   plan_workflow   chit_chat     out_of_scope→refuse
+        │          │
+        │          ▼
+        │    execute_subtasks (dependency-ordered)
+        │          │   ├─ tool nodes (permission check each call)
+        │          │   └─ validate (business rules)
+        │          ▼
+        │    approval_gate (interrupt) ──► resume on decision
+        │          ▼
+        │    submit_via_api (idempotent)
+        ▼          ▼
+            ┌──────────────┐
+            │ validate_out │ (PII, citations, schema)
+            └──────┬───────┘
+                   ▼
+                respond
+```
+
+State is checkpointed to Postgres at every node so runs can pause, resume, and be audited.
+
+---
+
+## Appendix D — Guardrail Layers (What Is Deterministic vs. Probabilistic)
+
+| Layer | Examples | Deterministic? |
+|-------|----------|:--------------:|
+| Authentication / tenant scope | JWT validation, `RetrievalScope` | ✓ |
+| Authorization (data) | Qdrant/DB filters before retrieval | ✓ |
+| Authorization (actions) | Tool allowlist, RBAC, approval gates, schema validation | ✓ |
+| Business rules | Limits, eligibility, date windows | ✓ |
+| Input screening | Injection classifier, safety check | ✗ (best effort) |
+| PII detection | Pattern + NER (Presidio) | Mostly |
+| Output screening | Groundedness, citation verification | Partly |
+
+**Principle:** security guarantees come from the deterministic rows; probabilistic rows reduce risk but are never the boundary.
+
+---
+
+## Appendix E — LLM Cost & Rate-Limit Plan
+
+- Use the cheapest adequate model for classification/rewriting; reserve stronger models for generation and judging.
+- Cache embeddings by content hash — never re-embed unchanged chunks.
+- Eval in CI: small subset, small model; full eval nightly or on demand.
+- Add a per-environment daily token budget with a hard stop in dev.
+- Mock the LLM in unit tests; only integration/eval tests call real providers.
+- Track real spend in `llm_usage` from Phase 3 onward so Phase 8 only adds dashboards.
+
+---
+
+# PART C — WORKING AGREEMENTS
+
+---
+
+## 9. Engineering Workflow
+
+- **Branching:** short-lived feature branches → PR to `main`, even solo (it creates a reviewable history and exercises CI).
+- **Commits:** conventional commits (`feat:`, `fix:`, `test:`, `docs:`).
+- **PR checklist:** tests added · lint/types pass · migrations included · docs/ADR updated · no secrets · metrics logged if behavior changed.
+- **Definition of Done (every task):** implemented · tested · documented where non-obvious · observable (logs/metrics) · tenant-safe · merged with green CI.
+- **Weekly cadence:**
+  - *Start of week:* pick 3–5 issues from the current phase.
+  - *Mid-week:* checkpoint — am I on track for the exit criteria?
+  - *End of week:* demo to yourself (or record a short clip), update `docs/experiments.md`, write/finish an ADR, tag a version.
+- **Slip rule:** if a phase exceeds its time by more than 30%, stop and cut scope (Section 12) rather than carrying debt forward.
+
+---
+
+## 10. Risk Register
+
+| Risk | Likelihood | Impact | Mitigation |
+|------|:---------:|:------:|-----------|
+| Scope creep from the huge feature list | High | High | Tier system; exit criteria; cut list |
+| LLM/Jina rate limits or cost overruns | Medium | Medium | Caching, cheap models in dev, token budgets, mocks in tests |
+| Flaky LLM-dependent tests | High | Medium | Fake LLM for logic tests; thresholds with tolerance for eval tests |
+| Weak or biased golden dataset | Medium | High | Human review; mix synthetic + hand-written; include hard/unanswerable cases |
+| Retrofitting multi-tenancy | Medium | High | `org_id` everywhere from Phase 1; isolation tests from Phase 5 on |
+| Cloud cost surprise | Medium | Medium | Budget alerts, scale-to-zero, Terraform destroy, free tiers |
+| Celery on Cloud Run mismatch | Medium | Medium | Decide in ADR-17; worker VM/always-on fallback |
+| Observability/infrastructure rabbit hole | High | Medium | Only the dashboards and alerts listed; time-box to the phase |
+| Burnout / losing momentum | Medium | High | Weekly demos, visible progress, small PRs |
+| Library/API changes (LangChain, LangGraph, Jina) | Medium | Medium | Pin versions; check current docs before each phase; wrap providers behind interfaces |
+
+---
+
+## 11. Deliverables Traceability (Brief's 20 Deliverables → Plan)
+
+| # | Deliverable | Built in | Evidence |
+|---|------------|:--------:|----------|
+| 1 | Working enterprise AI application | 1–6 | Live demo |
+| 2 | Modular FastAPI backend | 1 | Repo structure, OpenAPI |
+| 3 | Advanced RAG pipeline | 3 | Ablation table |
+| 4 | LangGraph orchestration | 4 | Graph diagram, trajectory tests |
+| 5 | Business automation workflows | 6 | Reimbursement demo + audit trail |
+| 6 | Secure authn/authz | 1, 5 | Permission matrix tests |
+| 7 | Multi-tenant isolation | 1, 5 | Isolation test report |
+| 8 | AI guardrails | 5 | Injection suite report |
+| 9 | Automated evaluation framework | 7 | Eval report + CI gate |
+| 10 | Observability dashboards | 8 | Grafana JSON + screenshots |
+| 11 | Tracing and structured logging | 8 | Trace walkthrough |
+| 12 | Unit + integration tests | 0–10 | Coverage report |
+| 13 | Load and security test results | 7, 9 | `docs/reports/` |
+| 14 | Dockerized application | 0, 10 | Dockerfiles, compose |
+| 15 | CI/CD pipeline | 0, 10 | Workflow files |
+| 16 | Cloud deployment | 10 | Live URL |
+| 17 | Technical architecture docs | 11 | `docs/architecture.md` |
+| 18 | API documentation | 11 | OpenAPI + `docs/api.md` |
+| 19 | Engineering decision records | 0–11 | `docs/adr/` |
+| 20 | Performance and evaluation reports | 7, 9, 11 | `docs/reports/` |
+
+---
+
+## 12. Cut List (If You Fall Behind)
+
+Cut in this order — each cut still leaves a coherent, defensible project:
+
+1. Contextual retrieval, semantic cache, WebSockets, multi-agent supervisor, RLS, external IdP, near-duplicate detection *(Tier 3)*.
+2. Second workflow.
+3. Terraform breadth (keep Cloud Run + Cloud SQL + Secret Manager; click-ops the rest, but document it).
+4. Full chaos testing (keep Qdrant-down and LLM-down scenarios).
+5. Sentry/LangSmith polish (keep logs + Prometheus + Grafana + LangSmith tracing).
+6. Dataset size (keep ≥ 80 questions rather than 200).
+
+**Never cut:** tenant isolation tests, the evaluation framework, citations, human approval, CI, and the deployed demo.
+
+---
+
+## 13. Interview Readiness
+
+**5-minute demo script**
+1. Show two tenants; log in as an employee of Org A.
+2. Upload a new policy version → watch ingestion status → ask a question → show cited, hybrid-retrieved answer.
+3. Ask a question about a restricted/other-tenant document → show safe refusal and the audit/security event.
+4. Paste a prompt-injection attempt → show it blocked and, even if bypassed, the tool still refuses.
+5. Request a reimbursement → agent retrieves policy, validates, pauses for approval → log in as manager, approve → show ERP submission + audit trail.
+6. Open Grafana + a trace + the cost-per-request panel; show the eval report and CI gate.
+
+**Questions to be able to answer fluently**
+- *RAG:* Why hybrid over dense-only? How did you choose chunk size? How do you verify citations? What did reranking cost and gain?
+- *Agents:* Why LangGraph over a plain ReAct loop? How does HITL survive a restart? How do you prevent runaway loops?
+- *Security:* How do you guarantee tenant isolation? What happens if prompt injection fully succeeds? Where is the authorization boundary?
+- *Evaluation:* How do you know the system got better? How did you validate your LLM judge? What does the CI gate check?
+- *Reliability:* What happens when Qdrant/LLM/Redis is down? How do you avoid double submission? What's your DLQ story given Redis?
+- *Cost/ops:* What does a request cost? How would you scale 10×? How do you roll back?
+
+**Resume bullet formula:** *Action + technique + measurable result* — e.g., "Raised Recall@5 from X to Y by combining hybrid retrieval and Jina reranking, validated on a 150-question golden set with a CI regression gate."
+
+---
+
+## 14. First 7 Days (Concrete Start)
+
+| Day | Focus |
+|-----|-------|
+| 1 | Repo, environment, tooling (`ruff`, `mypy`, `pre-commit`), `.env.example` |
+| 2 | `docker-compose` with Postgres/Redis/Qdrant; `Makefile`; health-check all three |
+| 3 | External-service smoke tests (LLM, Jina embed + rerank, Qdrant upsert/query) |
+| 4 | GitHub Actions (lint/type/test), GitHub Project board, milestones, first issues |
+| 5 | ADR template + ADR-1; decide demo domain; draft the seed-data plan |
+| 6 | Generate first batch of synthetic documents (2 orgs × a few docs each) |
+| 7 | FastAPI skeleton: app factory, config, logging, `/health/live`; green CI; tag `v0.0.1` |
+
+---
+
+## 15. Master Checklist (Progress Tracker)
+
+- [ ] Phase 0 — Setup & Foundations
+- [ ] Phase 1 — Backend Foundation & Database
+- [ ] Phase 2 — Document Ingestion & Processing
+- [ ] Phase 3 — Advanced RAG
+- [ ] Phase 4 — LangGraph Agent Orchestration
+- [ ] Phase 5 — Enterprise Auth & AI Security
+- [ ] Phase 6 — Business Workflow Automation
+- [ ] Phase 7 — AI Evaluation & Testing
+- [ ] Phase 8 — Observability & Monitoring
+- [ ] Phase 9 — Reliability & Scalability
+- [ ] Phase 10 — Docker, CI/CD & Cloud Deployment
+- [ ] Phase 11 — Finalization & Interview Prep
+
+> **Next step:** start Phase 0, Day 1. When you're ready, ask me to scaffold the repository (folder structure, `pyproject.toml`, `docker-compose.yml`, `Makefile`, CI workflow) and we'll begin building.
