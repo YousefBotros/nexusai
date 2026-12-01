@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help install up down logs ps test lint fmt typecheck migrate seed smoke
+.PHONY: help install up down logs ps test test-all lint fmt typecheck migrate migration seed smoke run
 
 help: ## Show targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  %-10s %s\n",$$1,$$2}'
@@ -20,8 +20,14 @@ logs: ## Tail container logs
 ps: ## Show container status
 	docker compose ps
 
-test: ## Run unit tests
+test: ## Run fast tests (in-memory SQLite, no Docker needed)
 	uv run pytest -m "not integration"
+
+test-all: ## Run everything incl. migration tests against the compose Postgres
+	TEST_DATABASE_URL=postgresql+asyncpg://nexus:nexus@localhost:5432/nexusai_test uv run pytest
+
+run: ## Start the API with auto-reload on :8000
+	uv run uvicorn nexusai.api.app:create_app --factory --reload --port 8000
 
 lint: ## Lint + format check + type check
 	uv run ruff check .
@@ -38,8 +44,11 @@ typecheck: ## Type check only
 smoke: ## Smoke-test Postgres/Redis/Qdrant and external APIs
 	uv run python scripts/smoke_test.py
 
-migrate: ## Run Alembic migrations (added in Phase 1)
-	@echo "No migrations yet - added in Phase 1."
+migrate: ## Apply database migrations (alembic upgrade head)
+	uv run alembic upgrade head
 
-seed: ## Seed demo data (added in Phase 1/2)
-	@echo "No seed script yet - see scripts/seed_demo.py in a later phase."
+migration: ## Autogenerate a migration: make migration m="add foo"
+	uv run alembic revision --autogenerate -m "$(m)"
+
+seed: ## Seed demo orgs/departments/users (run `make migrate` first)
+	uv run python scripts/seed_demo.py

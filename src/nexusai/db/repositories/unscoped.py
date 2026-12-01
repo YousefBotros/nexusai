@@ -1,0 +1,68 @@
+"""Repositories for data that is *not* tenant-scoped, by necessity.
+
+Everything here is a deliberate, documented exception to tenant scoping:
+  * organizations are the tenant itself,
+  * roles are global reference data,
+  * login must find a user by email before the tenant is known.
+Keep this file small. Anything tenant-owned belongs in a `TenantRepository`.
+"""
+
+import uuid
+from collections.abc import Sequence
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from nexusai.db.models.organization import Organization
+from nexusai.db.models.user import Role, User
+
+
+class OrganizationRepository:
+    def __init__(self, session: AsyncSession) -> None:
+        self._session = session
+
+    async def get(self, org_id: uuid.UUID) -> Organization | None:
+        return await self._session.get(Organization, org_id)
+
+    async def get_by_slug(self, slug: str) -> Organization | None:
+        result = await self._session.execute(select(Organization).where(Organization.slug == slug))
+        return result.scalar_one_or_none()
+
+    async def add(self, org: Organization) -> Organization:
+        self._session.add(org)
+        await self._session.flush()
+        return org
+
+
+class RoleRepository:
+    def __init__(self, session: AsyncSession) -> None:
+        self._session = session
+
+    async def get_by_names(self, names: Sequence[str]) -> list[Role]:
+        result = await self._session.execute(select(Role).where(Role.name.in_(names)))
+        return list(result.scalars().all())
+
+
+class LoginLookupRepository:
+    """Cross-tenant user lookup used only by authentication."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        self._session = session
+
+    async def find_user_by_email(self, email: str) -> User | None:
+        result = await self._session.execute(select(User).where(User.email == email))
+        return result.scalar_one_or_none()
+
+    async def get_active_user(self, user_id: uuid.UUID, org_id: uuid.UUID) -> User | None:
+        """User must exist in the claimed org, be active, and the org must be active."""
+        stmt = (
+            select(User)
+            .join(Organization, Organization.id == User.org_id)
+            .where(
+                User.id == user_id,
+                User.org_id == org_id,
+                User.is_active.is_(True),
+                Organization.is_active.is_(True),
+            )
+        )
+        return (await self._session.execute(stmt)).scalar_one_or_none()

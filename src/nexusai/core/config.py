@@ -1,0 +1,55 @@
+from enum import StrEnum
+from functools import lru_cache
+
+from pydantic import model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_DEV_JWT_SECRET = "dev-only-insecure-jwt-secret-change-me-0123456789"
+
+
+class Environment(StrEnum):
+    DEV = "dev"
+    TEST = "test"
+    PROD = "prod"
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=".env", env_file_encoding="utf-8", extra="ignore", case_sensitive=False
+    )
+
+    app_env: Environment = Environment.DEV
+    log_level: str = "INFO"
+    log_json: bool = True
+
+    database_url: str = "postgresql+asyncpg://nexus:nexus@localhost:5432/nexusai"
+    db_pool_size: int = 10
+    db_max_overflow: int = 10
+    db_pool_timeout_seconds: float = 30.0
+    db_pool_recycle_seconds: int = 1800
+    db_echo: bool = False
+
+    redis_url: str = "redis://localhost:6379/0"
+    qdrant_url: str = "http://localhost:6333"
+    qdrant_api_key: str = ""
+
+    jwt_secret_key: str = ""
+    jwt_algorithm: str = "HS256"
+    jwt_issuer: str = "nexusai"
+    jwt_access_ttl_minutes: int = 15
+
+    health_check_timeout_seconds: float = 2.0
+
+    @model_validator(mode="after")
+    def _validate_secrets(self) -> "Settings":
+        if self.app_env is Environment.PROD:
+            if len(self.jwt_secret_key) < 32:
+                raise ValueError("JWT_SECRET_KEY must be set (>= 32 chars) when APP_ENV=prod")
+        elif not self.jwt_secret_key:
+            self.jwt_secret_key = _DEV_JWT_SECRET
+        return self
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
