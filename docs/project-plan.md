@@ -188,18 +188,18 @@ Write one short ADR (Context → Options → Decision → Consequences) per item
 **Goal:** A well-structured FastAPI backend with the relational schema, migrations, and basic authentication.
 
 **Tasks**
-- [ ] **Config:** `pydantic-settings` with environment-based config (dev/test/prod).
-- [ ] **App factory:** FastAPI app, API versioning (`/api/v1`), router registration, OpenAPI tags and metadata.
-- [ ] **Logging:** structured JSON logging with a request ID attached to every log line.
-- [ ] **Error handling:** centralized exception handlers returning a consistent error schema (code, message, request_id).
-- [ ] **Database:** async SQLAlchemy engine/session, connection pooling configured, dependency-injected session.
-- [ ] **Models (v1):** organizations, departments, users, roles, user_roles, documents (metadata), conversations, messages, audit_logs (see Appendix A).
+- [x] **Config:** `pydantic-settings` with environment-based config (dev/test/prod).
+- [x] **App factory:** FastAPI app, API versioning (`/api/v1`), router registration, OpenAPI tags and metadata.
+- [x] **Logging:** structured JSON logging with a request ID attached to every log line.
+- [x] **Error handling:** centralized exception handlers returning a consistent error schema (code, message, request_id).
+- [x] **Database:** async SQLAlchemy engine/session, connection pooling configured, dependency-injected session.
+- [x] **Models (v1):** organizations, departments, users, roles, user_roles, documents (metadata), conversations, messages, audit_logs (see Appendix A).
 - [ ] **Alembic:** initial migration; migration check in CI.
-- [ ] **Layers:** repository layer (with a tenant-scoped base repository that *always* filters by `org_id`) and service layer; routers stay thin.
-- [ ] **Auth-lite:** register/login endpoints, password hashing (argon2/bcrypt), JWT access token containing `sub`, `org_id`, `roles`; `get_current_user` dependency.
-- [ ] **Pagination & filtering:** reusable pagination (cursor or page/size) and filter helpers.
-- [ ] **Health endpoints:** `/health/live` and `/health/ready` (checks Postgres, Redis, Qdrant).
-- [ ] **Tests:** pytest + HTTPX async client; test DB (testcontainers or compose); fixtures for orgs/users; first API tests.
+- [x] **Layers:** repository layer (with a tenant-scoped base repository that *always* filters by `org_id`) and service layer; routers stay thin.
+- [x] **Auth-lite:** register/login endpoints, password hashing (argon2/bcrypt), JWT access token containing `sub`, `org_id`, `roles`; `get_current_user` dependency.
+- [x] **Pagination & filtering:** reusable pagination (cursor or page/size) and filter helpers.
+- [x] **Health endpoints:** `/health/live` and `/health/ready` (checks Postgres, Redis, Qdrant).
+- [x] **Tests:** pytest + HTTPX async client; test DB (testcontainers or compose); fixtures for orgs/users; first API tests.
 - [ ] **CI:** run tests against service containers in GitHub Actions.
 
 **Deliverables:** running API with Swagger docs, migrations, seeded demo users, passing tests.
