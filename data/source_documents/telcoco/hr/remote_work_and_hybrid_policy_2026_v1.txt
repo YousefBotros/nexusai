@@ -1,0 +1,64 @@
+==============================================================================
+TELCOCO - REMOTE WORK AND HYBRID POLICY
+==============================================================================
+Document ID: TCO-HR-POL-040
+Version: 1.0
+Effective Date: 2026-02-15
+Status: Current
+Document Owner: VP People Operations, Rosalind Achterberg
+Classification: Internal
+Access: All TelcoCo employees
+------------------------------------------------------------------------------
+
+
+1. PRINCIPLES
+-------------
+TelcoCo supports hybrid working where it is compatible with service delivery
+and security obligations. Roles are classified as On-site (e.g. field
+technicians, retail, NOC, data centre staff), Hybrid or Remote-eligible. The
+classification is recorded in WorkBridge.
+
+
+2. HYBRID ROLES
+---------------
+Hybrid employees work from the office at least three days per week, normally
+Tuesday to Thursday, and may work remotely up to two days. Teams must agree
+the weekly pattern with their manager. Hybrid status requires 6 months of
+service.
+
+
+3. REMOTE-ELIGIBLE ROLES
+------------------------
+A small number of roles (e.g. specialised software engineers, enterprise sales
+located outside hub cities) are classified as fully remote. Fully remote
+status requires approval from the department head and VP People Operations,
+and the employee must live in a country where TelcoCo has a legal entity.
+
+
+4. SECURITY REQUIREMENTS
+------------------------
+  * Use only TelcoCo-managed devices with EDR and disk encryption.
+  * Connect via the zero-trust access client; no split tunnelling for
+    subscriber-data systems.
+  * Do not access subscriber data, billing systems or lawful intercept
+    tools from home. These are restricted to on-site workstations in
+    controlled areas.
+  * Do not take customer-identifiable information outside the secure
+    environment.
+
+
+5. HOME OFFICE SUPPORT
+----------------------
+TelcoCo provides a monitor and keyboard on request. A broadband allowance of
+$30 per month is paid to hybrid and remote employees. Employees receive a
+TelcoCo fibre or mobile plan at 50% discount.
+
+
+6. TEMPORARY WORK ABROAD
+------------------------
+Employees may work abroad for up to 15 working days per year with manager and
+HR approval, subject to tax, legal and data security review. Work from
+countries on the security restricted list is prohibited.
+
+------------------------------------------------------------------------------
+END OF DOCUMENT TCO-HR-POL-040

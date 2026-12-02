@@ -1,0 +1,50 @@
+# AcmeBank departmental budgets by quarter FY2026 (Q1-Q3 actuals, Q4 forecast) | Classification: Internal
+department,cost_centre,fiscal_year,quarter,budget_usd_m,actual_usd_m,forecast_usd_m,variance_vs_budget_usd_m,basis
+Retail Banking,CC-1001,2026,Q1,98.9,107.2,99.1,8.3,Actual
+Retail Banking,CC-1001,2026,Q2,103.0,96.2,109.0,-6.8,Actual
+Retail Banking,CC-1001,2026,Q3,107.1,106.8,112.3,-0.3,Actual
+Retail Banking,CC-1001,2026,Q4,103.0,,106.8,,Forecast
+Commercial Lending,CC-1203,2026,Q1,40.4,41.7,41.3,1.3,Actual
+Commercial Lending,CC-1203,2026,Q2,42.1,43.8,40.9,1.7,Actual
+Commercial Lending,CC-1203,2026,Q3,43.8,45.6,42.5,1.8,Actual
+Commercial Lending,CC-1203,2026,Q4,42.1,,44.9,,Forecast
+Payments Operations,CC-2050,2026,Q1,29.0,30.2,29.2,1.2,Actual
+Payments Operations,CC-2050,2026,Q2,30.2,29.7,29.7,-0.5,Actual
+Payments Operations,CC-2050,2026,Q3,31.5,31.0,31.7,-0.5,Actual
+Payments Operations,CC-2050,2026,Q4,30.2,,29.9,,Forecast
+Treasury,CC-2210,2026,Q1,11.6,12.0,11.6,0.4,Actual
+Treasury,CC-2210,2026,Q2,12.1,11.6,12.7,-0.5,Actual
+Treasury,CC-2210,2026,Q3,12.5,11.7,12.7,-0.8,Actual
+Treasury,CC-2210,2026,Q4,12.1,,12.2,,Forecast
+Compliance & Risk,CC-3110,2026,Q1,23.1,24.1,23.5,1.0,Actual
+Compliance & Risk,CC-3110,2026,Q2,24.1,25.4,24.2,1.3,Actual
+Compliance & Risk,CC-3110,2026,Q3,25.1,25.2,24.7,0.1,Actual
+Compliance & Risk,CC-3110,2026,Q4,24.1,,24.3,,Forecast
+Information Technology,CC-4400,2026,Q1,68.9,70.9,67.5,2.0,Actual
+Information Technology,CC-4400,2026,Q2,71.8,67.7,72.3,-4.1,Actual
+Information Technology,CC-4400,2026,Q3,74.6,78.7,75.2,4.1,Actual
+Information Technology,CC-4400,2026,Q4,71.8,,69.4,,Forecast
+Finance,CC-4510,2026,Q1,15.6,16.6,15.2,1.0,Actual
+Finance,CC-4510,2026,Q2,16.2,15.5,16.3,-0.7,Actual
+Finance,CC-4510,2026,Q3,16.8,16.9,16.7,0.1,Actual
+Finance,CC-4510,2026,Q4,16.2,,16.9,,Forecast
+Human Resources,CC-4620,2026,Q1,9.9,9.5,10.3,-0.4,Actual
+Human Resources,CC-4620,2026,Q2,10.3,10.4,10.4,0.1,Actual
+Human Resources,CC-4620,2026,Q3,10.7,11.0,11.2,0.3,Actual
+Human Resources,CC-4620,2026,Q4,10.3,,11.0,,Forecast
+Marketing,CC-5100,2026,Q1,15.8,17.2,16.3,1.4,Actual
+Marketing,CC-5100,2026,Q2,16.5,16.1,16.5,-0.4,Actual
+Marketing,CC-5100,2026,Q3,17.2,16.5,17.3,-0.7,Actual
+Marketing,CC-5100,2026,Q4,16.5,,17.4,,Forecast
+Facilities,CC-5300,2026,Q1,21.5,22.6,22.8,1.1,Actual
+Facilities,CC-5300,2026,Q2,22.4,23.5,22.7,1.1,Actual
+Facilities,CC-5300,2026,Q3,23.3,24.4,23.0,1.1,Actual
+Facilities,CC-5300,2026,Q4,22.4,,21.7,,Forecast
+Legal,CC-3200,2026,Q1,9.0,8.5,9.6,-0.5,Actual
+Legal,CC-3200,2026,Q2,9.4,10.2,9.8,0.8,Actual
+Legal,CC-3200,2026,Q3,9.8,9.4,10.5,-0.4,Actual
+Legal,CC-3200,2026,Q4,9.4,,9.8,,Forecast
+Internal Audit,CC-3300,2026,Q1,5.4,5.2,5.4,-0.2,Actual
+Internal Audit,CC-3300,2026,Q2,5.6,5.4,5.4,-0.2,Actual
+Internal Audit,CC-3300,2026,Q3,5.8,5.5,6.1,-0.3,Actual
+Internal Audit,CC-3300,2026,Q4,5.6,,5.8,,Forecast

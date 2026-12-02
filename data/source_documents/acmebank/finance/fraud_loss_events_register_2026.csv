@@ -1,0 +1,73 @@
+# CLASSIFICATION: CONFIDENTIAL - FRAUD OPERATIONS, INTERNAL AUDIT, CRO, CFO ONLY
+# ACCESS: restricted. SAR status is sensitive; do not disclose to customers or non-authorised staff (tipping-off risk).
+event_id,detected_date,fraud_type,business_line,gross_loss_usd,recovered_usd,net_loss_usd,status,owner_team
+FE-2026-0001,2026-05-05,First-party loan fraud,Cards,66222.33,33111.17,33111.16,Open,Cards Risk
+FE-2026-0002,2026-06-24,Synthetic identity,Cards,32193.34,16096.67,16096.67,Closed,Fraud Ops
+FE-2026-0003,2026-06-12,Check kiting,Commercial,143271.4,114617.12,28654.28,Referred to law enforcement,Cards Risk
+FE-2026-0004,2026-06-08,Wire fraud - BEC,Payments,176572.49,35314.5,141257.99,Open,Fraud Ops
+FE-2026-0005,2026-03-18,Insider - data misuse,Retail,2.3,1.84,0.46,Referred to law enforcement,Cards Risk
+FE-2026-0006,2026-01-25,Card-not-present fraud,Cards,6969.76,0.0,6969.76,Closed,Cards Risk
+FE-2026-0007,2026-02-10,Wire fraud - BEC,Retail,273146.73,0.0,273146.73,Closed,Fraud Ops
+FE-2026-0008,2026-01-23,Wire fraud - BEC,Cards,258505.8,129252.9,129252.9,Closed,Internal Investigations
+FE-2026-0009,2026-04-04,Wire fraud - BEC,Payments,96165.53,19233.11,76932.42,Referred to law enforcement,Cards Risk
+FE-2026-0010,2026-02-05,First-party loan fraud,Payments,34797.13,0.0,34797.13,Referred to law enforcement,Cards Risk
+FE-2026-0011,2026-02-10,Card-not-present fraud,Commercial,4530.22,2265.11,2265.11,Closed,Fraud Ops
+FE-2026-0012,2026-02-08,ATM skimming,Commercial,6675.71,0.0,6675.71,Closed,Internal Investigations
+FE-2026-0013,2026-05-16,Check kiting,Retail,28134.07,5626.81,22507.26,Referred to law enforcement,Cards Risk
+FE-2026-0014,2026-09-01,Insider - data misuse,Payments,1.67,0.33,1.34,Closed,Fraud Ops
+FE-2026-0015,2026-03-19,Synthetic identity,Payments,17845.45,0.0,17845.45,Open,Cards Risk
+FE-2026-0016,2026-04-15,Wire fraud - BEC,Retail,198056.2,0.0,198056.2,Closed,Cards Risk
+FE-2026-0017,2026-09-24,Insider - data misuse,Commercial,0.57,0.0,0.57,Referred to law enforcement,Internal Investigations
+FE-2026-0018,2026-04-24,Card-not-present fraud,Payments,7583.62,3791.81,3791.81,SAR filed,Cards Risk
+FE-2026-0019,2026-04-29,Account takeover,Payments,15897.57,3179.51,12718.06,Closed,Fraud Ops
+FE-2026-0020,2026-02-23,Account takeover,Retail,43651.18,8730.24,34920.94,SAR filed,Fraud Ops
+FE-2026-0021,2026-05-31,Insider - data misuse,Commercial,0.99,0.0,0.99,Closed,Internal Investigations
+FE-2026-0022,2026-02-18,ATM skimming,Retail,8528.94,1705.79,6823.15,SAR filed,Cards Risk
+FE-2026-0023,2026-07-02,Check kiting,Commercial,74444.39,0.0,74444.39,Referred to law enforcement,Fraud Ops
+FE-2026-0024,2026-06-06,Insider - data misuse,Payments,1.18,0.0,1.18,Referred to law enforcement,Cards Risk
+FE-2026-0025,2026-05-19,Account takeover,Commercial,11743.71,9394.97,2348.74,Closed,Cards Risk
+FE-2026-0026,2026-08-06,First-party loan fraud,Cards,61149.77,0.0,61149.77,Open,Fraud Ops
+FE-2026-0027,2026-02-21,First-party loan fraud,Cards,21526.07,4305.21,17220.86,Open,Cards Risk
+FE-2026-0028,2026-03-10,Synthetic identity,Payments,24730.86,12365.43,12365.43,SAR filed,Fraud Ops
+FE-2026-0029,2026-03-27,Check kiting,Commercial,132601.84,106081.47,26520.37,Referred to law enforcement,Fraud Ops
+FE-2026-0030,2026-07-03,ATM skimming,Payments,7640.8,3820.4,3820.4,Open,Cards Risk
+FE-2026-0031,2026-06-15,Insider - data misuse,Cards,2.38,1.9,0.48,Open,Internal Investigations
+FE-2026-0032,2026-01-22,Account takeover,Commercial,31425.81,0.0,31425.81,Referred to law enforcement,Cards Risk
+FE-2026-0033,2026-06-02,Phishing - credential theft,Retail,11030.79,0.0,11030.79,Referred to law enforcement,Fraud Ops
+FE-2026-0034,2026-05-16,Synthetic identity,Retail,11784.73,9427.78,2356.95,Closed,Fraud Ops
+FE-2026-0035,2026-05-04,Account takeover,Cards,15086.74,0.0,15086.74,Closed,Fraud Ops
+FE-2026-0036,2026-07-18,Account takeover,Payments,11288.02,0.0,11288.02,Closed,Fraud Ops
+FE-2026-0037,2026-07-31,Wire fraud - BEC,Retail,104173.4,20834.68,83338.72,Open,Fraud Ops
+FE-2026-0038,2026-02-08,Check kiting,Retail,93011.95,0.0,93011.95,Open,Fraud Ops
+FE-2026-0039,2026-07-08,First-party loan fraud,Cards,51987.9,0.0,51987.9,Closed,Cards Risk
+FE-2026-0040,2026-02-22,Account takeover,Payments,16716.47,0.0,16716.47,Open,Fraud Ops
+FE-2026-0041,2026-05-05,ATM skimming,Payments,6389.16,5111.33,1277.83,Open,Fraud Ops
+FE-2026-0042,2026-04-15,Account takeover,Cards,5867.88,0.0,5867.88,Open,Internal Investigations
+FE-2026-0043,2026-04-05,Synthetic identity,Commercial,46578.33,23289.17,23289.16,Closed,Cards Risk
+FE-2026-0044,2026-07-01,Phishing - credential theft,Commercial,14415.6,2883.12,11532.48,Open,Fraud Ops
+FE-2026-0045,2026-07-29,Synthetic identity,Retail,19695.07,0.0,19695.07,Closed,Cards Risk
+FE-2026-0046,2026-06-16,Account takeover,Retail,21294.1,4258.82,17035.28,Closed,Internal Investigations
+FE-2026-0047,2026-04-09,Account takeover,Payments,35149.98,28119.98,7030.0,SAR filed,Cards Risk
+FE-2026-0048,2026-02-12,Card-not-present fraud,Payments,1374.12,0.0,1374.12,Open,Cards Risk
+FE-2026-0049,2026-02-05,Synthetic identity,Cards,59287.63,0.0,59287.63,Open,Internal Investigations
+FE-2026-0050,2026-01-03,Insider - data misuse,Commercial,1.56,0.31,1.25,Open,Cards Risk
+FE-2026-0051,2026-08-05,ATM skimming,Cards,3205.81,0.0,3205.81,Closed,Fraud Ops
+FE-2026-0052,2026-07-16,Insider - data misuse,Retail,1.84,0.92,0.92,SAR filed,Fraud Ops
+FE-2026-0053,2026-01-13,Check kiting,Retail,112903.94,56451.97,56451.97,SAR filed,Internal Investigations
+FE-2026-0054,2026-07-21,ATM skimming,Payments,8632.63,0.0,8632.63,SAR filed,Internal Investigations
+FE-2026-0055,2026-07-12,Card-not-present fraud,Retail,4479.84,895.97,3583.87,Referred to law enforcement,Fraud Ops
+FE-2026-0056,2026-02-25,Phishing - credential theft,Cards,19728.16,15782.53,3945.63,Open,Fraud Ops
+FE-2026-0057,2026-08-25,Wire fraud - BEC,Payments,198691.06,99345.53,99345.53,Closed,Fraud Ops
+FE-2026-0058,2026-08-09,Synthetic identity,Payments,7262.16,3631.08,3631.08,Referred to law enforcement,Fraud Ops
+FE-2026-0059,2026-01-21,Account takeover,Commercial,19866.05,0.0,19866.05,Closed,Cards Risk
+FE-2026-0060,2026-01-06,Authorised push payment scam,Commercial,9583.08,0.0,9583.08,Closed,Fraud Ops
+FE-2026-0061,2026-02-26,Insider - data misuse,Payments,2.41,0.0,2.41,Closed,Fraud Ops
+FE-2026-0062,2026-02-09,Card-not-present fraud,Payments,954.87,0.0,954.87,Closed,Cards Risk
+FE-2026-0063,2026-03-17,Insider - data misuse,Payments,1.26,0.25,1.01,Closed,Fraud Ops
+FE-2026-0064,2026-09-08,Phishing - credential theft,Retail,11339.94,0.0,11339.94,Closed,Internal Investigations
+FE-2026-0065,2026-07-27,Wire fraud - BEC,Commercial,207553.41,0.0,207553.41,Closed,Fraud Ops
+FE-2026-0066,2026-08-23,ATM skimming,Commercial,9746.7,4873.35,4873.35,Closed,Fraud Ops
+FE-2026-0067,2026-02-25,Account takeover,Commercial,19327.97,0.0,19327.97,Referred to law enforcement,Fraud Ops
+FE-2026-0068,2026-03-10,Synthetic identity,Retail,59830.47,0.0,59830.47,Referred to law enforcement,Internal Investigations
+FE-2026-0069,2026-05-15,Authorised push payment scam,Retail,19430.58,9715.29,9715.29,SAR filed,Internal Investigations
+FE-2026-0070,2026-05-12,Check kiting,Cards,111517.81,55758.9,55758.91,Referred to law enforcement,Fraud Ops

@@ -1,0 +1,57 @@
+==============================================================================
+TELCOCO - EXPENSE REIMBURSEMENT PROCEDURE
+==============================================================================
+Document ID: TCO-FIN-PRC-005
+Version: 1.4
+Effective Date: 2026-05-01
+Status: Current
+Document Owner: Finance Operations Lead, Philomena Adeyemi-Roth
+Classification: Internal
+Access: All TelcoCo employees
+------------------------------------------------------------------------------
+
+
+1. STEPS
+--------
+  1. Open the SpendWise app or portal and start a new expense report.
+  2. Add each expense, attaching a photo of the receipt (needed above
+     $30).
+  3. Select the cost centre and business purpose.
+  4. Submit to your manager. Managers approve within 5 working days.
+
+
+2. PAYMENT
+----------
+Approved reports are paid every second Friday into the employee's payroll bank
+account. Reports approved after the Tuesday cut-off roll into the next payment
+run.
+
+
+3. PER DIEM CLAIMS
+------------------
+Field staff claim per diem by selecting the 'Per Diem' category and listing
+nights away. No receipts are needed. Per diem is not payable for days when
+meals are provided by the company or the customer.
+
+
+4. FOREIGN CURRENCY
+-------------------
+Foreign currency expenses are converted at the daily rate in SpendWise. Card
+fees are reimbursed only on corporate cards. Employees should not use personal
+cards for roaming-related purchases.
+
+
+5. REJECTIONS
+-------------
+Rejected claims return to the employee with comments and can be resubmitted
+within 15 working days. Claims over 60 days old require Group Controller
+approval.
+
+
+6. AUDIT
+--------
+Finance Operations performs monthly sampling. Employees are required to retain
+original receipts for 90 days in case of query.
+
+------------------------------------------------------------------------------
+END OF DOCUMENT TCO-FIN-PRC-005

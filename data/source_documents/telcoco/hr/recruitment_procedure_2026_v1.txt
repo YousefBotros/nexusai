@@ -1,0 +1,68 @@
+==============================================================================
+TELCOCO - RECRUITMENT PROCEDURE
+==============================================================================
+Document ID: TCO-HR-PRC-006
+Version: 1.0
+Effective Date: 2026-01-20
+Status: Current
+Document Owner: Head of Talent Acquisition, Saoirse Linwood-Adeyemi
+Classification: Internal
+Access: All TelcoCo employees
+------------------------------------------------------------------------------
+
+
+1. APPROVAL OF HEADCOUNT
+------------------------
+All new roles and backfills require an approved requisition in the HRIS
+(WorkBridge). Requisitions are approved by the budget holder and Finance.
+Roles at Director level and above require approval by the Executive Leadership
+Team (ELT). Backfills for network-critical roles (NOC, field operations) are
+fast-tracked and may start recruitment within 2 working days.
+
+
+2. ADVERTISING AND SOURCING
+---------------------------
+Roles are advertised internally for 5 working days and then externally.
+TelcoCo partners with technical colleges and apprenticeship programmes for
+field technician pipelines. Agency use requires Talent Acquisition approval
+and agreed fee caps: 15% of first-year salary for roles up to $90,000; 20%
+above.
+
+
+3. ASSESSMENT
+-------------
+  * Structured interviews with a minimum of two interviewers.
+  * Technical assessments for engineering roles (practical test or take-
+    home task limited to 3 hours).
+  * Role-play for customer-facing roles.
+  * Psychometric tests only for graduate programmes.
+
+
+4. CHECKS
+---------
+Offers are conditional on right-to-work verification, identity check, and
+criminal record check where lawful. Employees in roles with access to
+subscriber data, lawful intercept systems or network core elements undergo
+enhanced screening including a five-year employment history verification and a
+credit check.
+
+
+5. OFFERS
+---------
+Offers up to the band midpoint are approved by the hiring manager and HRBP.
+Offers above midpoint require approval from the Head of Reward. Sign-on
+bonuses up to $5,000 are permitted for hard-to-fill roles with a 12-month
+clawback.
+
+
+6. TIME TO HIRE
+---------------
+Role family | Target time to offer | Target time to start
+---------------------------------------------------------
+Retail and customer care | 14 days | 30 days
+Field technicians | 21 days | 45 days
+Network engineers | 35 days | 75 days
+Corporate and managerial | 42 days | 90 days
+
+------------------------------------------------------------------------------
+END OF DOCUMENT TCO-HR-PRC-006

@@ -1,0 +1,93 @@
+# CLASSIFICATION: RESTRICTED - HR REWARD AND HRBP ONLY
+# ACCESS: Contains salary, rating and screening data. Do not release to managers, employees or other departments. Fictional records.
+employee_id,full_name,job_title,level,department,base_salary_usd,variable_pay_target_pct,location,hire_date,rating_2025,screening_level,work_email
+T20001,Rafael Patel,NOC Engineer,L3,Network Operations,78000,15,Field Hub - Atlanta,2012-06-07,Strong,Standard,rafael.patel@telcoco.example
+T20002,Ravi Dunmore,"Director, Network Operations",L6,IT,165500,10,Field Hub - Phoenix,2014-07-06,Developing,Enhanced (subscriber data),ravi.dunmore@telcoco.example
+T20003,Emil Kowalski,"Director, Network Operations",L6,Field Operations,161500,8,Retail - Miami,2026-03-16,Solid,Enhanced (subscriber data),emil.kowalski@telcoco.example
+T20004,Leila Nakamura,Senior Field Technician,L2,Finance,63000,15,NOC - Austin,2021-12-27,Solid,Enhanced (network core),leila.nakamura@telcoco.example
+T20005,Daniel Barlow,"Director, Network Operations",L6,Customer Care,185000,15,Field Hub - Phoenix,2015-02-26,Strong,Enhanced (network core),daniel.barlow@telcoco.example
+T20006,Elena Tanaka,Network Engineer,L3,IT,81000,15,Retail - Houston,2017-12-23,Solid,Enhanced (subscriber data),elena.tanaka@telcoco.example
+T20007,Tariq Ivanova,Network Engineer,L3,Finance,93000,10,HQ - Dallas,2013-07-20,Strong,Enhanced (network core),tariq.ivanova@telcoco.example
+T20008,Naomi Barlow,Customer Care Agent,L1,Network Operations,38000,10,Field Hub - Phoenix,2016-09-05,Strong,Standard,naomi.barlow@telcoco.example
+T20009,Amira Castellan,Team Manager,L4,Customer Care,103500,0,Retail - Houston,2019-04-08,Strong,Enhanced (network core),amira.castellan@telcoco.example
+T20010,Victor Yilmaz,Customer Care Agent,L1,Field Operations,32500,15,HQ - Dallas,2014-03-06,Developing,Enhanced (network core),victor.yilmaz@telcoco.example
+T20011,Nadia Whitfield,Retail Advisor,L1,Field Operations,34500,0,Field Hub - Phoenix,2014-11-07,Outstanding,Enhanced (network core),nadia.whitfield@telcoco.example
+T20012,Stefan Navarro,Customer Care Agent,L1,Finance,36500,8,Field Hub - Phoenix,2010-09-21,Solid,Enhanced (subscriber data),stefan.navarro@telcoco.example
+T20013,Hugo Greaves,NOC Engineer,L3,Customer Care,74000,8,Retail - Miami,2023-03-31,Solid,Standard,hugo.greaves@telcoco.example
+T20014,Maya Osei,Team Manager,L4,Enterprise Sales,108000,15,HQ - Dallas,2020-01-04,Strong,Standard,maya.osei@telcoco.example
+T20015,Jonas Moreau,Security Engineer,L4,Enterprise Sales,114000,0,Retail - Houston,2020-12-09,Developing,Standard,jonas.moreau@telcoco.example
+T20016,Leila Winslow,Customer Care Agent,L1,Customer Care,31000,15,Field Hub - Phoenix,2019-11-10,Solid,Standard,leila.winslow@telcoco.example
+T20017,Nikolai Winslow,Principal Engineer,L5,Field Operations,152000,10,Retail - Houston,2014-09-13,Solid,Enhanced (subscriber data),nikolai.winslow@telcoco.example
+T20018,Greta Abara,Team Manager,L4,Enterprise Sales,93000,5,NOC - Denver,2012-08-02,Outstanding,Enhanced (subscriber data),greta.abara@telcoco.example
+T20019,Yuki Rosenthal,Network Engineer,L3,Network Operations,83500,15,Field Hub - Phoenix,2016-08-30,Strong,Enhanced (subscriber data),yuki.rosenthal@telcoco.example
+T20020,Tariq Sandoval,Network Engineer,L3,Retail,83000,5,Retail - Houston,2013-08-05,Solid,Enhanced (subscriber data),tariq.sandoval@telcoco.example
+T20021,Maya Mbeki,Security Engineer,L4,Field Operations,116500,15,HQ - Dallas,2011-06-08,Solid,Enhanced (network core),maya.mbeki@telcoco.example
+T20022,Emil Brennan,Team Manager,L4,Field Operations,92500,0,Field Hub - Atlanta,2016-09-13,Solid,Standard,emil.brennan@telcoco.example
+T20023,Kwame Haddad,Customer Care Agent,L1,Corporate,36000,8,HQ - Dallas,2020-08-17,Strong,Enhanced (network core),kwame.haddad@telcoco.example
+T20024,Ravi Mbeki,NOC Engineer,L3,Field Operations,70000,15,Care Centre - Tulsa,2024-06-24,Solid,Enhanced (network core),ravi.mbeki@telcoco.example
+T20025,Jonas Yilmaz,Principal Engineer,L5,Enterprise Sales,142500,8,Retail - Houston,2023-12-14,Solid,Enhanced (subscriber data),jonas.yilmaz@telcoco.example
+T20026,Victor Underhill,Team Manager,L4,Corporate,98000,15,Retail - Houston,2019-07-01,Solid,Enhanced (network core),victor.underhill@telcoco.example
+T20027,Fatima Tanaka,Team Manager,L4,Corporate,94500,15,HQ - Dallas,2022-12-02,Solid,Enhanced (subscriber data),fatima.tanaka@telcoco.example
+T20028,Stefan Sorensen,Account Executive,L3,Network Operations,68000,15,HQ - Dallas,2022-09-21,Solid,Enhanced (subscriber data),stefan.sorensen@telcoco.example
+T20029,Marcus Rosenthal,Senior Field Technician,L2,Enterprise Sales,63000,10,Field Hub - Atlanta,2015-03-28,Solid,Standard,marcus.rosenthal@telcoco.example
+T20030,Louis Vance,Principal Engineer,L5,Enterprise Sales,141500,5,Retail - Miami,2013-04-03,Strong,Standard,louis.vance@telcoco.example
+T20031,Tariq Abara,NOC Engineer,L3,IT,69500,10,Field Hub - Phoenix,2021-10-06,Solid,Standard,tariq.abara@telcoco.example
+T20032,Khalid Petrov,Network Engineer,L3,Retail,83500,15,Care Centre - Tulsa,2016-07-27,Solid,Enhanced (network core),khalid.petrov@telcoco.example
+T20033,Priya Yilmaz,Principal Engineer,L5,Finance,142000,15,Care Centre - Tulsa,2016-01-04,Solid,Enhanced (network core),priya.yilmaz@telcoco.example
+T20034,Peter Okafor,Network Engineer,L3,Retail,80000,5,Retail - Houston,2014-08-23,Solid,Standard,peter.okafor@telcoco.example
+T20035,Fatima Osei,Retail Advisor,L1,Field Operations,41000,5,NOC - Austin,2024-04-14,Strong,Enhanced (subscriber data),fatima.osei@telcoco.example
+T20036,Stefan Sorensen,Field Technician,L2,Field Operations,52500,8,NOC - Denver,2020-03-18,Solid,Enhanced (subscriber data),stefan.sorensen@telcoco.example
+T20037,Zainab Valdez,Senior Field Technician,L2,Finance,54500,0,NOC - Austin,2013-01-18,Developing,Enhanced (network core),zainab.valdez@telcoco.example
+T20038,Samuel Valdez,"Director, Network Operations",L6,Finance,168500,15,NOC - Austin,2013-05-03,Strong,Enhanced (subscriber data),samuel.valdez@telcoco.example
+T20039,Rafael Ferreira,Team Manager,L4,Customer Care,99500,8,Field Hub - Atlanta,2024-05-28,Strong,Enhanced (subscriber data),rafael.ferreira@telcoco.example
+T20040,Priya Winslow,"Director, Network Operations",L6,Corporate,160500,8,HQ - Dallas,2014-04-21,Solid,Enhanced (network core),priya.winslow@telcoco.example
+T20041,Fatima Moreau,Security Engineer,L4,IT,113500,0,Care Centre - Tulsa,2013-03-22,Strong,Standard,fatima.moreau@telcoco.example
+T20042,Clara Sandoval,Network Engineer,L3,Enterprise Sales,76500,10,HQ - Dallas,2023-08-14,Solid,Enhanced (subscriber data),clara.sandoval@telcoco.example
+T20043,Ravi Nakamura,Team Manager,L4,IT,102000,8,Retail - Miami,2025-02-21,Solid,Enhanced (subscriber data),ravi.nakamura@telcoco.example
+T20044,Tariq Yilmaz,Field Technician,L2,Corporate,51000,10,HQ - Dallas,2020-10-26,Solid,Enhanced (network core),tariq.yilmaz@telcoco.example
+T20045,Amira Greaves,"Director, Network Operations",L6,Customer Care,188500,15,Retail - Miami,2014-09-01,Solid,Standard,amira.greaves@telcoco.example
+T20046,Leila Osei,Senior Field Technician,L2,Enterprise Sales,58000,5,Retail - Miami,2015-01-23,Strong,Enhanced (subscriber data),leila.osei@telcoco.example
+T20047,Carlos Winslow,Security Engineer,L4,Retail,119000,10,Retail - Houston,2010-08-30,Solid,Standard,carlos.winslow@telcoco.example
+T20048,Louis Barlow,Retail Advisor,L1,Customer Care,33500,10,Retail - Miami,2015-09-14,Solid,Standard,louis.barlow@telcoco.example
+T20049,Greta Petrov,Team Manager,L4,Enterprise Sales,95000,0,Field Hub - Atlanta,2016-06-13,Solid,Enhanced (subscriber data),greta.petrov@telcoco.example
+T20050,Naomi Quimby,NOC Engineer,L3,Finance,71500,0,HQ - Dallas,2015-02-24,Outstanding,Enhanced (network core),naomi.quimby@telcoco.example
+T20051,Khalid Barlow,NOC Engineer,L3,Network Operations,77000,8,Retail - Miami,2014-08-10,Solid,Enhanced (network core),khalid.barlow@telcoco.example
+T20052,Selin Delacroix,Retail Advisor,L1,Network Operations,38500,10,Field Hub - Phoenix,2017-04-30,Solid,Standard,selin.delacroix@telcoco.example
+T20053,Carlos Valdez,Principal Engineer,L5,Enterprise Sales,133500,5,NOC - Denver,2016-12-10,Strong,Enhanced (subscriber data),carlos.valdez@telcoco.example
+T20054,Clara Nakamura,Senior Field Technician,L2,IT,52000,8,NOC - Denver,2021-06-22,Solid,Enhanced (subscriber data),clara.nakamura@telcoco.example
+T20055,Yuki Zeller,Field Technician,L2,Enterprise Sales,45500,15,NOC - Denver,2018-05-08,Solid,Enhanced (subscriber data),yuki.zeller@telcoco.example
+T20056,Jonas Petrov,Network Engineer,L3,Enterprise Sales,94000,15,Field Hub - Phoenix,2011-12-08,Strong,Enhanced (network core),jonas.petrov@telcoco.example
+T20057,Nikolai Abara,"Director, Network Operations",L6,Network Operations,172500,15,NOC - Austin,2011-09-03,Strong,Enhanced (network core),nikolai.abara@telcoco.example
+T20058,Daniel Ferreira,Team Manager,L4,Field Operations,105500,0,Retail - Houston,2021-05-23,Solid,Enhanced (network core),daniel.ferreira@telcoco.example
+T20059,Carlos Winslow,Retail Advisor,L1,IT,37000,0,Retail - Houston,2023-09-08,Solid,Enhanced (network core),carlos.winslow@telcoco.example
+T20060,Dmitri Abara,Customer Care Agent,L1,Field Operations,37000,5,Care Centre - Tulsa,2011-12-24,Outstanding,Enhanced (subscriber data),dmitri.abara@telcoco.example
+T20061,Idris Dunmore,Principal Engineer,L5,Network Operations,138500,15,Field Hub - Atlanta,2014-03-22,Solid,Enhanced (subscriber data),idris.dunmore@telcoco.example
+T20062,Mateo Patel,Network Engineer,L3,Field Operations,92000,10,Care Centre - Tulsa,2010-03-05,Strong,Enhanced (network core),mateo.patel@telcoco.example
+T20063,Selin Corrigan,Finance Manager,L4,Network Operations,109500,0,Field Hub - Phoenix,2019-04-17,Outstanding,Standard,selin.corrigan@telcoco.example
+T20064,Hugo Osei,Senior Field Technician,L2,Network Operations,53000,10,NOC - Austin,2025-05-04,Strong,Enhanced (network core),hugo.osei@telcoco.example
+T20065,Oluwaseun Kowalski,Security Engineer,L4,IT,103000,0,Retail - Houston,2013-01-08,Solid,Enhanced (network core),oluwaseun.kowalski@telcoco.example
+T20066,Tariq Quimby,Retail Advisor,L1,Enterprise Sales,33500,5,NOC - Austin,2011-03-30,Solid,Enhanced (network core),tariq.quimby@telcoco.example
+T20067,Greta Greaves,Security Engineer,L4,Corporate,119000,8,Field Hub - Phoenix,2021-02-05,Solid,Enhanced (network core),greta.greaves@telcoco.example
+T20068,Aisha Mbeki,Principal Engineer,L5,Finance,149500,0,NOC - Austin,2021-06-21,Solid,Enhanced (network core),aisha.mbeki@telcoco.example
+T20069,Naomi Delacroix,Account Executive,L3,Field Operations,78500,8,Field Hub - Atlanta,2015-12-06,Developing,Enhanced (network core),naomi.delacroix@telcoco.example
+T20070,Lucia Okafor,Finance Manager,L4,Retail,91000,15,Care Centre - Tulsa,2018-06-24,Developing,Enhanced (subscriber data),lucia.okafor@telcoco.example
+T20071,Idris Delacroix,Principal Engineer,L5,IT,148000,8,HQ - Dallas,2010-05-20,Solid,Enhanced (network core),idris.delacroix@telcoco.example
+T20072,Fatima Moreau,"Director, Network Operations",L6,Corporate,188000,10,NOC - Denver,2011-12-04,Developing,Enhanced (subscriber data),fatima.moreau@telcoco.example
+T20073,Naomi Haddad,"Director, Network Operations",L6,Customer Care,178500,8,Retail - Houston,2017-04-18,Strong,Standard,naomi.haddad@telcoco.example
+T20074,Priya Tanaka,Network Engineer,L3,IT,88500,8,NOC - Austin,2023-01-15,Solid,Enhanced (network core),priya.tanaka@telcoco.example
+T20075,Leila Moreau,Field Technician,L2,Field Operations,50000,10,Care Centre - Tulsa,2010-08-23,Outstanding,Standard,leila.moreau@telcoco.example
+T20076,Tomas Fontaine,"Director, Network Operations",L6,Retail,190000,8,Field Hub - Atlanta,2011-10-23,Solid,Enhanced (network core),tomas.fontaine@telcoco.example
+T20077,Selin Ashby,Network Engineer,L3,Retail,93500,8,NOC - Austin,2024-11-13,Strong,Enhanced (subscriber data),selin.ashby@telcoco.example
+T20078,Nikolai Sandoval,Network Engineer,L3,Retail,86500,10,NOC - Denver,2018-06-09,Outstanding,Enhanced (subscriber data),nikolai.sandoval@telcoco.example
+T20079,Oscar Fontaine,Account Executive,L3,Field Operations,78000,10,Field Hub - Atlanta,2021-05-24,Strong,Enhanced (subscriber data),oscar.fontaine@telcoco.example
+T20080,Freya Lindqvist,Finance Manager,L4,Retail,100000,15,Field Hub - Atlanta,2025-01-11,Solid,Standard,freya.lindqvist@telcoco.example
+T20081,Ingrid Ferreira,Field Technician,L2,Field Operations,47500,15,NOC - Austin,2022-01-17,Solid,Enhanced (network core),ingrid.ferreira@telcoco.example
+T20082,Amira Petrov,"Director, Network Operations",L6,Customer Care,191500,0,Retail - Miami,2015-02-20,Outstanding,Enhanced (subscriber data),amira.petrov@telcoco.example
+T20083,Greta Okafor,Customer Care Agent,L1,Enterprise Sales,34000,5,Care Centre - Tulsa,2011-01-15,Strong,Standard,greta.okafor@telcoco.example
+T20084,Marcus Kowalski,Senior Field Technician,L2,Network Operations,62500,5,NOC - Austin,2010-07-20,Developing,Enhanced (network core),marcus.kowalski@telcoco.example
+T20085,Victor Hartwell,Security Engineer,L4,Retail,111000,10,Care Centre - Tulsa,2024-06-28,Solid,Enhanced (network core),victor.hartwell@telcoco.example
+T20086,Victor Patel,Retail Advisor,L1,IT,39000,15,Field Hub - Atlanta,2013-05-18,Strong,Enhanced (network core),victor.patel@telcoco.example
+T20087,Chloe Ferreira,Principal Engineer,L5,Retail,131500,15,NOC - Denver,2013-01-25,Strong,Enhanced (network core),chloe.ferreira@telcoco.example
+T20088,Fatima Hartwell,Principal Engineer,L5,Network Operations,143500,8,Field Hub - Phoenix,2018-04-09,Solid,Enhanced (network core),fatima.hartwell@telcoco.example
+T20089,Louis Hartwell,Senior Field Technician,L2,Enterprise Sales,52500,8,Retail - Miami,2020-03-03,Outstanding,Standard,louis.hartwell@telcoco.example
+T20090,Priya Halloran,"Director, Network Operations",L6,Field Operations,163500,15,NOC - Denver,2013-11-26,Developing,Standard,priya.halloran@telcoco.example

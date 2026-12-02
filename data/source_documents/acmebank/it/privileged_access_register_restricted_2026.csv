@@ -1,0 +1,83 @@
+# CLASSIFICATION: RESTRICTED - IT SECURITY, IAM, INTERNAL AUDIT, CISO ONLY
+# ACCESS: Not to be shared outside named teams. Contains privileged account inventory. No secrets are stored here; vault references are fictional.
+entry_id,admin_account,account_owner,system,privilege_level,vault_reference,mfa_enforced,last_certification,status
+PA-0001,adm_nikolair,Nikolai Rosenthal,SWIFT Gateway,Key Custodian,vault://acmebank/priv/3135,Yes,2026-08-27,Certified
+PA-0002,adm_naomim,Naomi Mbeki,Treasury Platform,Root,vault://acmebank/priv/8829,Yes,2026-09-08,Certified
+PA-0003,adm_carloso,Carlos Okafor,SIEM Admin,Key Custodian,vault://acmebank/priv/2428,Yes,2026-08-01,Certified
+PA-0004,adm_luciam,Lucia Mbeki,Customer CRM Admin,Domain Admin,vault://acmebank/priv/6161,Yes,2026-09-21,Certified
+PA-0005,adm_ruthn,Ruth Nakamura,Treasury Platform,Domain Admin,vault://acmebank/priv/5537,Yes,2026-08-05,Certified
+PA-0006,adm_victorm,Victor Mbeki,Payments Hub,Domain Admin,vault://acmebank/priv/4367,No - exception EX-146,2026-06-17,Certified
+PA-0007,adm_oluwaseunb,Oluwaseun Barlow,Payments Hub,Application Admin,vault://acmebank/priv/3112,Yes,2026-05-25,Certified
+PA-0008,adm_tariqn,Tariq Nakamura,Treasury Platform,Root,vault://acmebank/priv/2146,Yes,2026-04-29,Pending review
+PA-0009,adm_jonask,Jonas Kowalski,Treasury Platform,Root,vault://acmebank/priv/1507,No - exception EX-173,2026-08-03,Revoked
+PA-0010,adm_tariqf,Tariq Fontaine,SWIFT Gateway,Domain Admin,vault://acmebank/priv/4319,No - exception EX-170,2026-09-15,Certified
+PA-0011,adm_victorl,Victor Lindqvist,Active Directory,Application Admin,vault://acmebank/priv/6515,Yes,2026-08-13,Revoked
+PA-0012,adm_hugob,Hugo Barlow,Active Directory,Root,vault://acmebank/priv/4443,Yes,2026-04-10,Certified
+PA-0013,adm_tariqt,Tariq Tanaka,SIEM Admin,Security Admin,vault://acmebank/priv/8757,Yes,2026-04-03,Certified
+PA-0014,adm_aishah,Aisha Haddad,Firewall Manager,Root,vault://acmebank/priv/6024,No - exception EX-165,2026-06-06,Certified
+PA-0015,adm_priyaw,Priya Whitfield,Customer CRM Admin,Domain Admin,vault://acmebank/priv/3446,No - exception EX-159,2026-05-17,Certified
+PA-0016,adm_tomasw,Tomas Whitfield,Cloud Admin (IaaS),Security Admin,vault://acmebank/priv/2351,Yes,2026-07-08,Certified
+PA-0017,adm_carlosf,Carlos Fontaine,Active Directory,Security Admin,vault://acmebank/priv/2520,Yes,2026-06-09,Certified
+PA-0018,adm_dmitric,Dmitri Corrigan,SIEM Admin,Application Admin,vault://acmebank/priv/3803,Yes,2026-04-04,Pending review
+PA-0019,adm_zainabn,Zainab Navarro,SWIFT Gateway,Key Custodian,vault://acmebank/priv/4076,No - exception EX-185,2026-08-29,Pending review
+PA-0020,adm_anikab,Anika Brennan,Customer CRM Admin,Security Admin,vault://acmebank/priv/9768,Yes,2026-07-05,Revoked
+PA-0021,adm_ravid,Ravi Delacroix,Active Directory,Security Admin,vault://acmebank/priv/3440,No - exception EX-166,2026-07-30,Certified
+PA-0022,adm_raviq,Ravi Quimby,Active Directory,Application Admin,vault://acmebank/priv/5136,Yes,2026-08-28,Pending review
+PA-0023,adm_yukiz,Yuki Zeller,Payments Hub,Operator,vault://acmebank/priv/4521,Yes,2026-07-28,Certified
+PA-0024,adm_seling,Selin Greaves,AcmeCore Banking DB,Security Admin,vault://acmebank/priv/3813,Yes,2026-07-23,Certified
+PA-0025,adm_ravio,Ravi Okafor,Active Directory,Security Admin,vault://acmebank/priv/6393,Yes,2026-08-23,Certified
+PA-0026,adm_samuelp,Samuel Petrov,Customer CRM Admin,Application Admin,vault://acmebank/priv/5774,Yes,2026-08-10,Revoked
+PA-0027,adm_oscarg,Oscar Greaves,SIEM Admin,Application Admin,vault://acmebank/priv/1148,Yes,2026-08-09,Certified
+PA-0028,adm_ibrahimf,Ibrahim Ferreira,Active Directory,Key Custodian,vault://acmebank/priv/1003,Yes,2026-06-23,Certified
+PA-0029,adm_anikah,Anika Halloran,Customer CRM Admin,Operator,vault://acmebank/priv/6846,Yes,2026-09-06,Pending review
+PA-0030,adm_nadiay,Nadia Yilmaz,Payments Hub,Operator,vault://acmebank/priv/4967,No - exception EX-199,2026-04-02,Pending review
+PA-0031,adm_zainabw,Zainab Winslow,ATM Switch,DBA,vault://acmebank/priv/1065,Yes,2026-04-13,Certified
+PA-0032,adm_victorw,Victor Whitfield,Active Directory,Security Admin,vault://acmebank/priv/6706,Yes,2026-07-12,Certified
+PA-0033,adm_louisa,Louis Abara,AcmeCore Banking DB,Root,vault://acmebank/priv/1912,Yes,2026-05-21,Pending review
+PA-0034,adm_leilah,Leila Hartwell,SIEM Admin,Operator,vault://acmebank/priv/3713,Yes,2026-08-29,Pending review
+PA-0035,adm_stefanb,Stefan Barlow,HSM Console,Domain Admin,vault://acmebank/priv/2375,Yes,2026-05-06,Certified
+PA-0036,adm_tariqw,Tariq Winslow,Firewall Manager,DBA,vault://acmebank/priv/1525,Yes,2026-06-06,Certified
+PA-0037,adm_zainabf,Zainab Fontaine,SWIFT Gateway,Domain Admin,vault://acmebank/priv/5719,Yes,2026-09-05,Pending review
+PA-0038,adm_tariqe,Tariq Eastwood,Treasury Platform,Security Admin,vault://acmebank/priv/9562,No - exception EX-174,2026-09-05,Pending review
+PA-0039,adm_selina,Selin Abara,Treasury Platform,Security Admin,vault://acmebank/priv/2263,Yes,2026-08-15,Certified
+PA-0040,adm_tariqk,Tariq Kowalski,AcmeCore Banking DB,Root,vault://acmebank/priv/7070,No - exception EX-159,2026-07-09,Certified
+PA-0041,adm_elenat,Elena Thorne,SIEM Admin,Key Custodian,vault://acmebank/priv/2669,Yes,2026-07-31,Certified
+PA-0042,adm_victorw,Victor Whitfield,Firewall Manager,Key Custodian,vault://acmebank/priv/6845,Yes,2026-06-15,Pending review
+PA-0043,adm_idrisc,Idris Corrigan,Active Directory,Application Admin,vault://acmebank/priv/5281,No - exception EX-123,2026-05-23,Pending review
+PA-0044,adm_clarac,Clara Corrigan,Cloud Admin (IaaS),Domain Admin,vault://acmebank/priv/3284,Yes,2026-04-05,Pending review
+PA-0045,adm_tomasn,Tomas Navarro,Firewall Manager,DBA,vault://acmebank/priv/9395,Yes,2026-07-19,Certified
+PA-0046,adm_emilh,Emil Hartwell,ATM Switch,Operator,vault://acmebank/priv/6708,No - exception EX-145,2026-08-07,Certified
+PA-0047,adm_dmitrif,Dmitri Fontaine,Active Directory,Application Admin,vault://acmebank/priv/9879,Yes,2026-06-20,Certified
+PA-0048,adm_gretaa,Greta Abara,Active Directory,Root,vault://acmebank/priv/9242,No - exception EX-158,2026-07-27,Certified
+PA-0049,adm_zainabz,Zainab Zeller,Firewall Manager,Application Admin,vault://acmebank/priv/9717,Yes,2026-09-12,Certified
+PA-0050,adm_louish,Louis Haddad,Customer CRM Admin,Key Custodian,vault://acmebank/priv/4898,Yes,2026-09-29,Certified
+PA-0051,adm_emilm,Emil Mbeki,HSM Console,Operator,vault://acmebank/priv/3909,Yes,2026-07-07,Pending review
+PA-0052,adm_idrism,Idris Mbeki,Payments Hub,DBA,vault://acmebank/priv/1615,Yes,2026-07-18,Certified
+PA-0053,adm_elenah,Elena Haddad,Payments Hub,Application Admin,vault://acmebank/priv/4368,Yes,2026-05-20,Pending review
+PA-0054,adm_oscarb,Oscar Barlow,AcmeCore Banking DB,Operator,vault://acmebank/priv/2183,Yes,2026-05-10,Revoked
+PA-0055,adm_andred,Andre Delacroix,Active Directory,Operator,vault://acmebank/priv/6223,No - exception EX-124,2026-06-23,Certified
+PA-0056,adm_zainabw,Zainab Whitfield,Payments Hub,Domain Admin,vault://acmebank/priv/8399,No - exception EX-164,2026-05-21,Pending review
+PA-0057,adm_freyas,Freya Sorensen,Firewall Manager,Domain Admin,vault://acmebank/priv/4010,No - exception EX-144,2026-06-30,Certified
+PA-0058,adm_louisw,Louis Winslow,HSM Console,Key Custodian,vault://acmebank/priv/6255,No - exception EX-177,2026-09-17,Pending review
+PA-0059,adm_oluwaseuni,Oluwaseun Ivanova,ATM Switch,DBA,vault://acmebank/priv/2392,Yes,2026-09-11,Revoked
+PA-0060,adm_peterr,Peter Ramsey,HSM Console,DBA,vault://acmebank/priv/5966,Yes,2026-05-25,Revoked
+PA-0061,adm_emili,Emil Ivanova,HSM Console,Key Custodian,vault://acmebank/priv/6008,Yes,2026-07-09,Pending review
+PA-0062,adm_ruthh,Ruth Hartwell,Customer CRM Admin,Key Custodian,vault://acmebank/priv/2699,Yes,2026-07-22,Pending review
+PA-0063,adm_idrisk,Idris Kowalski,SWIFT Gateway,Key Custodian,vault://acmebank/priv/2203,No - exception EX-172,2026-04-24,Certified
+PA-0064,adm_mayad,Maya Dunmore,Firewall Manager,Key Custodian,vault://acmebank/priv/8665,Yes,2026-07-23,Certified
+PA-0065,adm_nikolaiy,Nikolai Yilmaz,HSM Console,Key Custodian,vault://acmebank/priv/4037,No - exception EX-109,2026-09-14,Revoked
+PA-0066,adm_freyag,Freya Greaves,SWIFT Gateway,Root,vault://acmebank/priv/2501,Yes,2026-08-23,Certified
+PA-0067,adm_zainabp,Zainab Petrov,Customer CRM Admin,Operator,vault://acmebank/priv/6854,Yes,2026-09-01,Pending review
+PA-0068,adm_carlosd,Carlos Delacroix,ATM Switch,Security Admin,vault://acmebank/priv/9166,Yes,2026-06-01,Revoked
+PA-0069,adm_oluwaseunk,Oluwaseun Kowalski,AcmeCore Banking DB,Key Custodian,vault://acmebank/priv/4843,Yes,2026-09-07,Certified
+PA-0070,adm_tariql,Tariq Lindqvist,SIEM Admin,Security Admin,vault://acmebank/priv/4304,Yes,2026-06-25,Certified
+PA-0071,adm_claras,Clara Sorensen,AcmeCore Banking DB,Application Admin,vault://acmebank/priv/9725,Yes,2026-06-16,Certified
+PA-0072,adm_selinf,Selin Ferreira,HSM Console,Operator,vault://acmebank/priv/3151,Yes,2026-05-24,Pending review
+PA-0073,adm_amirap,Amira Petrov,Treasury Platform,Security Admin,vault://acmebank/priv/3915,Yes,2026-07-28,Pending review
+PA-0074,adm_rafaelo,Rafael Okafor,HSM Console,Domain Admin,vault://acmebank/priv/7333,Yes,2026-07-25,Revoked
+PA-0075,adm_amirar,Amira Ramsey,HSM Console,Key Custodian,vault://acmebank/priv/4448,Yes,2026-05-01,Certified
+PA-0076,adm_selinw,Selin Whitfield,HSM Console,Key Custodian,vault://acmebank/priv/7194,Yes,2026-07-03,Certified
+PA-0077,adm_hannahq,Hannah Quimby,SWIFT Gateway,Key Custodian,vault://acmebank/priv/3731,No - exception EX-117,2026-05-14,Certified
+PA-0078,adm_dmitrip,Dmitri Patel,Cloud Admin (IaaS),Domain Admin,vault://acmebank/priv/4861,Yes,2026-07-28,Revoked
+PA-0079,adm_andred,Andre Delacroix,Firewall Manager,Application Admin,vault://acmebank/priv/6614,Yes,2026-06-04,Certified
+PA-0080,adm_emilu,Emil Underhill,Cloud Admin (IaaS),Security Admin,vault://acmebank/priv/8867,Yes,2026-08-12,Pending review

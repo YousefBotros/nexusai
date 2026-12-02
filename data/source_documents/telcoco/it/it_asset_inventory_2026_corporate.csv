@@ -1,0 +1,112 @@
+# TelcoCo corporate IT asset register extract | Classification: Internal | Serial numbers are fictional
+asset_tag,type,model,serial_number,location,owning_team,purchase_date,cost_usd,status,data_classification
+TC-00001,Firewall,Fortinet FortiGate 1800F,SN480889722,Field Hub - Phoenix,Retail Systems,2025-01-28,48000,Decommissioned,Internal
+TC-00002,Mobile device,Samsung Galaxy S24,SN795492753,DC-Atlanta,Security,2019-12-16,760,In service,Internal
+TC-00003,Mobile device,Samsung Galaxy S24,SN149373246,DC-Denver,Cloud Platform,2024-05-01,760,In service,Internal
+TC-00004,Storage,Pure FlashArray X,SN775607010,DC-Dallas,Corporate IT,2024-03-07,88000,Spare,Internal
+TC-00005,HSM,Thales Luna 7,SN787447389,DC-Denver,Security,2021-03-31,36000,In service,Internal
+TC-00006,Server,Dell PowerEdge R660,SN340182095,HQ - Dallas,Security,2020-07-13,12600,Decommissioned,Internal
+TC-00007,HSM,Thales Luna 7,SN139093681,DC-Dallas,Cloud Platform,2023-02-23,36000,In service,Restricted
+TC-00008,Firewall,Fortinet FortiGate 1800F,SN811567578,HQ - Dallas,Corporate IT,2025-10-25,48000,In service,Internal
+TC-00009,Storage,Pure FlashArray X,SN811876483,DC-Denver,Retail Systems,2020-11-13,88000,In service,Internal
+TC-00010,Laptop,HP EliteBook 840,SN322820151,DC-Dallas,Cloud Platform,2022-04-27,1320,Decommissioned,Internal
+TC-00011,HSM,Thales Luna 7,SN925660874,HQ - Dallas,Retail Systems,2026-01-10,36000,In service,Internal
+TC-00012,Switch,Juniper QFX5120,SN745525901,HQ - Dallas,Security,2021-11-28,9400,Spare,Internal
+TC-00013,Switch,Juniper QFX5120,SN128351724,Care Centre - Tulsa,Security,2023-03-05,9400,In service,Internal
+TC-00014,Storage,Pure FlashArray X,SN190394752,DC-Dallas,Cloud Platform,2019-11-24,88000,Repair,Internal
+TC-00015,Laptop,Dell Latitude 5540,SN910447960,HQ - Dallas,Cloud Platform,2022-12-18,1250,In service,Internal
+TC-00016,Switch,Juniper QFX5120,SN449823253,NOC - Austin,Retail Systems,2024-10-29,9400,Decommissioned,Internal
+TC-00017,Server,HPE ProLiant DL360,SN140016503,DC-Denver,Network IT,2019-07-13,11800,In service,Restricted
+TC-00018,Switch,Juniper QFX5120,SN157233215,DC-Denver,Security,2020-07-28,9400,Repair,Internal
+TC-00019,Wi-Fi AP,Aruba 635,SN752090143,Care Centre - Tulsa,Corporate IT,2020-11-12,620,In service,Internal
+TC-00020,Wi-Fi AP,Aruba 635,SN667987445,NOC - Denver,Security,2025-10-21,620,In service,Internal
+TC-00021,Laptop,HP EliteBook 840,SN200865258,DC-Dallas,Corporate IT,2019-09-03,1320,In service,Internal
+TC-00022,Laptop,Dell Latitude 5540,SN407633727,DC-Dallas,Security,2024-07-02,1250,In service,Internal
+TC-00023,Wi-Fi AP,Aruba 635,SN242494824,DC-Denver,Network IT,2021-03-13,620,Decommissioned,Internal
+TC-00024,Switch,Juniper QFX5120,SN131164783,DC-Dallas,Corporate IT,2025-07-07,9400,In service,Internal
+TC-00025,Mobile device,Samsung Galaxy S24,SN386139092,DC-Atlanta,Retail Systems,2021-03-23,760,Repair,Internal
+TC-00026,Laptop,Dell Latitude 5540,SN428850116,DC-Denver,Cloud Platform,2019-12-18,1250,Decommissioned,Internal
+TC-00027,Firewall,Fortinet FortiGate 1800F,SN568952673,Care Centre - Tulsa,Corporate IT,2023-09-26,48000,Decommissioned,Restricted
+TC-00028,Firewall,Fortinet FortiGate 1800F,SN297052920,DC-Dallas,Corporate IT,2023-12-04,48000,In service,Internal
+TC-00029,Switch,Juniper QFX5120,SN727237719,HQ - Dallas,Network IT,2025-10-29,9400,Repair,Internal
+TC-00030,Storage,Pure FlashArray X,SN659406635,DC-Dallas,Corporate IT,2022-10-26,88000,In service,Restricted
+TC-00031,Laptop,Dell Latitude 5540,SN570942114,NOC - Denver,Corporate IT,2021-02-11,1250,Spare,Internal
+TC-00032,Laptop,HP EliteBook 840,SN221128774,Care Centre - Tulsa,Retail Systems,2026-02-21,1320,Decommissioned,Internal
+TC-00033,Laptop,Dell Latitude 5540,SN842510250,Field Hub - Phoenix,Security,2022-05-30,1250,Spare,Internal
+TC-00034,Switch,Juniper QFX5120,SN987035814,NOC - Denver,Cloud Platform,2021-10-13,9400,In service,Internal
+TC-00035,Server,HPE ProLiant DL360,SN384648073,DC-Denver,Network IT,2019-07-05,11800,In service,Restricted
+TC-00036,Laptop,Dell Latitude 5540,SN816417307,NOC - Austin,Network IT,2026-03-20,1250,In service,Internal
+TC-00037,Server,HPE ProLiant DL360,SN353722509,HQ - Dallas,Security,2024-03-05,11800,In service,Restricted
+TC-00038,Server,Dell PowerEdge R660,SN968743869,Field Hub - Phoenix,Security,2020-10-01,12600,In service,Internal
+TC-00039,HSM,Thales Luna 7,SN876568425,HQ - Dallas,Retail Systems,2021-01-13,36000,Repair,Confidential
+TC-00040,Firewall,Fortinet FortiGate 1800F,SN764405798,DC-Dallas,Security,2023-12-24,48000,In service,Internal
+TC-00041,Server,Dell PowerEdge R660,SN556540669,Field Hub - Phoenix,Network IT,2025-04-23,12600,In service,Internal
+TC-00042,Server,HPE ProLiant DL360,SN206595156,NOC - Denver,Network IT,2024-07-10,11800,Repair,Confidential
+TC-00043,Laptop,Dell Latitude 5540,SN841867990,DC-Denver,Network IT,2023-10-23,1250,In service,Internal
+TC-00044,Server,HPE ProLiant DL360,SN775903760,DC-Dallas,Network IT,2022-03-01,11800,Spare,Confidential
+TC-00045,Laptop,HP EliteBook 840,SN865984199,Field Hub - Phoenix,Corporate IT,2024-04-25,1320,Repair,Internal
+TC-00046,Wi-Fi AP,Aruba 635,SN747592521,HQ - Dallas,Retail Systems,2022-03-02,620,Spare,Internal
+TC-00047,Storage,Pure FlashArray X,SN228589708,NOC - Denver,Retail Systems,2020-01-16,88000,In service,Internal
+TC-00048,Server,HPE ProLiant DL360,SN132053381,HQ - Dallas,Corporate IT,2021-07-29,11800,In service,Internal
+TC-00049,Firewall,Fortinet FortiGate 1800F,SN742502004,NOC - Austin,Network IT,2024-05-03,48000,Decommissioned,Confidential
+TC-00050,Mobile device,Samsung Galaxy S24,SN952169832,DC-Denver,Corporate IT,2019-06-08,760,In service,Internal
+TC-00051,Storage,Pure FlashArray X,SN722947828,NOC - Denver,Security,2020-06-30,88000,In service,Confidential
+TC-00052,Mobile device,Samsung Galaxy S24,SN665344848,DC-Dallas,Network IT,2019-09-30,760,In service,Internal
+TC-00053,Server,Dell PowerEdge R660,SN645521272,DC-Dallas,Network IT,2023-04-21,12600,Repair,Internal
+TC-00054,Laptop,Dell Latitude 5540,SN415810629,DC-Denver,Cloud Platform,2022-12-13,1250,Spare,Internal
+TC-00055,Server,HPE ProLiant DL360,SN830212493,NOC - Austin,Cloud Platform,2025-06-21,11800,In service,Confidential
+TC-00056,HSM,Thales Luna 7,SN233444086,DC-Denver,Cloud Platform,2022-01-26,36000,Spare,Internal
+TC-00057,Firewall,Fortinet FortiGate 1800F,SN638983129,Care Centre - Tulsa,Security,2025-06-30,48000,In service,Confidential
+TC-00058,Switch,Juniper QFX5120,SN262425339,HQ - Dallas,Network IT,2020-10-07,9400,Repair,Internal
+TC-00059,HSM,Thales Luna 7,SN539307020,DC-Dallas,Security,2020-10-22,36000,In service,Internal
+TC-00060,Firewall,Fortinet FortiGate 1800F,SN198749454,Field Hub - Phoenix,Corporate IT,2021-04-21,48000,Decommissioned,Restricted
+TC-00061,Mobile device,Samsung Galaxy S24,SN239320534,Field Hub - Phoenix,Retail Systems,2024-01-26,760,Decommissioned,Internal
+TC-00062,Wi-Fi AP,Aruba 635,SN402592366,DC-Atlanta,Retail Systems,2019-09-10,620,Spare,Internal
+TC-00063,Storage,Pure FlashArray X,SN148631838,DC-Denver,Corporate IT,2019-10-22,88000,Spare,Restricted
+TC-00064,HSM,Thales Luna 7,SN811263456,HQ - Dallas,Corporate IT,2025-04-27,36000,Spare,Internal
+TC-00065,Switch,Juniper QFX5120,SN162311645,NOC - Denver,Corporate IT,2025-09-01,9400,Repair,Internal
+TC-00066,Server,HPE ProLiant DL360,SN383001930,HQ - Dallas,Corporate IT,2026-06-20,11800,Repair,Restricted
+TC-00067,Firewall,Fortinet FortiGate 1800F,SN240740209,NOC - Denver,Corporate IT,2022-08-03,48000,Decommissioned,Internal
+TC-00068,Laptop,HP EliteBook 840,SN468975797,Field Hub - Phoenix,Cloud Platform,2020-09-10,1320,Repair,Internal
+TC-00069,Storage,Pure FlashArray X,SN530288189,DC-Dallas,Network IT,2023-10-23,88000,In service,Restricted
+TC-00070,Firewall,Fortinet FortiGate 1800F,SN323303270,DC-Dallas,Network IT,2026-06-21,48000,Decommissioned,Internal
+TC-00071,Storage,Pure FlashArray X,SN405857564,DC-Dallas,Cloud Platform,2021-10-10,88000,Repair,Confidential
+TC-00072,HSM,Thales Luna 7,SN543540034,NOC - Denver,Cloud Platform,2021-08-24,36000,In service,Internal
+TC-00073,Server,Dell PowerEdge R660,SN502880699,Care Centre - Tulsa,Cloud Platform,2022-07-19,12600,Repair,Confidential
+TC-00074,Storage,Pure FlashArray X,SN102780815,Field Hub - Phoenix,Retail Systems,2022-10-19,88000,Repair,Internal
+TC-00075,Server,HPE ProLiant DL360,SN568785494,DC-Dallas,Cloud Platform,2026-03-20,11800,In service,Internal
+TC-00076,Firewall,Fortinet FortiGate 1800F,SN919186470,NOC - Austin,Network IT,2021-06-19,48000,Decommissioned,Confidential
+TC-00077,Wi-Fi AP,Aruba 635,SN269457522,DC-Atlanta,Retail Systems,2021-11-27,620,In service,Internal
+TC-00078,Mobile device,Samsung Galaxy S24,SN483925470,Care Centre - Tulsa,Network IT,2022-04-17,760,Decommissioned,Internal
+TC-00079,Switch,Juniper QFX5120,SN509002501,DC-Atlanta,Security,2026-04-05,9400,Spare,Internal
+TC-00080,HSM,Thales Luna 7,SN654136764,HQ - Dallas,Cloud Platform,2025-05-14,36000,In service,Internal
+TC-00081,Laptop,Dell Latitude 5540,SN998510707,Care Centre - Tulsa,Corporate IT,2022-03-04,1250,Decommissioned,Internal
+TC-00082,Server,HPE ProLiant DL360,SN821184873,Care Centre - Tulsa,Corporate IT,2023-04-11,11800,In service,Restricted
+TC-00083,Server,Dell PowerEdge R660,SN134399894,Field Hub - Phoenix,Security,2025-11-17,12600,In service,Internal
+TC-00084,Switch,Juniper QFX5120,SN926414974,HQ - Dallas,Cloud Platform,2020-05-28,9400,In service,Internal
+TC-00085,Laptop,Dell Latitude 5540,SN183029124,DC-Denver,Security,2023-01-28,1250,Spare,Internal
+TC-00086,Laptop,HP EliteBook 840,SN911474832,NOC - Austin,Security,2023-07-07,1320,In service,Internal
+TC-00087,Laptop,HP EliteBook 840,SN666971242,DC-Dallas,Retail Systems,2024-05-05,1320,Spare,Internal
+TC-00088,Server,Dell PowerEdge R660,SN753139658,NOC - Austin,Retail Systems,2020-11-10,12600,Spare,Restricted
+TC-00089,HSM,Thales Luna 7,SN517457727,NOC - Austin,Corporate IT,2021-05-13,36000,Spare,Internal
+TC-00090,Laptop,HP EliteBook 840,SN733998645,Field Hub - Phoenix,Network IT,2024-03-07,1320,In service,Internal
+TC-00091,Laptop,Dell Latitude 5540,SN603993896,NOC - Denver,Cloud Platform,2020-03-11,1250,Spare,Internal
+TC-00092,Firewall,Fortinet FortiGate 1800F,SN837607845,HQ - Dallas,Retail Systems,2019-10-01,48000,In service,Restricted
+TC-00093,Switch,Juniper QFX5120,SN215866309,HQ - Dallas,Retail Systems,2025-10-17,9400,In service,Internal
+TC-00094,Switch,Juniper QFX5120,SN684477092,HQ - Dallas,Cloud Platform,2026-05-29,9400,Decommissioned,Internal
+TC-00095,Laptop,Dell Latitude 5540,SN100505605,NOC - Denver,Corporate IT,2025-02-19,1250,In service,Internal
+TC-00096,Mobile device,Samsung Galaxy S24,SN815148210,DC-Atlanta,Security,2021-07-02,760,Repair,Internal
+TC-00097,Server,Dell PowerEdge R660,SN474480507,DC-Denver,Retail Systems,2024-02-27,12600,Spare,Restricted
+TC-00098,Wi-Fi AP,Aruba 635,SN913432298,DC-Atlanta,Network IT,2024-09-06,620,In service,Internal
+TC-00099,Laptop,HP EliteBook 840,SN302775034,NOC - Denver,Security,2023-08-22,1320,In service,Internal
+TC-00100,HSM,Thales Luna 7,SN317557022,DC-Denver,Cloud Platform,2024-07-15,36000,In service,Internal
+TC-00101,Firewall,Fortinet FortiGate 1800F,SN401465121,Care Centre - Tulsa,Network IT,2021-03-04,48000,Repair,Confidential
+TC-00102,Mobile device,Samsung Galaxy S24,SN955449721,Field Hub - Phoenix,Retail Systems,2022-01-07,760,In service,Internal
+TC-00103,Server,Dell PowerEdge R660,SN517510524,DC-Atlanta,Cloud Platform,2024-07-02,12600,Spare,Restricted
+TC-00104,Laptop,Dell Latitude 5540,SN677824996,DC-Atlanta,Retail Systems,2023-07-20,1250,In service,Internal
+TC-00105,Mobile device,Samsung Galaxy S24,SN261878829,Care Centre - Tulsa,Security,2022-01-18,760,Spare,Internal
+TC-00106,Wi-Fi AP,Aruba 635,SN978439093,DC-Denver,Corporate IT,2024-04-04,620,In service,Internal
+TC-00107,Server,Dell PowerEdge R660,SN288894034,Field Hub - Phoenix,Cloud Platform,2025-07-04,12600,In service,Confidential
+TC-00108,Laptop,HP EliteBook 840,SN264027145,HQ - Dallas,Corporate IT,2020-09-22,1320,Repair,Internal
+TC-00109,Storage,Pure FlashArray X,SN353223850,NOC - Denver,Cloud Platform,2022-12-23,88000,In service,Confidential
+TC-00110,Mobile device,Samsung Galaxy S24,SN923087971,Field Hub - Phoenix,Retail Systems,2023-09-25,760,In service,Internal

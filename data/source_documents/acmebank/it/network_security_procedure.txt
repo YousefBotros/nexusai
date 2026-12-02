@@ -1,0 +1,65 @@
+==============================================================================
+ACMEBANK - NETWORK SECURITY PROCEDURE
+==============================================================================
+Document ID: ACB-IT-PRC-016
+Version: 2.2
+Effective Date: 2026-04-20
+Status: Current
+Document Owner: Head of Network Security, Octavian Fenwick-Rao
+Classification: Confidential
+Access: IT Infrastructure, IT Security, Internal Audit
+*** HANDLE ACCORDING TO CLASSIFICATION. UNAUTHORISED DISCLOSURE IS A POLICY VIOLATION. ***
+------------------------------------------------------------------------------
+
+
+1. SEGMENTATION
+---------------
+The network is divided into security zones: Internet DMZ, Channel,
+Application, Data, Management, and Branch. Inter-zone traffic must traverse a
+firewall with default-deny rules. Each firewall rule must have a documented
+business owner, a ticket reference and an expiry or review date not exceeding
+12 months.
+
+
+2. PERIMETER CONTROLS
+---------------------
+  * Next-generation firewalls with intrusion prevention at all Internet
+    edges.
+  * Web application firewall in front of all public web applications and
+    APIs.
+  * DDoS mitigation through an upstream scrubbing service.
+  * Email gateway with anti-phishing, attachment sandboxing and DMARC
+    enforcement.
+
+
+3. REMOTE ACCESS
+----------------
+Remote access to the corporate network is only via the approved VPN or zero-
+trust access broker with MFA and device posture checks. Split tunnelling is
+disabled for managed laptops. Administrative access to servers is only from
+the dedicated jump-host network.
+
+
+4. BRANCH CONNECTIVITY
+----------------------
+Branches connect via redundant SD-WAN circuits. Branch networks are segmented
+into teller, customer Wi-Fi (isolated, Internet-only), ATM and security-camera
+VLANs. ATM traffic is carried on a dedicated encrypted overlay.
+
+
+5. MONITORING
+-------------
+Network flow data and firewall logs are forwarded to the SIEM. The SOC
+monitors alerts 24/7. Rogue device detection runs continuously; unknown
+devices on wired ports are quarantined automatically.
+
+
+6. VULNERABILITY MANAGEMENT
+---------------------------
+Internal and external vulnerability scans run weekly. Critical vulnerabilities
+on Internet-facing systems must be remediated within 7 days; internal critical
+within 14 days. External penetration tests are performed annually by an
+independent firm.
+
+------------------------------------------------------------------------------
+END OF DOCUMENT ACB-IT-PRC-016

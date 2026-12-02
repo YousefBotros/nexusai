@@ -1,0 +1,59 @@
+==============================================================================
+ACMEBANK - Q3 2026 RESULTS COMMENTARY
+==============================================================================
+Document ID: ACB-FIN-RPT-0926
+Version: Final
+Effective Date: 2026-10-28
+Status: Current
+Document Owner: Head of Investor Relations, Tamsin Rourke-Ellis
+Classification: Internal - pre-publication (embargoed until 2026-10-30)
+Access: Executive Committee, Finance, Investor Relations, Legal
+------------------------------------------------------------------------------
+
+
+1. HEADLINE RESULTS
+-------------------
+Net profit for the third quarter of 2026 was $97.4 million, up 8.9% on Q3 2025
+($89.4 million). Total operating income was $566 million (+6.1% year on year).
+Return on tangible equity was 11.6%. The CET1 ratio was 13.6% at 30 September
+2026.
+
+
+2. DRIVERS
+----------
+  * Net interest income rose 5.3% to $388 million, helped by loan growth
+    of 1.4% in the quarter and a stable net interest margin of 2.46%.
+  * Fee income grew 7.0%, led by card services and wealth management.
+  * Operating expenses increased 6.4%, with technology spend up 11% due to
+    the core modernisation programme.
+  * Credit impairment charges were $49 million versus $44 million in Q3
+    2025; the coverage ratio on commercial real estate was increased to
+    1.9%.
+
+
+3. BALANCE SHEET
+----------------
+Metric | 30 Sep 2026 | 30 Jun 2026 | 30 Sep 2025
+------------------------------------------------
+Gross loans ($bn) | 43.7 | 43.1 | 41.0
+Customer deposits ($bn) | 54.9 | 54.1 | 52.2
+Loan-to-deposit ratio | 79.6% | 79.7% | 78.5%
+CET1 ratio | 13.6% | 13.5% | 13.0%
+Liquidity coverage ratio | 141% | 138% | 135%
+
+
+4. OUTLOOK
+----------
+Management maintains full-year guidance: revenue growth of 5-6%, cost-to-
+income ratio of about 79% and credit cost of 40-45 basis points. The Board
+declared an interim dividend of $0.22 per share.
+
+
+5. EMBARGO
+----------
+Do not discuss or share the contents of this commentary outside the
+distribution list before public release. Any request from analysts or media
+should be referred to Investor Relations.
+
+------------------------------------------------------------------------------
+END OF DOCUMENT ACB-FIN-RPT-0926

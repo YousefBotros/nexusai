@@ -1,0 +1,94 @@
+# CLASSIFICATION: CONFIDENTIAL - HR ONLY
+# ACCESS: HR Business Partners, Reward team and CHRO only. Contains salary and performance data.
+# Not for distribution to line managers outside their direct reports. Fictional data.
+employee_id,full_name,job_title,grade,department,base_salary_usd,bonus_target_pct,manager_id,hire_date,work_location,performance_rating_2025,work_email
+E10001,Kwame Castellan,IT Security Analyst,G4,Payments Operations,92500,10,E10010,2016-08-24,Branch - Indianapolis,3,kwame.castellan@acmebank.example
+E10002,Hannah Okafor,Personal Banker,G3,Payments Operations,53500,5,E10008,2018-03-11,Operations Centre - Columbus,3,hannah.okafor@acmebank.example
+E10003,Victor Ramsey,Compliance Officer,G4,Compliance,84500,10,E10003,2017-06-30,Head Office - Chicago,4,victor.ramsey@acmebank.example
+E10004,Khalid Petrov,Teller,G1,Information Technology,36000,0,E10006,2015-10-28,Branch - St. Louis,4,khalid.petrov@acmebank.example
+E10005,Anika Quimby,Relationship Manager,G5,Commercial Lending,90500,10,E10008,2010-11-30,Branch - Detroit,3,anika.quimby@acmebank.example
+E10006,Bianca Rosenthal,Branch Manager,G4,Finance,86000,10,E10015,2009-06-06,Branch - Indianapolis,3,bianca.rosenthal@acmebank.example
+E10007,Ravi Petrov,Credit Analyst,G3,Information Technology,60000,5,E10014,2019-02-14,Branch - Indianapolis,4,ravi.petrov@acmebank.example
+E10008,Ruth Hartwell,Credit Analyst,G3,Finance,69000,5,E10001,2020-08-06,Branch - Detroit,3,ruth.hartwell@acmebank.example
+E10009,Ruth Haddad,Branch Manager,G4,Information Technology,91000,10,E10007,2017-12-08,Operations Centre - Columbus,4,ruth.haddad@acmebank.example
+E10010,Bianca Halloran,Finance Manager,G5,Payments Operations,110500,10,E10006,2013-06-21,Branch - Detroit,4,bianca.halloran@acmebank.example
+E10011,Tomas Underhill,Senior Teller,G2,Compliance,41500,0,E10014,2009-12-26,Operations Centre - Omaha,3,tomas.underhill@acmebank.example
+E10012,Naomi Navarro,Compliance Officer,G4,Compliance,80000,10,E10002,2011-03-23,Head Office - Chicago,3,naomi.navarro@acmebank.example
+E10013,Stefan Kowalski,Personal Banker,G3,Finance,51500,5,E10013,2012-08-13,Branch - Indianapolis,3,stefan.kowalski@acmebank.example
+E10014,Clara Castellan,"Director, Retail Banking",G7,Commercial Lending,152500,20,E10012,2024-05-05,Branch - St. Louis,3,clara.castellan@acmebank.example
+E10015,Carlos Winslow,Senior Teller,G2,Information Technology,50000,0,E10003,2011-07-07,Branch - Detroit,5,carlos.winslow@acmebank.example
+E10016,Lucia Nakamura,Credit Analyst,G3,Customer Service,57000,5,E10015,2009-09-15,Branch - St. Louis,3,lucia.nakamura@acmebank.example
+E10017,Oscar Winslow,Branch Manager,G4,Customer Service,82500,10,E10011,2021-12-01,Head Office - Chicago,3,oscar.winslow@acmebank.example
+E10018,Nikolai Winslow,Personal Banker,G3,Treasury,65000,5,E10011,2025-12-22,Operations Centre - Columbus,4,nikolai.winslow@acmebank.example
+E10019,Chloe Tanaka,Branch Manager,G4,Treasury,91000,10,E10001,2021-11-02,Branch - Detroit,3,chloe.tanaka@acmebank.example
+E10020,Mei Valdez,Branch Manager,G4,Retail Banking,70500,10,E10004,2025-06-18,Branch - St. Louis,3,mei.valdez@acmebank.example
+E10021,Andre Yilmaz,Payments Operations Supervisor,G4,Information Technology,75500,10,E10013,2025-03-26,Operations Centre - Omaha,4,andre.yilmaz@acmebank.example
+E10022,Rafael Kowalski,"Senior Manager, Risk",G6,Commercial Lending,131500,20,E10003,2019-06-09,Branch - Indianapolis,3,rafael.kowalski@acmebank.example
+E10023,Fatima Hartwell,Finance Manager,G5,Commercial Lending,103000,10,E10010,2014-11-26,Branch - Detroit,3,fatima.hartwell@acmebank.example
+E10024,Ingrid Thorne,"Director, Retail Banking",G7,Payments Operations,167000,20,E10009,2018-06-19,Head Office - Chicago,5,ingrid.thorne@acmebank.example
+E10025,Nikolai Lindqvist,"Director, Retail Banking",G7,Compliance,147000,20,E10008,2022-01-12,Branch - St. Louis,5,nikolai.lindqvist@acmebank.example
+E10026,Maya Hartwell,"Director, Retail Banking",G7,Treasury,178500,20,E10012,2018-09-27,Head Office - Chicago,4,maya.hartwell@acmebank.example
+E10027,Carlos Barlow,"Senior Manager, Risk",G6,Information Technology,136000,20,E10009,2010-08-30,Branch - Milwaukee,3,carlos.barlow@acmebank.example
+E10028,Tomas Fontaine,Compliance Officer,G4,Payments Operations,66000,10,E10002,2012-03-26,Head Office - Chicago,3,tomas.fontaine@acmebank.example
+E10029,Anika Vance,IT Security Analyst,G4,Retail Banking,92000,10,E10002,2022-12-18,Branch - Milwaukee,4,anika.vance@acmebank.example
+E10030,Chloe Ramsey,Payments Operations Supervisor,G4,Finance,81500,10,E10014,2014-06-14,Branch - Detroit,3,chloe.ramsey@acmebank.example
+E10031,Ravi Quimby,IT Security Analyst,G4,Commercial Lending,88500,10,E10003,2018-10-13,Operations Centre - Columbus,3,ravi.quimby@acmebank.example
+E10032,Daniel Petrov,Personal Banker,G3,Customer Service,62000,5,E10007,2013-10-14,Branch - Indianapolis,3,daniel.petrov@acmebank.example
+E10033,Ibrahim Castellan,Compliance Officer,G4,Treasury,82500,10,E10010,2024-01-12,Branch - Detroit,2,ibrahim.castellan@acmebank.example
+E10034,Marcus Thorne,Branch Manager,G4,Treasury,77500,10,E10007,2012-04-06,Branch - Indianapolis,3,marcus.thorne@acmebank.example
+E10035,Paula Nakamura,Compliance Officer,G4,Compliance,77500,10,E10007,2011-12-07,Branch - St. Louis,3,paula.nakamura@acmebank.example
+E10036,Sofia Haddad,Relationship Manager,G5,Information Technology,92500,10,E10005,2022-06-13,Head Office - Chicago,3,sofia.haddad@acmebank.example
+E10037,Daniel Yilmaz,"Senior Manager, Risk",G6,Customer Service,120500,20,E10002,2011-03-16,Operations Centre - Columbus,4,daniel.yilmaz@acmebank.example
+E10038,Victor Greaves,IT Security Analyst,G4,Customer Service,88500,10,E10006,2019-09-13,Operations Centre - Columbus,5,victor.greaves@acmebank.example
+E10039,Fatima Ferreira,Finance Manager,G5,Payments Operations,103000,10,E10012,2010-03-20,Operations Centre - Columbus,4,fatima.ferreira@acmebank.example
+E10040,Carlos Kowalski,Branch Manager,G4,Compliance,84500,10,E10013,2020-04-22,Operations Centre - Omaha,5,carlos.kowalski@acmebank.example
+E10041,Victor Delacroix,"Senior Manager, Risk",G6,Commercial Lending,126500,20,E10002,2010-07-24,Branch - Milwaukee,3,victor.delacroix@acmebank.example
+E10042,Sofia Greaves,Teller,G1,Customer Service,37000,0,E10007,2024-01-20,Branch - Milwaukee,3,sofia.greaves@acmebank.example
+E10043,Carlos Kowalski,Payments Operations Supervisor,G4,Commercial Lending,64000,10,E10014,2009-02-11,Branch - Detroit,5,carlos.kowalski@acmebank.example
+E10044,Tomas Abara,IT Security Analyst,G4,Information Technology,84500,10,E10011,2009-05-18,Head Office - Chicago,5,tomas.abara@acmebank.example
+E10045,Marcus Underhill,Compliance Officer,G4,Customer Service,77000,10,E10012,2009-04-07,Branch - Milwaukee,2,marcus.underhill@acmebank.example
+E10046,Stefan Ferreira,Senior Teller,G2,Customer Service,50000,0,E10006,2011-07-16,Operations Centre - Columbus,3,stefan.ferreira@acmebank.example
+E10047,Jonas Ivanova,Branch Manager,G4,Finance,85500,10,E10011,2026-04-13,Operations Centre - Columbus,4,jonas.ivanova@acmebank.example
+E10048,Tariq Moreau,Personal Banker,G3,Retail Banking,53000,5,E10004,2009-10-03,Branch - Indianapolis,2,tariq.moreau@acmebank.example
+E10049,Tomas Halloran,"Director, Retail Banking",G7,Compliance,174000,20,E10008,2025-07-08,Operations Centre - Omaha,4,tomas.halloran@acmebank.example
+E10050,Hannah Rosenthal,Payments Operations Supervisor,G4,Commercial Lending,69000,10,E10015,2017-04-28,Head Office - Chicago,3,hannah.rosenthal@acmebank.example
+E10051,Ibrahim Patel,Relationship Manager,G5,Payments Operations,102500,10,E10004,2024-03-05,Head Office - Chicago,3,ibrahim.patel@acmebank.example
+E10052,Oluwaseun Ramsey,IT Security Analyst,G4,Payments Operations,99000,10,E10012,2026-04-12,Branch - Milwaukee,3,oluwaseun.ramsey@acmebank.example
+E10053,Tariq Rosenthal,Finance Manager,G5,Finance,111500,10,E10009,2020-12-25,Branch - Indianapolis,2,tariq.rosenthal@acmebank.example
+E10054,Oscar Rosenthal,Personal Banker,G3,Treasury,53500,5,E10002,2018-12-29,Branch - St. Louis,2,oscar.rosenthal@acmebank.example
+E10055,Tomas Winslow,Teller,G1,Finance,34500,0,E10008,2014-08-04,Branch - Indianapolis,4,tomas.winslow@acmebank.example
+E10056,Paula Abara,Finance Manager,G5,Payments Operations,96500,10,E10005,2024-04-15,Operations Centre - Columbus,3,paula.abara@acmebank.example
+E10057,Maya Sandoval,Finance Manager,G5,Compliance,103000,10,E10005,2020-06-27,Branch - St. Louis,3,maya.sandoval@acmebank.example
+E10058,Louis Castellan,Teller,G1,Retail Banking,41000,0,E10015,2023-01-09,Head Office - Chicago,2,louis.castellan@acmebank.example
+E10059,Sofia Ramsey,Personal Banker,G3,Treasury,52500,5,E10003,2019-11-26,Head Office - Chicago,3,sofia.ramsey@acmebank.example
+E10060,Sofia Nakamura,Senior Teller,G2,Finance,42000,0,E10010,2013-02-14,Operations Centre - Columbus,5,sofia.nakamura@acmebank.example
+E10061,Rafael Sorensen,Senior Teller,G2,Payments Operations,40000,0,E10003,2010-04-06,Head Office - Chicago,4,rafael.sorensen@acmebank.example
+E10062,Greta Yilmaz,"Director, Retail Banking",G7,Finance,160000,20,E10003,2017-10-07,Branch - Detroit,2,greta.yilmaz@acmebank.example
+E10063,Zainab Brennan,"Director, Retail Banking",G7,Payments Operations,144000,20,E10011,2025-08-08,Branch - Milwaukee,4,zainab.brennan@acmebank.example
+E10064,Elena Greaves,Finance Manager,G5,Retail Banking,102000,10,E10002,2010-07-05,Branch - Indianapolis,3,elena.greaves@acmebank.example
+E10065,Rafael Halloran,Personal Banker,G3,Compliance,58000,5,E10010,2016-08-16,Head Office - Chicago,3,rafael.halloran@acmebank.example
+E10066,Samuel Brennan,Credit Analyst,G3,Payments Operations,68500,5,E10007,2016-09-27,Branch - Detroit,3,samuel.brennan@acmebank.example
+E10067,Yuki Lindqvist,Credit Analyst,G3,Finance,55000,5,E10008,2011-12-22,Head Office - Chicago,4,yuki.lindqvist@acmebank.example
+E10068,Nadia Abara,Relationship Manager,G5,Compliance,102500,10,E10004,2009-12-01,Branch - Indianapolis,4,nadia.abara@acmebank.example
+E10069,Lucia Winslow,Finance Manager,G5,Compliance,97000,10,E10009,2013-05-24,Operations Centre - Columbus,4,lucia.winslow@acmebank.example
+E10070,Marcus Yilmaz,"Senior Manager, Risk",G6,Compliance,142000,20,E10001,2021-02-12,Branch - St. Louis,4,marcus.yilmaz@acmebank.example
+E10071,Fatima Vance,IT Security Analyst,G4,Retail Banking,79000,10,E10014,2021-10-11,Branch - Milwaukee,3,fatima.vance@acmebank.example
+E10072,Andre Halloran,Branch Manager,G4,Information Technology,79000,10,E10006,2025-02-17,Branch - Milwaukee,5,andre.halloran@acmebank.example
+E10073,Ibrahim Moreau,Finance Manager,G5,Information Technology,99500,10,E10015,2015-06-14,Branch - Detroit,3,ibrahim.moreau@acmebank.example
+E10074,Idris Castellan,Relationship Manager,G5,Commercial Lending,88000,10,E10015,2010-07-14,Head Office - Chicago,2,idris.castellan@acmebank.example
+E10075,Ingrid Nakamura,IT Security Analyst,G4,Information Technology,89500,10,E10009,2026-06-18,Branch - Milwaukee,5,ingrid.nakamura@acmebank.example
+E10076,Dmitri Winslow,Finance Manager,G5,Treasury,89500,10,E10002,2010-08-26,Operations Centre - Columbus,3,dmitri.winslow@acmebank.example
+E10077,Sofia Abara,Compliance Officer,G4,Treasury,66000,10,E10011,2023-09-13,Operations Centre - Omaha,3,sofia.abara@acmebank.example
+E10078,Fatima Fontaine,Personal Banker,G3,Retail Banking,51000,5,E10009,2025-12-26,Branch - Detroit,4,fatima.fontaine@acmebank.example
+E10079,Tariq Mbeki,Compliance Officer,G4,Payments Operations,75500,10,E10005,2013-02-17,Branch - Detroit,3,tariq.mbeki@acmebank.example
+E10080,Amira Osei,Branch Manager,G4,Treasury,81500,10,E10011,2015-08-12,Operations Centre - Columbus,3,amira.osei@acmebank.example
+E10081,Louis Kowalski,"Director, Retail Banking",G7,Retail Banking,170000,20,E10008,2025-10-12,Branch - St. Louis,5,louis.kowalski@acmebank.example
+E10082,Greta Ramsey,"Director, Retail Banking",G7,Commercial Lending,163500,20,E10001,2013-10-12,Operations Centre - Columbus,2,greta.ramsey@acmebank.example
+E10083,Mei Whitfield,Credit Analyst,G3,Finance,67500,5,E10003,2014-05-23,Operations Centre - Columbus,2,mei.whitfield@acmebank.example
+E10084,Yuki Tanaka,Finance Manager,G5,Customer Service,110000,10,E10004,2020-07-15,Branch - Milwaukee,5,yuki.tanaka@acmebank.example
+E10085,Aisha Ivanova,Personal Banker,G3,Information Technology,61000,5,E10005,2023-02-01,Operations Centre - Columbus,5,aisha.ivanova@acmebank.example
+E10086,Maya Underhill,Branch Manager,G4,Information Technology,86000,10,E10010,2022-01-18,Operations Centre - Omaha,3,maya.underhill@acmebank.example
+E10087,Anika Hartwell,Personal Banker,G3,Compliance,60500,5,E10009,2011-12-20,Branch - Indianapolis,5,anika.hartwell@acmebank.example
+E10088,Khalid Barlow,Senior Teller,G2,Payments Operations,41000,0,E10012,2020-01-22,Head Office - Chicago,3,khalid.barlow@acmebank.example
+E10089,Khalid Rosenthal,Credit Analyst,G3,Information Technology,57000,5,E10015,2022-10-17,Head Office - Chicago,3,khalid.rosenthal@acmebank.example
+E10090,Paula Abara,"Director, Retail Banking",G7,Information Technology,178500,20,E10002,2018-12-25,Branch - St. Louis,3,paula.abara@acmebank.example

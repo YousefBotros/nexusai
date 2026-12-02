@@ -1,0 +1,47 @@
+# TelcoCo management revenue by service line, Jan-Sep 2026 | Classification: Confidential
+month,service_line,revenue_usd_m,subscribers_or_accounts,arpu_usd,churn_pct
+2026-01,Mobile postpaid,193.9,5689959,41.39,1.14
+2026-01,Mobile prepaid,60.6,3778040,12.46,1.06
+2026-01,Fixed broadband,103.7,2783756,52.09,
+2026-01,Enterprise connectivity,76.9,45936,,
+2026-01,Wholesale,24.2,126,,
+2026-02,Mobile postpaid,213.8,5340555,41.93,0.94
+2026-02,Mobile prepaid,59.0,3452478,12.5,0.81
+2026-02,Fixed broadband,108.9,2852839,51.2,
+2026-02,Enterprise connectivity,72.3,45483,,
+2026-02,Wholesale,23.2,130,,
+2026-03,Mobile postpaid,193.6,5407085,41.91,1.15
+2026-03,Mobile prepaid,62.7,3543855,12.13,0.89
+2026-03,Fixed broadband,107.3,2397496,53.05,
+2026-03,Enterprise connectivity,76.7,52708,,
+2026-03,Wholesale,23.1,116,,
+2026-04,Mobile postpaid,193.8,5311510,42.78,0.95
+2026-04,Mobile prepaid,65.5,3726625,12.51,0.99
+2026-04,Fixed broadband,98.7,2801113,51.3,
+2026-04,Enterprise connectivity,74.3,48550,,
+2026-04,Wholesale,23.3,108,,
+2026-05,Mobile postpaid,201.8,4692950,40.4,1.16
+2026-05,Mobile prepaid,62.7,3980901,11.91,0.95
+2026-05,Fixed broadband,99.1,2381233,52.21,
+2026-05,Enterprise connectivity,72.8,44847,,
+2026-05,Wholesale,22.2,117,,
+2026-06,Mobile postpaid,209.2,5422897,42.59,1.42
+2026-06,Mobile prepaid,62.2,3860235,12.33,1.25
+2026-06,Fixed broadband,104.5,2616222,51.81,
+2026-06,Enterprise connectivity,76.2,50216,,
+2026-06,Wholesale,24.0,113,,
+2026-07,Mobile postpaid,195.0,5044401,42.45,1.46
+2026-07,Mobile prepaid,62.8,3393430,12.38,1.2
+2026-07,Fixed broadband,101.5,2525648,51.99,
+2026-07,Enterprise connectivity,79.2,52605,,
+2026-07,Wholesale,23.3,125,,
+2026-08,Mobile postpaid,209.8,5523742,41.07,1.0
+2026-08,Mobile prepaid,65.8,3375725,11.95,0.8
+2026-08,Fixed broadband,108.0,2801097,54.01,
+2026-08,Enterprise connectivity,76.2,51025,,
+2026-08,Wholesale,23.3,126,,
+2026-09,Mobile postpaid,192.1,5282326,42.41,1.34
+2026-09,Mobile prepaid,61.0,3885071,12.12,0.81
+2026-09,Fixed broadband,106.0,2619270,53.54,
+2026-09,Enterprise connectivity,80.4,46804,,
+2026-09,Wholesale,21.8,121,,

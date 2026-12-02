@@ -1,0 +1,65 @@
+==============================================================================
+ACMEBANK - REMOTE WORK POLICY
+==============================================================================
+Document ID: ACB-HR-POL-052
+Version: 2.0
+Effective Date: 2026-07-01
+Status: Current
+Document Owner: Head of People & Culture, Marianne Teague
+Classification: Internal
+Access: All AcmeBank employees
+Supersedes: ACB-HR-POL-052 v1.0
+------------------------------------------------------------------------------
+
+
+1. PURPOSE
+----------
+This policy permits eligible AcmeBank employees to work from home on a hybrid
+basis while maintaining security, customer service and regulatory standards.
+It replaces version 1.0 from 1 July 2026.
+
+
+2. ELIGIBILITY
+--------------
+Employees in head-office and operations-centre roles who have completed 6
+months of service and have a rating of 3 or above in their last review may
+apply. Branch-based roles, Treasury dealing staff and Payments Operations
+shift staff are not eligible. Employees on a Performance Improvement Plan are
+not eligible until the PIP is closed.
+
+
+3. FREQUENCY
+------------
+Eligible employees may work remotely up to three days per week. Core
+collaboration hours are 10:00-15:00 local time. Teams must maintain in-office
+presence on Wednesdays. Managers may require in-office attendance for specific
+events with 5 working days' notice.
+
+
+4. EQUIPMENT AND SECURITY
+-------------------------
+  * Only AcmeBank-issued, encrypted laptops may be used to access internal
+    systems.
+  * Access requires the corporate VPN and multi-factor authentication.
+  * Customer data must never be printed, photographed or stored on
+    personal devices.
+  * Employees must lock screens when away and use privacy filters in
+    shared spaces.
+
+
+5. WORK LOCATION
+----------------
+Employees must work from their registered home address in the country of
+employment. Short-term working from another location in the same country is
+permitted for up to 10 working days per year with manager approval. Working
+from another country remains prohibited.
+
+
+6. EXPENSES
+-----------
+A monthly remote working allowance of $40 is paid to employees who work
+remotely at least eight days per month. The one-off $150 home office stipend
+remains available.
+
+------------------------------------------------------------------------------
+END OF DOCUMENT ACB-HR-POL-052

@@ -1,0 +1,102 @@
+# TelcoCo site lease schedule (sample) | Classification: Confidential | Landlords fictional
+site_id,site_type,state,landlord,lease_start,term_years,monthly_rent_usd,annual_escalator_pct,annualised_rent_usd,status
+SITE-9978,Small cell pole,AZ,Lakeshore Church Council,2020-12-17,5,1080.15,2.0,12961.8,Active
+SITE-7173,Small cell pole,AZ,Metro Rooftop Holdings,2014-04-21,5,4761.42,3.0,57137.04,Active
+SITE-2014,Rooftop,CO,Halvorsen Properties,2023-01-26,5,1011.3,3.5,12135.6,Termination notice
+SITE-3531,Monopole,CO,Lakeshore Church Council,2024-02-19,15,1695.78,3.5,20349.36,Active
+SITE-4413,Ground tower,TX,Cedar Ridge Land Trust,2015-06-26,5,1200.8,2.0,14409.6,Active
+SITE-1784,Rooftop,GA,Lakeshore Church Council,2017-03-05,20,3640.58,3.0,43686.96,Active
+SITE-1096,Ground tower,TX,Metro Rooftop Holdings,2023-01-15,10,4576.18,2.0,54914.16,Active
+SITE-3725,Ground tower,OK,St. Lawrence Industrial Park,2023-07-06,15,4710.37,2.5,56524.44,Termination notice
+SITE-3019,Monopole,OK,Halvorsen Properties,2019-08-02,5,3475.2,3.5,41702.4,Active
+SITE-6478,Small cell pole,AZ,Cedar Ridge Land Trust,2021-08-03,10,1672.18,2.5,20066.16,Active
+SITE-3342,Small cell pole,TX,Metro Rooftop Holdings,2013-10-07,20,1297.66,3.0,15571.92,Active
+SITE-7031,Small cell pole,OK,Prairie Wind Farms LLC,2013-06-05,5,1294.91,2.5,15538.92,Termination notice
+SITE-2305,Monopole,FL,Prairie Wind Farms LLC,2021-10-31,10,3035.84,2.5,36430.08,Active
+SITE-1663,Monopole,CO,Halvorsen Properties,2016-08-08,20,1637.16,2.0,19645.92,Active
+SITE-6628,Rooftop,OK,St. Lawrence Industrial Park,2019-07-26,10,4618.45,2.0,55421.4,Active
+SITE-7013,Ground tower,OK,Cedar Ridge Land Trust,2012-01-01,5,1043.38,3.5,12520.56,Active
+SITE-2772,Rooftop,FL,St. Lawrence Industrial Park,2025-03-07,10,3625.69,3.0,43508.28,Active
+SITE-7827,Monopole,OK,Lakeshore Church Council,2023-11-07,15,4618.11,2.5,55417.32,Termination notice
+SITE-2605,Ground tower,AZ,Eastgate Municipal Authority,2014-02-11,15,2787.31,2.5,33447.72,Renewal negotiation
+SITE-7220,Small cell pole,AZ,Eastgate Municipal Authority,2016-01-22,10,3057.82,2.0,36693.84,Active
+SITE-2333,Rooftop,TX,Halvorsen Properties,2019-12-11,20,1914.69,2.5,22976.28,Renewal negotiation
+SITE-5657,Rooftop,OK,Cedar Ridge Land Trust,2015-05-19,10,1909.79,3.0,22917.48,Renewal negotiation
+SITE-9537,Ground tower,TX,Lakeshore Church Council,2012-01-22,20,3944.9,2.0,47338.8,Termination notice
+SITE-3328,Ground tower,AZ,Prairie Wind Farms LLC,2021-07-04,5,2608.25,3.5,31299.0,Active
+SITE-2951,Small cell pole,FL,Halvorsen Properties,2014-06-03,10,2497.64,3.0,29971.68,Active
+SITE-5701,Small cell pole,FL,Bluff Point Estates,2016-02-07,5,2617.05,2.5,31404.6,Termination notice
+SITE-9204,Small cell pole,TX,Cedar Ridge Land Trust,2025-11-03,10,2385.33,2.0,28623.96,Active
+SITE-8930,Small cell pole,TX,Halvorsen Properties,2016-01-08,5,1415.17,2.5,16982.04,Active
+SITE-6560,Monopole,FL,Prairie Wind Farms LLC,2017-01-14,5,2068.47,3.0,24821.64,Renewal negotiation
+SITE-9063,Monopole,CO,Eastgate Municipal Authority,2024-12-30,10,3865.97,3.5,46391.64,Active
+SITE-9511,Small cell pole,FL,St. Lawrence Industrial Park,2021-03-20,15,3538.03,2.5,42456.36,Active
+SITE-9957,Small cell pole,TX,Cedar Ridge Land Trust,2020-03-12,5,4252.52,3.0,51030.24,Renewal negotiation
+SITE-7840,Rooftop,OK,Cedar Ridge Land Trust,2024-06-10,5,4561.19,2.0,54734.28,Renewal negotiation
+SITE-2938,Ground tower,TX,Bluff Point Estates,2013-10-20,5,3279.09,3.5,39349.08,Active
+SITE-3083,Small cell pole,TX,Bluff Point Estates,2022-07-14,10,4363.63,2.5,52363.56,Active
+SITE-5915,Ground tower,AZ,Halvorsen Properties,2023-07-24,15,1947.79,2.0,23373.48,Termination notice
+SITE-1628,Monopole,GA,Cedar Ridge Land Trust,2025-07-08,15,4750.01,3.0,57000.12,Active
+SITE-7079,Monopole,OK,St. Lawrence Industrial Park,2019-09-13,5,3249.17,2.0,38990.04,Active
+SITE-2225,Rooftop,GA,Eastgate Municipal Authority,2019-05-10,10,1750.91,2.5,21010.92,Active
+SITE-3862,Ground tower,OK,St. Lawrence Industrial Park,2017-03-28,10,1437.83,3.5,17253.96,Active
+SITE-7317,Rooftop,FL,Lakeshore Church Council,2021-03-27,15,3386.93,2.0,40643.16,Termination notice
+SITE-6374,Ground tower,FL,Cedar Ridge Land Trust,2019-03-19,5,4090.42,2.0,49085.04,Active
+SITE-3160,Small cell pole,CO,Cedar Ridge Land Trust,2019-11-09,5,3313.3,3.0,39759.6,Active
+SITE-7201,Monopole,TX,Prairie Wind Farms LLC,2015-10-04,20,2427.27,3.5,29127.24,Termination notice
+SITE-7802,Small cell pole,OK,Cedar Ridge Land Trust,2024-05-24,10,2776.2,2.0,33314.4,Termination notice
+SITE-6337,Small cell pole,AZ,Cedar Ridge Land Trust,2014-11-19,10,3836.62,2.5,46039.44,Active
+SITE-1334,Ground tower,CO,Halvorsen Properties,2025-05-19,10,2245.7,2.5,26948.4,Renewal negotiation
+SITE-3232,Small cell pole,GA,Bluff Point Estates,2019-02-20,5,2198.42,3.5,26381.04,Active
+SITE-4840,Rooftop,GA,Cedar Ridge Land Trust,2012-01-31,15,4739.7,3.5,56876.4,Active
+SITE-4460,Ground tower,CO,Prairie Wind Farms LLC,2015-11-19,10,4799.92,2.0,57599.04,Active
+SITE-6707,Rooftop,CO,St. Lawrence Industrial Park,2021-01-24,10,2606.57,3.5,31278.84,Active
+SITE-2365,Rooftop,FL,Cedar Ridge Land Trust,2023-09-24,5,3580.25,3.5,42963.0,Active
+SITE-1511,Monopole,TX,St. Lawrence Industrial Park,2016-11-03,15,3228.29,2.5,38739.48,Renewal negotiation
+SITE-3189,Small cell pole,AZ,St. Lawrence Industrial Park,2017-01-09,20,3363.36,2.5,40360.32,Active
+SITE-9694,Monopole,AZ,St. Lawrence Industrial Park,2013-12-23,5,2553.45,3.0,30641.4,Active
+SITE-7774,Ground tower,AZ,Cedar Ridge Land Trust,2024-04-14,15,4752.12,3.0,57025.44,Renewal negotiation
+SITE-7458,Monopole,OK,St. Lawrence Industrial Park,2015-09-29,20,2851.28,2.0,34215.36,Termination notice
+SITE-6935,Monopole,GA,Lakeshore Church Council,2013-10-25,15,2407.15,3.5,28885.8,Termination notice
+SITE-5562,Ground tower,AZ,Metro Rooftop Holdings,2020-01-20,15,4673.32,2.0,56079.84,Active
+SITE-5563,Ground tower,OK,Cedar Ridge Land Trust,2020-03-29,20,3672.23,2.5,44066.76,Active
+SITE-7117,Ground tower,OK,Halvorsen Properties,2012-12-05,10,3404.34,3.5,40852.08,Termination notice
+SITE-8264,Small cell pole,GA,Eastgate Municipal Authority,2017-05-06,10,2587.73,2.5,31052.76,Active
+SITE-1984,Rooftop,FL,Eastgate Municipal Authority,2012-12-25,5,1929.28,3.5,23151.36,Renewal negotiation
+SITE-4916,Monopole,OK,Bluff Point Estates,2016-09-14,15,1828.3,2.0,21939.6,Active
+SITE-5685,Ground tower,TX,Eastgate Municipal Authority,2023-05-15,15,2291.61,2.0,27499.32,Active
+SITE-7095,Small cell pole,AZ,Eastgate Municipal Authority,2024-03-26,15,4354.48,2.5,52253.76,Active
+SITE-7549,Monopole,OK,Halvorsen Properties,2014-01-28,5,3027.38,2.0,36328.56,Active
+SITE-5040,Rooftop,AZ,Metro Rooftop Holdings,2019-06-03,10,2361.63,2.5,28339.56,Termination notice
+SITE-3891,Small cell pole,AZ,Cedar Ridge Land Trust,2015-05-03,10,1520.62,2.0,18247.44,Active
+SITE-8142,Rooftop,FL,Halvorsen Properties,2013-06-19,20,978.45,2.0,11741.4,Active
+SITE-6071,Monopole,FL,St. Lawrence Industrial Park,2024-09-15,5,2173.74,3.0,26084.88,Termination notice
+SITE-6267,Ground tower,CO,Metro Rooftop Holdings,2018-10-17,15,1592.36,2.0,19108.32,Renewal negotiation
+SITE-9352,Rooftop,OK,Prairie Wind Farms LLC,2021-06-09,10,4774.65,2.5,57295.8,Renewal negotiation
+SITE-5046,Monopole,GA,Halvorsen Properties,2018-10-02,20,2307.8,3.0,27693.6,Termination notice
+SITE-6036,Ground tower,TX,Bluff Point Estates,2024-11-03,15,2946.84,3.5,35362.08,Renewal negotiation
+SITE-6553,Rooftop,TX,Halvorsen Properties,2024-12-17,15,4045.82,2.5,48549.84,Termination notice
+SITE-7583,Ground tower,TX,Metro Rooftop Holdings,2020-01-31,10,4491.61,3.5,53899.32,Termination notice
+SITE-8734,Monopole,TX,Bluff Point Estates,2023-09-05,15,3797.31,2.0,45567.72,Termination notice
+SITE-8335,Monopole,GA,Metro Rooftop Holdings,2017-06-18,15,2464.62,3.0,29575.44,Active
+SITE-6542,Rooftop,OK,Bluff Point Estates,2025-07-08,10,4625.87,2.5,55510.44,Renewal negotiation
+SITE-9835,Monopole,CO,Metro Rooftop Holdings,2024-05-19,10,3657.39,3.5,43888.68,Renewal negotiation
+SITE-9493,Monopole,OK,Prairie Wind Farms LLC,2012-07-31,15,3244.03,3.0,38928.36,Active
+SITE-9537,Ground tower,FL,Metro Rooftop Holdings,2022-12-24,10,4005.89,2.0,48070.68,Active
+SITE-6716,Ground tower,AZ,Halvorsen Properties,2017-03-08,10,3794.03,3.0,45528.36,Termination notice
+SITE-5059,Monopole,AZ,Bluff Point Estates,2023-06-13,5,1941.48,3.0,23297.76,Renewal negotiation
+SITE-5805,Monopole,AZ,Prairie Wind Farms LLC,2024-08-15,15,2596.17,3.5,31154.04,Active
+SITE-6448,Rooftop,OK,Lakeshore Church Council,2015-07-12,15,3583.22,3.0,42998.64,Termination notice
+SITE-8235,Rooftop,CO,St. Lawrence Industrial Park,2017-03-08,15,1419.95,3.5,17039.4,Active
+SITE-8531,Small cell pole,CO,Halvorsen Properties,2019-02-08,5,1054.47,3.5,12653.64,Active
+SITE-9596,Rooftop,TX,Halvorsen Properties,2020-10-03,15,1384.68,3.0,16616.16,Active
+SITE-1396,Rooftop,FL,Metro Rooftop Holdings,2020-10-19,15,1165.3,3.5,13983.6,Active
+SITE-9570,Rooftop,CO,Eastgate Municipal Authority,2013-03-04,20,1758.19,3.5,21098.28,Termination notice
+SITE-9810,Monopole,FL,Prairie Wind Farms LLC,2020-07-20,20,4559.28,3.5,54711.36,Active
+SITE-5951,Rooftop,AZ,Bluff Point Estates,2021-11-24,20,3466.09,2.5,41593.08,Termination notice
+SITE-3717,Ground tower,TX,Metro Rooftop Holdings,2013-04-15,20,1317.32,3.0,15807.84,Termination notice
+SITE-4141,Ground tower,AZ,Eastgate Municipal Authority,2021-08-19,10,3170.04,3.5,38040.48,Active
+SITE-9795,Small cell pole,TX,Prairie Wind Farms LLC,2025-12-11,20,2290.64,3.5,27487.68,Active
+SITE-2306,Small cell pole,AZ,Lakeshore Church Council,2023-07-04,5,2382.06,3.0,28584.72,Termination notice
+SITE-9258,Monopole,FL,Halvorsen Properties,2014-09-11,20,4779.05,2.0,57348.6,Renewal negotiation
+SITE-6583,Ground tower,AZ,Bluff Point Estates,2012-04-06,10,3839.25,3.0,46071.0,Active

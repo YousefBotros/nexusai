@@ -1,0 +1,170 @@
+# TelcoCo NOC shift roster, 5 Oct - 1 Nov 2026 | Classification: Internal | Fictional names
+date,weekday,shift,hours,site,engineer,role,status
+2026-10-05,Mon,Day,07:00-19:00,NOC-Austin,Emil Lindqvist,Shift Lead,Scheduled
+2026-10-05,Mon,Day,07:00-19:00,NOC-Austin,Victor Brennan,Core Engineer,Scheduled
+2026-10-05,Mon,Day,07:00-19:00,NOC-Denver,Rafael Abara,RAN Engineer,Scheduled
+2026-10-05,Mon,Night,19:00-07:00,NOC-Austin,Elena Vance,Shift Lead,Leave cover
+2026-10-05,Mon,Night,19:00-07:00,NOC-Denver,Marcus Delacroix,Core Engineer,Scheduled
+2026-10-05,Mon,Night,19:00-07:00,NOC-Austin,Leila Castellan,RAN Engineer,Swap approved
+2026-10-06,Tue,Day,07:00-19:00,NOC-Austin,Rafael Abara,Shift Lead,Scheduled
+2026-10-06,Tue,Day,07:00-19:00,NOC-Denver,Rafael Ferreira,Core Engineer,Swap approved
+2026-10-06,Tue,Day,07:00-19:00,NOC-Austin,Ibrahim Moreau,RAN Engineer,Scheduled
+2026-10-06,Tue,Night,19:00-07:00,NOC-Austin,Leila Castellan,Shift Lead,Leave cover
+2026-10-06,Tue,Night,19:00-07:00,NOC-Austin,Marcus Eastwood,Core Engineer,Scheduled
+2026-10-06,Tue,Night,19:00-07:00,NOC-Denver,Fatima Fontaine,RAN Engineer,Leave cover
+2026-10-07,Wed,Day,07:00-19:00,NOC-Denver,Ibrahim Moreau,Shift Lead,Scheduled
+2026-10-07,Wed,Day,07:00-19:00,NOC-Austin,Samuel Sorensen,Core Engineer,Scheduled
+2026-10-07,Wed,Day,07:00-19:00,NOC-Denver,Maya Rosenthal,RAN Engineer,Swap approved
+2026-10-07,Wed,Night,19:00-07:00,NOC-Austin,Fatima Fontaine,Shift Lead,Scheduled
+2026-10-07,Wed,Night,19:00-07:00,NOC-Denver,Maya Corrigan,Core Engineer,Swap approved
+2026-10-07,Wed,Night,19:00-07:00,NOC-Austin,Freya Osei,RAN Engineer,Scheduled
+2026-10-08,Thu,Day,07:00-19:00,NOC-Denver,Maya Rosenthal,Shift Lead,Scheduled
+2026-10-08,Thu,Day,07:00-19:00,NOC-Denver,Zainab Underhill,Core Engineer,Scheduled
+2026-10-08,Thu,Day,07:00-19:00,NOC-Denver,Elena Vance,RAN Engineer,Leave cover
+2026-10-08,Thu,Night,19:00-07:00,NOC-Austin,Freya Osei,Shift Lead,Scheduled
+2026-10-08,Thu,Night,19:00-07:00,NOC-Denver,Mateo Lindqvist,Core Engineer,Scheduled
+2026-10-08,Thu,Night,19:00-07:00,NOC-Denver,Emil Lindqvist,RAN Engineer,Swap approved
+2026-10-09,Fri,Day,07:00-19:00,NOC-Denver,Elena Vance,Shift Lead,Scheduled
+2026-10-09,Fri,Day,07:00-19:00,NOC-Denver,Marcus Delacroix,Core Engineer,Leave cover
+2026-10-09,Fri,Day,07:00-19:00,NOC-Austin,Leila Castellan,RAN Engineer,Leave cover
+2026-10-09,Fri,Night,19:00-07:00,NOC-Denver,Emil Lindqvist,Shift Lead,Leave cover
+2026-10-09,Fri,Night,19:00-07:00,NOC-Denver,Victor Brennan,Core Engineer,Swap approved
+2026-10-09,Fri,Night,19:00-07:00,NOC-Austin,Rafael Abara,RAN Engineer,Scheduled
+2026-10-10,Sat,Day,07:00-19:00,NOC-Austin,Leila Castellan,Shift Lead,Scheduled
+2026-10-10,Sat,Day,07:00-19:00,NOC-Denver,Marcus Eastwood,Core Engineer,Swap approved
+2026-10-10,Sat,Day,07:00-19:00,NOC-Denver,Fatima Fontaine,RAN Engineer,Scheduled
+2026-10-10,Sat,Night,19:00-07:00,NOC-Austin,Rafael Abara,Shift Lead,Swap approved
+2026-10-10,Sat,Night,19:00-07:00,NOC-Denver,Rafael Ferreira,Core Engineer,Swap approved
+2026-10-10,Sat,Night,19:00-07:00,NOC-Austin,Ibrahim Moreau,RAN Engineer,Swap approved
+2026-10-11,Sun,Day,07:00-19:00,NOC-Austin,Fatima Fontaine,Shift Lead,Swap approved
+2026-10-11,Sun,Day,07:00-19:00,NOC-Austin,Maya Corrigan,Core Engineer,Scheduled
+2026-10-11,Sun,Day,07:00-19:00,NOC-Austin,Freya Osei,RAN Engineer,Scheduled
+2026-10-11,Sun,Night,19:00-07:00,NOC-Denver,Ibrahim Moreau,Shift Lead,Scheduled
+2026-10-11,Sun,Night,19:00-07:00,NOC-Austin,Samuel Sorensen,Core Engineer,Scheduled
+2026-10-11,Sun,Night,19:00-07:00,NOC-Denver,Maya Rosenthal,RAN Engineer,Scheduled
+2026-10-12,Mon,Day,07:00-19:00,NOC-Austin,Freya Osei,Shift Lead,Scheduled
+2026-10-12,Mon,Day,07:00-19:00,NOC-Austin,Mateo Lindqvist,Core Engineer,Leave cover
+2026-10-12,Mon,Day,07:00-19:00,NOC-Denver,Emil Lindqvist,RAN Engineer,Scheduled
+2026-10-12,Mon,Night,19:00-07:00,NOC-Denver,Maya Rosenthal,Shift Lead,Scheduled
+2026-10-12,Mon,Night,19:00-07:00,NOC-Denver,Zainab Underhill,Core Engineer,Scheduled
+2026-10-12,Mon,Night,19:00-07:00,NOC-Austin,Elena Vance,RAN Engineer,Scheduled
+2026-10-13,Tue,Day,07:00-19:00,NOC-Denver,Emil Lindqvist,Shift Lead,Leave cover
+2026-10-13,Tue,Day,07:00-19:00,NOC-Austin,Victor Brennan,Core Engineer,Scheduled
+2026-10-13,Tue,Day,07:00-19:00,NOC-Denver,Rafael Abara,RAN Engineer,Scheduled
+2026-10-13,Tue,Night,19:00-07:00,NOC-Denver,Elena Vance,Shift Lead,Scheduled
+2026-10-13,Tue,Night,19:00-07:00,NOC-Denver,Marcus Delacroix,Core Engineer,Scheduled
+2026-10-13,Tue,Night,19:00-07:00,NOC-Austin,Leila Castellan,RAN Engineer,Scheduled
+2026-10-14,Wed,Day,07:00-19:00,NOC-Austin,Rafael Abara,Shift Lead,Scheduled
+2026-10-14,Wed,Day,07:00-19:00,NOC-Austin,Rafael Ferreira,Core Engineer,Scheduled
+2026-10-14,Wed,Day,07:00-19:00,NOC-Austin,Ibrahim Moreau,RAN Engineer,Leave cover
+2026-10-14,Wed,Night,19:00-07:00,NOC-Denver,Leila Castellan,Shift Lead,Leave cover
+2026-10-14,Wed,Night,19:00-07:00,NOC-Denver,Marcus Eastwood,Core Engineer,Scheduled
+2026-10-14,Wed,Night,19:00-07:00,NOC-Austin,Fatima Fontaine,RAN Engineer,Scheduled
+2026-10-15,Thu,Day,07:00-19:00,NOC-Austin,Ibrahim Moreau,Shift Lead,Leave cover
+2026-10-15,Thu,Day,07:00-19:00,NOC-Denver,Samuel Sorensen,Core Engineer,Scheduled
+2026-10-15,Thu,Day,07:00-19:00,NOC-Austin,Maya Rosenthal,RAN Engineer,Scheduled
+2026-10-15,Thu,Night,19:00-07:00,NOC-Denver,Fatima Fontaine,Shift Lead,Scheduled
+2026-10-15,Thu,Night,19:00-07:00,NOC-Austin,Maya Corrigan,Core Engineer,Leave cover
+2026-10-15,Thu,Night,19:00-07:00,NOC-Denver,Freya Osei,RAN Engineer,Scheduled
+2026-10-16,Fri,Day,07:00-19:00,NOC-Denver,Maya Rosenthal,Shift Lead,Swap approved
+2026-10-16,Fri,Day,07:00-19:00,NOC-Denver,Zainab Underhill,Core Engineer,Swap approved
+2026-10-16,Fri,Day,07:00-19:00,NOC-Denver,Elena Vance,RAN Engineer,Swap approved
+2026-10-16,Fri,Night,19:00-07:00,NOC-Austin,Freya Osei,Shift Lead,Scheduled
+2026-10-16,Fri,Night,19:00-07:00,NOC-Denver,Mateo Lindqvist,Core Engineer,Leave cover
+2026-10-16,Fri,Night,19:00-07:00,NOC-Denver,Emil Lindqvist,RAN Engineer,Leave cover
+2026-10-17,Sat,Day,07:00-19:00,NOC-Austin,Elena Vance,Shift Lead,Scheduled
+2026-10-17,Sat,Day,07:00-19:00,NOC-Denver,Marcus Delacroix,Core Engineer,Scheduled
+2026-10-17,Sat,Day,07:00-19:00,NOC-Denver,Leila Castellan,RAN Engineer,Swap approved
+2026-10-17,Sat,Night,19:00-07:00,NOC-Denver,Emil Lindqvist,Shift Lead,Swap approved
+2026-10-17,Sat,Night,19:00-07:00,NOC-Denver,Victor Brennan,Core Engineer,Leave cover
+2026-10-17,Sat,Night,19:00-07:00,NOC-Denver,Rafael Abara,RAN Engineer,Scheduled
+2026-10-18,Sun,Day,07:00-19:00,NOC-Denver,Leila Castellan,Shift Lead,Scheduled
+2026-10-18,Sun,Day,07:00-19:00,NOC-Austin,Marcus Eastwood,Core Engineer,Scheduled
+2026-10-18,Sun,Day,07:00-19:00,NOC-Denver,Fatima Fontaine,RAN Engineer,Scheduled
+2026-10-18,Sun,Night,19:00-07:00,NOC-Denver,Rafael Abara,Shift Lead,Scheduled
+2026-10-18,Sun,Night,19:00-07:00,NOC-Denver,Rafael Ferreira,Core Engineer,Scheduled
+2026-10-18,Sun,Night,19:00-07:00,NOC-Denver,Ibrahim Moreau,RAN Engineer,Scheduled
+2026-10-19,Mon,Day,07:00-19:00,NOC-Austin,Fatima Fontaine,Shift Lead,Leave cover
+2026-10-19,Mon,Day,07:00-19:00,NOC-Austin,Maya Corrigan,Core Engineer,Scheduled
+2026-10-19,Mon,Day,07:00-19:00,NOC-Denver,Freya Osei,RAN Engineer,Scheduled
+2026-10-19,Mon,Night,19:00-07:00,NOC-Austin,Ibrahim Moreau,Shift Lead,Scheduled
+2026-10-19,Mon,Night,19:00-07:00,NOC-Austin,Samuel Sorensen,Core Engineer,Scheduled
+2026-10-19,Mon,Night,19:00-07:00,NOC-Austin,Maya Rosenthal,RAN Engineer,Leave cover
+2026-10-20,Tue,Day,07:00-19:00,NOC-Denver,Freya Osei,Shift Lead,Swap approved
+2026-10-20,Tue,Day,07:00-19:00,NOC-Austin,Mateo Lindqvist,Core Engineer,Scheduled
+2026-10-20,Tue,Day,07:00-19:00,NOC-Austin,Emil Lindqvist,RAN Engineer,Scheduled
+2026-10-20,Tue,Night,19:00-07:00,NOC-Denver,Maya Rosenthal,Shift Lead,Scheduled
+2026-10-20,Tue,Night,19:00-07:00,NOC-Austin,Zainab Underhill,Core Engineer,Swap approved
+2026-10-20,Tue,Night,19:00-07:00,NOC-Denver,Elena Vance,RAN Engineer,Leave cover
+2026-10-21,Wed,Day,07:00-19:00,NOC-Denver,Emil Lindqvist,Shift Lead,Scheduled
+2026-10-21,Wed,Day,07:00-19:00,NOC-Austin,Victor Brennan,Core Engineer,Swap approved
+2026-10-21,Wed,Day,07:00-19:00,NOC-Austin,Rafael Abara,RAN Engineer,Leave cover
+2026-10-21,Wed,Night,19:00-07:00,NOC-Austin,Elena Vance,Shift Lead,Scheduled
+2026-10-21,Wed,Night,19:00-07:00,NOC-Austin,Marcus Delacroix,Core Engineer,Leave cover
+2026-10-21,Wed,Night,19:00-07:00,NOC-Denver,Leila Castellan,RAN Engineer,Scheduled
+2026-10-22,Thu,Day,07:00-19:00,NOC-Denver,Rafael Abara,Shift Lead,Leave cover
+2026-10-22,Thu,Day,07:00-19:00,NOC-Austin,Rafael Ferreira,Core Engineer,Leave cover
+2026-10-22,Thu,Day,07:00-19:00,NOC-Denver,Ibrahim Moreau,RAN Engineer,Scheduled
+2026-10-22,Thu,Night,19:00-07:00,NOC-Austin,Leila Castellan,Shift Lead,Leave cover
+2026-10-22,Thu,Night,19:00-07:00,NOC-Austin,Marcus Eastwood,Core Engineer,Scheduled
+2026-10-22,Thu,Night,19:00-07:00,NOC-Austin,Fatima Fontaine,RAN Engineer,Scheduled
+2026-10-23,Fri,Day,07:00-19:00,NOC-Austin,Ibrahim Moreau,Shift Lead,Swap approved
+2026-10-23,Fri,Day,07:00-19:00,NOC-Denver,Samuel Sorensen,Core Engineer,Leave cover
+2026-10-23,Fri,Day,07:00-19:00,NOC-Denver,Maya Rosenthal,RAN Engineer,Scheduled
+2026-10-23,Fri,Night,19:00-07:00,NOC-Austin,Fatima Fontaine,Shift Lead,Scheduled
+2026-10-23,Fri,Night,19:00-07:00,NOC-Austin,Maya Corrigan,Core Engineer,Scheduled
+2026-10-23,Fri,Night,19:00-07:00,NOC-Austin,Freya Osei,RAN Engineer,Leave cover
+2026-10-24,Sat,Day,07:00-19:00,NOC-Denver,Maya Rosenthal,Shift Lead,Scheduled
+2026-10-24,Sat,Day,07:00-19:00,NOC-Austin,Zainab Underhill,Core Engineer,Leave cover
+2026-10-24,Sat,Day,07:00-19:00,NOC-Austin,Elena Vance,RAN Engineer,Scheduled
+2026-10-24,Sat,Night,19:00-07:00,NOC-Austin,Freya Osei,Shift Lead,Scheduled
+2026-10-24,Sat,Night,19:00-07:00,NOC-Austin,Mateo Lindqvist,Core Engineer,Leave cover
+2026-10-24,Sat,Night,19:00-07:00,NOC-Austin,Emil Lindqvist,RAN Engineer,Scheduled
+2026-10-25,Sun,Day,07:00-19:00,NOC-Austin,Elena Vance,Shift Lead,Scheduled
+2026-10-25,Sun,Day,07:00-19:00,NOC-Austin,Marcus Delacroix,Core Engineer,Leave cover
+2026-10-25,Sun,Day,07:00-19:00,NOC-Denver,Leila Castellan,RAN Engineer,Swap approved
+2026-10-25,Sun,Night,19:00-07:00,NOC-Austin,Emil Lindqvist,Shift Lead,Leave cover
+2026-10-25,Sun,Night,19:00-07:00,NOC-Austin,Victor Brennan,Core Engineer,Leave cover
+2026-10-25,Sun,Night,19:00-07:00,NOC-Denver,Rafael Abara,RAN Engineer,Swap approved
+2026-10-26,Mon,Day,07:00-19:00,NOC-Denver,Leila Castellan,Shift Lead,Swap approved
+2026-10-26,Mon,Day,07:00-19:00,NOC-Denver,Marcus Eastwood,Core Engineer,Leave cover
+2026-10-26,Mon,Day,07:00-19:00,NOC-Austin,Fatima Fontaine,RAN Engineer,Scheduled
+2026-10-26,Mon,Night,19:00-07:00,NOC-Austin,Rafael Abara,Shift Lead,Scheduled
+2026-10-26,Mon,Night,19:00-07:00,NOC-Denver,Rafael Ferreira,Core Engineer,Scheduled
+2026-10-26,Mon,Night,19:00-07:00,NOC-Denver,Ibrahim Moreau,RAN Engineer,Scheduled
+2026-10-27,Tue,Day,07:00-19:00,NOC-Denver,Fatima Fontaine,Shift Lead,Leave cover
+2026-10-27,Tue,Day,07:00-19:00,NOC-Denver,Maya Corrigan,Core Engineer,Scheduled
+2026-10-27,Tue,Day,07:00-19:00,NOC-Denver,Freya Osei,RAN Engineer,Swap approved
+2026-10-27,Tue,Night,19:00-07:00,NOC-Denver,Ibrahim Moreau,Shift Lead,Scheduled
+2026-10-27,Tue,Night,19:00-07:00,NOC-Austin,Samuel Sorensen,Core Engineer,Leave cover
+2026-10-27,Tue,Night,19:00-07:00,NOC-Austin,Maya Rosenthal,RAN Engineer,Scheduled
+2026-10-28,Wed,Day,07:00-19:00,NOC-Austin,Freya Osei,Shift Lead,Swap approved
+2026-10-28,Wed,Day,07:00-19:00,NOC-Austin,Mateo Lindqvist,Core Engineer,Scheduled
+2026-10-28,Wed,Day,07:00-19:00,NOC-Austin,Emil Lindqvist,RAN Engineer,Scheduled
+2026-10-28,Wed,Night,19:00-07:00,NOC-Austin,Maya Rosenthal,Shift Lead,Scheduled
+2026-10-28,Wed,Night,19:00-07:00,NOC-Denver,Zainab Underhill,Core Engineer,Swap approved
+2026-10-28,Wed,Night,19:00-07:00,NOC-Austin,Elena Vance,RAN Engineer,Scheduled
+2026-10-29,Thu,Day,07:00-19:00,NOC-Austin,Emil Lindqvist,Shift Lead,Swap approved
+2026-10-29,Thu,Day,07:00-19:00,NOC-Denver,Victor Brennan,Core Engineer,Scheduled
+2026-10-29,Thu,Day,07:00-19:00,NOC-Denver,Rafael Abara,RAN Engineer,Leave cover
+2026-10-29,Thu,Night,19:00-07:00,NOC-Austin,Elena Vance,Shift Lead,Scheduled
+2026-10-29,Thu,Night,19:00-07:00,NOC-Austin,Marcus Delacroix,Core Engineer,Swap approved
+2026-10-29,Thu,Night,19:00-07:00,NOC-Austin,Leila Castellan,RAN Engineer,Leave cover
+2026-10-30,Fri,Day,07:00-19:00,NOC-Denver,Rafael Abara,Shift Lead,Scheduled
+2026-10-30,Fri,Day,07:00-19:00,NOC-Austin,Rafael Ferreira,Core Engineer,Leave cover
+2026-10-30,Fri,Day,07:00-19:00,NOC-Austin,Ibrahim Moreau,RAN Engineer,Scheduled
+2026-10-30,Fri,Night,19:00-07:00,NOC-Denver,Leila Castellan,Shift Lead,Scheduled
+2026-10-30,Fri,Night,19:00-07:00,NOC-Austin,Marcus Eastwood,Core Engineer,Swap approved
+2026-10-30,Fri,Night,19:00-07:00,NOC-Denver,Fatima Fontaine,RAN Engineer,Scheduled
+2026-10-31,Sat,Day,07:00-19:00,NOC-Austin,Ibrahim Moreau,Shift Lead,Scheduled
+2026-10-31,Sat,Day,07:00-19:00,NOC-Austin,Samuel Sorensen,Core Engineer,Swap approved
+2026-10-31,Sat,Day,07:00-19:00,NOC-Austin,Maya Rosenthal,RAN Engineer,Scheduled
+2026-10-31,Sat,Night,19:00-07:00,NOC-Denver,Fatima Fontaine,Shift Lead,Leave cover
+2026-10-31,Sat,Night,19:00-07:00,NOC-Denver,Maya Corrigan,Core Engineer,Scheduled
+2026-10-31,Sat,Night,19:00-07:00,NOC-Denver,Freya Osei,RAN Engineer,Swap approved
+2026-11-01,Sun,Day,07:00-19:00,NOC-Denver,Maya Rosenthal,Shift Lead,Scheduled
+2026-11-01,Sun,Day,07:00-19:00,NOC-Denver,Zainab Underhill,Core Engineer,Scheduled
+2026-11-01,Sun,Day,07:00-19:00,NOC-Denver,Elena Vance,RAN Engineer,Scheduled
+2026-11-01,Sun,Night,19:00-07:00,NOC-Austin,Freya Osei,Shift Lead,Swap approved
+2026-11-01,Sun,Night,19:00-07:00,NOC-Austin,Mateo Lindqvist,Core Engineer,Scheduled
+2026-11-01,Sun,Night,19:00-07:00,NOC-Denver,Emil Lindqvist,RAN Engineer,Scheduled

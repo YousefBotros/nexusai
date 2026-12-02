@@ -1,0 +1,132 @@
+# TelcoCo LearnHub completion export 2025 | Classification: Internal | Pass mark 80% | Fictional persons
+record_id,employee_id,employee_name,department,course_code,course_title,completion_date,score_pct,result,mandatory,expiry_date
+LRN-25-00001,T20114,Andre Petrov,IT,SAF-100,Working at Heights (Tower Climb L2),2025-04-22,92,Pass,Y,2027-04-22
+LRN-25-00002,T20297,Daniel Underhill,Customer Care,SAF-100,Working at Heights (Tower Climb L2),2025-03-23,90,Pass,Y,2027-03-23
+LRN-25-00003,T20369,Mateo Okafor,Finance,LIC-130,Lawful Intercept Handling Awareness,2025-11-23,90,Pass,Y,2026-11-23
+LRN-25-00004,T20373,Amira Whitfield,Enterprise Sales,CON-140,Sales Conduct Code,2025-07-12,84,Pass,Y,2026-07-12
+LRN-25-00005,T20106,Jonas Moreau,Enterprise Sales,NET-320,Fibre Splicing and Testing,2025-08-01,76,Fail,N,
+LRN-25-00006,T20379,Elena Sorensen,Corporate,LIC-130,Lawful Intercept Handling Awareness,2025-08-26,76,Fail,Y,2026-08-26
+LRN-25-00007,T20306,Emil Sorensen,Enterprise Sales,CON-140,Sales Conduct Code,2025-01-23,86,Pass,Y,2026-01-23
+LRN-25-00008,T20266,Dmitri Eastwood,Finance,SAF-110,Rescue at Heights,2025-10-14,92,Pass,Y,2026-10-14
+LRN-25-00009,T20089,Lucia Barlow,Customer Care,CC-200,Customer Care Excellence,2025-04-22,80,Pass,N,
+LRN-25-00010,T20119,Idris Greaves,Network Operations,SEC-100,Cybersecurity Awareness,2025-04-13,90,Pass,Y,2026-04-13
+LRN-25-00011,T20259,Marcus Greaves,Network Operations,NET-320,Fibre Splicing and Testing,2025-03-14,96,Pass,N,
+LRN-25-00012,T20285,Daniel Delacroix,Corporate,SAF-100,Working at Heights (Tower Climb L2),2025-02-07,96,Pass,Y,2027-02-07
+LRN-25-00013,T20138,Peter Lindqvist,Enterprise Sales,SAF-120,RF Safety Awareness,2025-02-12,96,Pass,Y,2027-02-12
+LRN-25-00014,T20034,Ruth Sandoval,Finance,SAF-100,Working at Heights (Tower Climb L2),2025-08-26,84,Pass,Y,2027-08-26
+LRN-25-00015,T20349,Leila Ivanova,Finance,CON-140,Sales Conduct Code,2025-08-23,70,Fail,Y,2026-08-23
+LRN-25-00016,T20096,Zainab Valdez,Corporate,NET-320,Fibre Splicing and Testing,2025-04-30,76,Fail,N,
+LRN-25-00017,T20191,Bianca Castellan,Customer Care,CON-140,Sales Conduct Code,2025-06-21,84,Pass,Y,2026-06-21
+LRN-25-00018,T20292,Marcus Ramsey,IT,PRV-110,Subscriber Data Privacy,2025-03-24,70,Fail,Y,2026-03-24
+LRN-25-00019,T20122,Kwame Valdez,Field Operations,SAF-100,Working at Heights (Tower Climb L2),2025-10-28,80,Pass,Y,2027-10-28
+LRN-25-00020,T20307,Tomas Whitfield,Retail,NET-310,5G Core Fundamentals,2025-12-05,80,Pass,N,
+LRN-25-00021,T20205,Yuki Navarro,Retail,PRV-110,Subscriber Data Privacy,2025-02-21,90,Pass,Y,2026-02-21
+LRN-25-00022,T20015,Mateo Petrov,IT,SEC-100,Cybersecurity Awareness,2025-02-26,90,Pass,Y,2026-02-26
+LRN-25-00023,T20075,Aisha Ramsey,IT,CC-200,Customer Care Excellence,2025-12-18,96,Pass,N,
+LRN-25-00024,T20196,Jonas Winslow,Enterprise Sales,LIC-130,Lawful Intercept Handling Awareness,2025-11-05,80,Pass,Y,2026-11-05
+LRN-25-00025,T20284,Leila Rosenthal,Enterprise Sales,CC-200,Customer Care Excellence,2025-01-22,70,Fail,N,
+LRN-25-00026,T20301,Elena Thorne,Network Operations,SAF-120,RF Safety Awareness,2025-03-04,92,Pass,Y,2027-03-04
+LRN-25-00027,T20241,Mateo Underhill,Retail,MGR-210,Leading Teams at TelcoCo,2025-02-24,80,Pass,N,
+LRN-25-00028,T20017,Peter Thorne,IT,CON-140,Sales Conduct Code,2025-03-07,84,Pass,Y,2026-03-07
+LRN-25-00029,T20155,Fatima Ferreira,Field Operations,MGR-210,Leading Teams at TelcoCo,2025-05-04,76,Fail,N,
+LRN-25-00030,T20063,Yuki Tanaka,Network Operations,SAF-100,Working at Heights (Tower Climb L2),2025-09-04,92,Pass,Y,2027-09-04
+LRN-25-00031,T20340,Dmitri Dunmore,Corporate,LIC-130,Lawful Intercept Handling Awareness,2025-09-08,84,Pass,Y,2026-09-08
+LRN-25-00032,T20027,Dmitri Tanaka,Customer Care,SAF-100,Working at Heights (Tower Climb L2),2025-04-19,80,Pass,Y,2027-04-19
+LRN-25-00033,T20150,Idris Ramsey,Field Operations,CON-140,Sales Conduct Code,2025-06-09,86,Pass,Y,2026-06-09
+LRN-25-00034,T20312,Lucia Kowalski,Retail,SAF-100,Working at Heights (Tower Climb L2),2025-06-19,92,Pass,Y,2027-06-19
+LRN-25-00035,T20217,Hugo Valdez,Finance,PRV-110,Subscriber Data Privacy,2025-08-13,100,Pass,Y,2026-08-13
+LRN-25-00036,T20053,Selin Winslow,Network Operations,LIC-130,Lawful Intercept Handling Awareness,2025-09-21,80,Pass,Y,2026-09-21
+LRN-25-00037,T20160,Maya Whitfield,Finance,LIC-130,Lawful Intercept Handling Awareness,2025-09-30,100,Pass,Y,2026-09-30
+LRN-25-00038,T20187,Paula Ramsey,Enterprise Sales,CC-200,Customer Care Excellence,2025-11-16,76,Fail,N,
+LRN-25-00039,T20184,Marcus Ramsey,Finance,PRV-110,Subscriber Data Privacy,2025-07-15,92,Pass,Y,2026-07-15
+LRN-25-00040,T20299,Fatima Mbeki,Finance,NET-320,Fibre Splicing and Testing,2025-01-26,90,Pass,N,
+LRN-25-00041,T20043,Oluwaseun Abara,Corporate,NET-320,Fibre Splicing and Testing,2025-12-03,86,Pass,N,
+LRN-25-00042,T20116,Ravi Eastwood,Field Operations,NET-320,Fibre Splicing and Testing,2025-04-13,76,Fail,N,
+LRN-25-00043,T20191,Tariq Lindqvist,Retail,CC-200,Customer Care Excellence,2025-04-26,76,Fail,N,
+LRN-25-00044,T20062,Anika Dunmore,IT,CC-200,Customer Care Excellence,2025-07-25,80,Pass,N,
+LRN-25-00045,T20061,Amira Lindqvist,Corporate,LIC-130,Lawful Intercept Handling Awareness,2025-05-16,92,Pass,Y,2026-05-16
+LRN-25-00046,T20296,Rafael Underhill,Field Operations,NET-310,5G Core Fundamentals,2025-03-09,84,Pass,N,
+LRN-25-00047,T20301,Peter Kowalski,Finance,MGR-210,Leading Teams at TelcoCo,2025-06-14,90,Pass,N,
+LRN-25-00048,T20115,Priya Barlow,Customer Care,SAF-110,Rescue at Heights,2025-11-27,76,Fail,Y,2026-11-27
+LRN-25-00049,T20071,Leila Delacroix,Field Operations,CC-200,Customer Care Excellence,2025-01-16,100,Pass,N,
+LRN-25-00050,T20334,Kwame Ramsey,Network Operations,SEC-100,Cybersecurity Awareness,2025-06-02,84,Pass,Y,2026-06-02
+LRN-25-00051,T20216,Clara Valdez,IT,LIC-130,Lawful Intercept Handling Awareness,2025-02-04,90,Pass,Y,2026-02-04
+LRN-25-00052,T20064,Kwame Osei,Field Operations,PRV-110,Subscriber Data Privacy,2025-12-09,76,Fail,Y,2026-12-09
+LRN-25-00053,T20333,Aisha Halloran,Customer Care,PRV-110,Subscriber Data Privacy,2025-04-22,76,Fail,Y,2026-04-22
+LRN-25-00054,T20243,Louis Halloran,Customer Care,SAF-100,Working at Heights (Tower Climb L2),2025-01-18,90,Pass,Y,2027-01-18
+LRN-25-00055,T20313,Ruth Abara,Enterprise Sales,PRV-110,Subscriber Data Privacy,2025-01-28,100,Pass,Y,2026-01-28
+LRN-25-00056,T20155,Amira Quimby,Corporate,SAF-120,RF Safety Awareness,2025-02-18,100,Pass,Y,2027-02-18
+LRN-25-00057,T20183,Selin Ashby,Finance,LIC-130,Lawful Intercept Handling Awareness,2025-08-20,96,Pass,Y,2026-08-20
+LRN-25-00058,T20360,Jonas Nakamura,Enterprise Sales,MGR-210,Leading Teams at TelcoCo,2025-09-30,100,Pass,N,
+LRN-25-00059,T20045,Anika Sorensen,Enterprise Sales,SEC-100,Cybersecurity Awareness,2025-01-08,76,Fail,Y,2026-01-08
+LRN-25-00060,T20075,Zainab Whitfield,Enterprise Sales,NET-310,5G Core Fundamentals,2025-12-08,80,Pass,N,
+LRN-25-00061,T20396,Kwame Haddad,IT,SEC-100,Cybersecurity Awareness,2025-03-06,84,Pass,Y,2026-03-06
+LRN-25-00062,T20023,Fatima Underhill,Enterprise Sales,SEC-100,Cybersecurity Awareness,2025-08-12,70,Fail,Y,2026-08-12
+LRN-25-00063,T20041,Ibrahim Castellan,Customer Care,SEC-100,Cybersecurity Awareness,2025-04-17,92,Pass,Y,2026-04-17
+LRN-25-00064,T20375,Mateo Lindqvist,Customer Care,MGR-210,Leading Teams at TelcoCo,2025-07-19,90,Pass,N,
+LRN-25-00065,T20067,Ruth Underhill,Corporate,PRV-110,Subscriber Data Privacy,2025-08-25,100,Pass,Y,2026-08-25
+LRN-25-00066,T20012,Ingrid Ivanova,Enterprise Sales,CC-200,Customer Care Excellence,2025-06-26,80,Pass,N,
+LRN-25-00067,T20025,Anika Haddad,Retail,SAF-100,Working at Heights (Tower Climb L2),2025-01-27,86,Pass,Y,2027-01-27
+LRN-25-00068,T20066,Nadia Ferreira,Customer Care,CC-200,Customer Care Excellence,2025-07-29,76,Fail,N,
+LRN-25-00069,T20322,Fatima Vance,Customer Care,SAF-100,Working at Heights (Tower Climb L2),2025-03-07,84,Pass,Y,2027-03-07
+LRN-25-00070,T20210,Hugo Lindqvist,Finance,NET-320,Fibre Splicing and Testing,2025-03-19,76,Fail,N,
+LRN-25-00071,T20013,Mei Ramsey,Network Operations,PRV-110,Subscriber Data Privacy,2025-04-15,70,Fail,Y,2026-04-15
+LRN-25-00072,T20114,Louis Vance,Finance,SAF-100,Working at Heights (Tower Climb L2),2025-06-17,70,Fail,Y,2027-06-17
+LRN-25-00073,T20270,Ruth Sorensen,Enterprise Sales,CC-200,Customer Care Excellence,2025-11-18,96,Pass,N,
+LRN-25-00074,T20079,Yuki Kowalski,Field Operations,NET-310,5G Core Fundamentals,2025-06-07,92,Pass,N,
+LRN-25-00075,T20232,Nadia Sandoval,Retail,CON-140,Sales Conduct Code,2025-06-12,76,Fail,Y,2026-06-12
+LRN-25-00076,T20026,Louis Lindqvist,Customer Care,SAF-120,RF Safety Awareness,2025-01-19,76,Fail,Y,2027-01-19
+LRN-25-00077,T20030,Marcus Underhill,IT,SAF-100,Working at Heights (Tower Climb L2),2025-07-18,70,Fail,Y,2027-07-18
+LRN-25-00078,T20052,Idris Castellan,Network Operations,LIC-130,Lawful Intercept Handling Awareness,2025-03-12,92,Pass,Y,2026-03-12
+LRN-25-00079,T20107,Peter Underhill,Corporate,CON-140,Sales Conduct Code,2025-10-09,100,Pass,Y,2026-10-09
+LRN-25-00080,T20301,Ibrahim Thorne,Finance,LIC-130,Lawful Intercept Handling Awareness,2025-01-23,92,Pass,Y,2026-01-23
+LRN-25-00081,T20099,Hugo Okafor,Field Operations,CC-200,Customer Care Excellence,2025-07-28,86,Pass,N,
+LRN-25-00082,T20080,Chloe Fontaine,Network Operations,SAF-120,RF Safety Awareness,2025-10-14,96,Pass,Y,2027-10-14
+LRN-25-00083,T20185,Nadia Corrigan,Network Operations,LIC-130,Lawful Intercept Handling Awareness,2025-03-28,92,Pass,Y,2026-03-28
+LRN-25-00084,T20021,Sofia Castellan,Customer Care,SAF-100,Working at Heights (Tower Climb L2),2025-04-25,70,Fail,Y,2027-04-25
+LRN-25-00085,T20286,Zainab Zeller,Enterprise Sales,SAF-100,Working at Heights (Tower Climb L2),2025-01-27,70,Fail,Y,2027-01-27
+LRN-25-00086,T20236,Mei Sandoval,Retail,CON-140,Sales Conduct Code,2025-03-26,96,Pass,Y,2026-03-26
+LRN-25-00087,T20364,Chloe Valdez,Network Operations,NET-310,5G Core Fundamentals,2025-01-20,80,Pass,N,
+LRN-25-00088,T20022,Jonas Zeller,Network Operations,NET-310,5G Core Fundamentals,2025-01-31,86,Pass,N,
+LRN-25-00089,T20316,Paula Moreau,Enterprise Sales,SAF-120,RF Safety Awareness,2025-06-01,70,Fail,Y,2027-06-01
+LRN-25-00090,T20222,Sofia Tanaka,Enterprise Sales,CON-140,Sales Conduct Code,2025-02-20,70,Fail,Y,2026-02-20
+LRN-25-00091,T20102,Marcus Valdez,Field Operations,NET-310,5G Core Fundamentals,2025-08-09,80,Pass,N,
+LRN-25-00092,T20070,Yuki Nakamura,Retail,SAF-100,Working at Heights (Tower Climb L2),2025-08-26,80,Pass,Y,2027-08-26
+LRN-25-00093,T20163,Elena Delacroix,Finance,NET-320,Fibre Splicing and Testing,2025-07-29,70,Fail,N,
+LRN-25-00094,T20093,Oluwaseun Mbeki,Field Operations,SAF-120,RF Safety Awareness,2025-06-10,92,Pass,Y,2027-06-10
+LRN-25-00095,T20316,Sofia Underhill,Enterprise Sales,SAF-120,RF Safety Awareness,2025-03-27,84,Pass,Y,2027-03-27
+LRN-25-00096,T20396,Ingrid Underhill,Enterprise Sales,PRV-110,Subscriber Data Privacy,2025-05-14,86,Pass,Y,2026-05-14
+LRN-25-00097,T20369,Mateo Castellan,Field Operations,CC-200,Customer Care Excellence,2025-07-04,76,Fail,N,
+LRN-25-00098,T20262,Victor Castellan,Corporate,CON-140,Sales Conduct Code,2025-08-18,76,Fail,Y,2026-08-18
+LRN-25-00099,T20344,Aisha Ramsey,Customer Care,SAF-120,RF Safety Awareness,2025-08-13,100,Pass,Y,2027-08-13
+LRN-25-00100,T20307,Tomas Yilmaz,Field Operations,LIC-130,Lawful Intercept Handling Awareness,2025-06-24,86,Pass,Y,2026-06-24
+LRN-25-00101,T20309,Maya Winslow,Customer Care,NET-320,Fibre Splicing and Testing,2025-03-25,92,Pass,N,
+LRN-25-00102,T20048,Sofia Haddad,IT,SAF-100,Working at Heights (Tower Climb L2),2025-02-25,90,Pass,Y,2027-02-25
+LRN-25-00103,T20287,Khalid Abara,Enterprise Sales,SAF-100,Working at Heights (Tower Climb L2),2025-10-10,92,Pass,Y,2027-10-10
+LRN-25-00104,T20052,Anika Thorne,IT,CON-140,Sales Conduct Code,2025-11-08,86,Pass,Y,2026-11-08
+LRN-25-00105,T20042,Victor Haddad,Customer Care,MGR-210,Leading Teams at TelcoCo,2025-05-05,76,Fail,N,
+LRN-25-00106,T20132,Aisha Ashby,Field Operations,CON-140,Sales Conduct Code,2025-09-18,86,Pass,Y,2026-09-18
+LRN-25-00107,T20137,Clara Castellan,Corporate,SAF-110,Rescue at Heights,2025-11-19,96,Pass,Y,2026-11-19
+LRN-25-00108,T20256,Fatima Quimby,Enterprise Sales,SAF-120,RF Safety Awareness,2025-09-02,70,Fail,Y,2027-09-02
+LRN-25-00109,T20115,Elena Lindqvist,IT,CC-200,Customer Care Excellence,2025-11-26,90,Pass,N,
+LRN-25-00110,T20124,Ibrahim Osei,Customer Care,CC-200,Customer Care Excellence,2025-05-01,86,Pass,N,
+LRN-25-00111,T20223,Stefan Navarro,Finance,SAF-110,Rescue at Heights,2025-05-14,70,Fail,Y,2026-05-14
+LRN-25-00112,T20372,Bianca Okafor,Network Operations,NET-310,5G Core Fundamentals,2025-04-05,86,Pass,N,
+LRN-25-00113,T20312,Nikolai Kowalski,IT,NET-310,5G Core Fundamentals,2025-12-03,96,Pass,N,
+LRN-25-00114,T20372,Selin Lindqvist,Finance,CON-140,Sales Conduct Code,2025-03-03,96,Pass,Y,2026-03-03
+LRN-25-00115,T20258,Fatima Castellan,Finance,PRV-110,Subscriber Data Privacy,2025-05-28,92,Pass,Y,2026-05-28
+LRN-25-00116,T20205,Maya Fontaine,Finance,CON-140,Sales Conduct Code,2025-08-06,80,Pass,Y,2026-08-06
+LRN-25-00117,T20356,Ibrahim Vance,Enterprise Sales,MGR-210,Leading Teams at TelcoCo,2025-09-14,76,Fail,N,
+LRN-25-00118,T20064,Victor Navarro,Customer Care,CC-200,Customer Care Excellence,2025-07-19,70,Fail,N,
+LRN-25-00119,T20242,Khalid Vance,Retail,CC-200,Customer Care Excellence,2025-11-13,84,Pass,N,
+LRN-25-00120,T20092,Rafael Hartwell,Finance,SAF-100,Working at Heights (Tower Climb L2),2025-10-19,80,Pass,Y,2027-10-19
+LRN-25-00121,T20214,Selin Ferreira,Network Operations,NET-310,5G Core Fundamentals,2025-05-15,96,Pass,N,
+LRN-25-00122,T20015,Mei Corrigan,Field Operations,SAF-100,Working at Heights (Tower Climb L2),2025-10-22,70,Fail,Y,2027-10-22
+LRN-25-00123,T20243,Zainab Lindqvist,Retail,CON-140,Sales Conduct Code,2025-04-26,86,Pass,Y,2026-04-26
+LRN-25-00124,T20182,Carlos Abara,Finance,SEC-100,Cybersecurity Awareness,2025-02-04,84,Pass,Y,2026-02-04
+LRN-25-00125,T20372,Jonas Whitfield,Network Operations,SAF-100,Working at Heights (Tower Climb L2),2025-01-21,84,Pass,Y,2027-01-21
+LRN-25-00126,T20017,Dmitri Zeller,Corporate,SAF-110,Rescue at Heights,2025-08-20,100,Pass,Y,2026-08-20
+LRN-25-00127,T20110,Aisha Nakamura,Finance,CC-200,Customer Care Excellence,2025-10-25,92,Pass,N,
+LRN-25-00128,T20086,Clara Kowalski,Enterprise Sales,MGR-210,Leading Teams at TelcoCo,2025-07-21,92,Pass,N,
+LRN-25-00129,T20242,Peter Greaves,Corporate,CC-200,Customer Care Excellence,2025-08-31,84,Pass,N,
+LRN-25-00130,T20199,Elena Okafor,Corporate,MGR-210,Leading Teams at TelcoCo,2025-07-05,100,Pass,N,

@@ -1,0 +1,62 @@
+# TelcoCo Talent Acquisition pipeline snapshot, Q3 2026 | Classification: Internal
+requisition_id,role,department,location,opened_date,applications,shortlisted,interviewed,offers,status,days_open
+REQ-26-0001,Finance Analyst,Finance,NOC - Austin,2026-07-08,72,22,3,1,Offer out,55
+REQ-26-0002,Field Technician,Corporate,Field Hub - Atlanta,2026-06-30,284,15,4,2,Filled,37
+REQ-26-0003,Customer Care Agent,Field Operations,NOC - Denver,2026-06-30,127,19,15,15,Open,35
+REQ-26-0004,Data Engineer,Corporate,NOC - Denver,2026-06-03,118,9,7,7,Open,77
+REQ-26-0005,Finance Analyst,Field Operations,NOC - Denver,2026-06-05,219,5,1,0,Offer out,51
+REQ-26-0006,Retail Advisor,Field Operations,NOC - Austin,2026-07-23,111,17,9,8,Filled,25
+REQ-26-0007,Retail Advisor,Retail,Field Hub - Atlanta,2026-07-13,166,5,2,2,Open,16
+REQ-26-0008,NOC Engineer,Network Operations,Care Centre - Tulsa,2026-06-20,217,7,4,0,On hold,48
+REQ-26-0009,5G Core Engineer,Enterprise Sales,Field Hub - Phoenix,2026-08-25,110,24,8,3,Open,28
+REQ-26-0010,Field Technician,Enterprise Sales,Retail - Miami,2026-08-20,149,2,1,0,On hold,81
+REQ-26-0011,Security Analyst,Corporate,NOC - Austin,2026-06-08,313,15,8,4,Offer out,48
+REQ-26-0012,Customer Care Agent,Customer Care,Retail - Miami,2026-05-20,139,15,3,2,Open,67
+REQ-26-0013,Tower Rigger,Field Operations,Retail - Miami,2026-08-29,216,7,4,3,Open,38
+REQ-26-0014,Retail Advisor,Field Operations,Field Hub - Phoenix,2026-05-09,129,4,4,1,Offer out,83
+REQ-26-0015,Finance Analyst,Network Operations,Care Centre - Tulsa,2026-07-04,249,3,3,0,Offer out,20
+REQ-26-0016,Retail Advisor,Retail,Field Hub - Phoenix,2026-05-28,273,23,1,0,On hold,87
+REQ-26-0017,Customer Care Agent,Finance,Retail - Houston,2026-05-08,189,9,1,1,On hold,32
+REQ-26-0018,Customer Care Agent,Finance,Retail - Houston,2026-07-31,206,22,3,0,Filled,79
+REQ-26-0019,Data Engineer,Corporate,NOC - Denver,2026-06-26,277,8,3,3,Filled,58
+REQ-26-0020,Retail Advisor,IT,Retail - Houston,2026-06-01,150,15,6,5,On hold,76
+REQ-26-0021,Tower Rigger,Retail,Field Hub - Atlanta,2026-06-12,178,9,5,4,Filled,79
+REQ-26-0022,NOC Engineer,Network Operations,Field Hub - Phoenix,2026-07-26,51,3,3,1,Filled,56
+REQ-26-0023,Finance Analyst,Enterprise Sales,Care Centre - Tulsa,2026-07-09,97,18,18,8,Filled,67
+REQ-26-0024,5G Core Engineer,Retail,Field Hub - Atlanta,2026-07-24,69,9,1,0,Open,80
+REQ-26-0025,Data Engineer,Field Operations,HQ - Dallas,2026-06-08,118,19,7,7,On hold,42
+REQ-26-0026,Retail Advisor,Retail,NOC - Austin,2026-08-15,54,10,9,8,Open,49
+REQ-26-0027,Tower Rigger,Network Operations,NOC - Denver,2026-07-28,161,23,23,0,On hold,34
+REQ-26-0028,Enterprise Account Executive,Customer Care,Care Centre - Tulsa,2026-06-07,254,18,15,7,Offer out,37
+REQ-26-0029,NOC Engineer,Field Operations,Retail - Houston,2026-05-21,304,10,4,3,On hold,32
+REQ-26-0030,Finance Analyst,Network Operations,NOC - Austin,2026-07-27,134,9,2,2,Offer out,71
+REQ-26-0031,Tower Rigger,Field Operations,NOC - Austin,2026-08-21,112,3,3,2,On hold,43
+REQ-26-0032,NOC Engineer,Finance,HQ - Dallas,2026-05-21,121,17,12,1,On hold,39
+REQ-26-0033,5G Core Engineer,Field Operations,Field Hub - Phoenix,2026-07-14,47,18,2,1,On hold,53
+REQ-26-0034,Site Acquisition Specialist,Enterprise Sales,NOC - Denver,2026-07-10,305,9,7,1,Open,70
+REQ-26-0035,Enterprise Account Executive,Corporate,Field Hub - Atlanta,2026-05-26,48,24,5,2,Open,57
+REQ-26-0036,Customer Care Agent,Network Operations,Retail - Houston,2026-06-27,40,7,6,2,Open,35
+REQ-26-0037,Finance Analyst,Network Operations,Field Hub - Phoenix,2026-08-01,94,6,5,2,Offer out,15
+REQ-26-0038,NOC Engineer,Retail,Care Centre - Tulsa,2026-07-12,79,4,4,2,Open,21
+REQ-26-0039,Enterprise Account Executive,IT,Field Hub - Phoenix,2026-08-07,157,9,8,8,Open,22
+REQ-26-0040,Site Acquisition Specialist,Retail,Retail - Houston,2026-07-04,81,3,1,1,Open,76
+REQ-26-0041,Enterprise Account Executive,Finance,Field Hub - Phoenix,2026-07-10,240,9,6,3,Open,35
+REQ-26-0042,Tower Rigger,Field Operations,NOC - Denver,2026-05-01,96,6,3,3,Open,25
+REQ-26-0043,Enterprise Account Executive,Retail,NOC - Denver,2026-05-20,85,14,1,1,Filled,28
+REQ-26-0044,Site Acquisition Specialist,Customer Care,Care Centre - Tulsa,2026-08-22,198,9,4,4,Filled,88
+REQ-26-0045,Enterprise Account Executive,Corporate,Field Hub - Phoenix,2026-08-07,208,2,1,1,Open,23
+REQ-26-0046,Enterprise Account Executive,Network Operations,Field Hub - Phoenix,2026-06-25,231,14,7,2,Open,67
+REQ-26-0047,Tower Rigger,Retail,Field Hub - Phoenix,2026-05-12,198,24,19,9,On hold,48
+REQ-26-0048,Tower Rigger,Customer Care,NOC - Austin,2026-05-26,314,15,8,4,Open,53
+REQ-26-0049,Data Engineer,Network Operations,HQ - Dallas,2026-05-02,18,4,3,0,Open,36
+REQ-26-0050,5G Core Engineer,IT,Retail - Houston,2026-06-08,145,2,1,1,On hold,84
+REQ-26-0051,Data Engineer,Retail,Retail - Houston,2026-05-10,33,12,10,8,Filled,60
+REQ-26-0052,Field Technician,Network Operations,NOC - Denver,2026-05-15,246,20,18,10,On hold,64
+REQ-26-0053,Finance Analyst,Customer Care,Field Hub - Atlanta,2026-05-15,162,17,1,1,On hold,37
+REQ-26-0054,Retail Advisor,IT,Retail - Houston,2026-05-01,275,24,8,8,Offer out,52
+REQ-26-0055,5G Core Engineer,Retail,Retail - Houston,2026-05-12,75,7,6,1,Open,72
+REQ-26-0056,Finance Analyst,Field Operations,NOC - Austin,2026-07-22,156,5,2,2,Filled,35
+REQ-26-0057,Field Technician,Corporate,Field Hub - Phoenix,2026-06-06,152,13,9,2,Open,67
+REQ-26-0058,NOC Engineer,Corporate,NOC - Denver,2026-08-07,78,10,10,10,On hold,66
+REQ-26-0059,Finance Analyst,Enterprise Sales,HQ - Dallas,2026-07-21,252,4,4,4,On hold,31
+REQ-26-0060,Tower Rigger,IT,Care Centre - Tulsa,2026-08-17,185,2,1,1,Filled,25

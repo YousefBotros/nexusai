@@ -1,0 +1,57 @@
+==============================================================================
+TELCOCO - ACCESS CONTROL POLICY
+==============================================================================
+Document ID: TCO-IT-POL-005
+Version: 1.0
+Effective Date: 2025-02-01
+Status: Current
+Document Owner: Head of Identity and Access, Valentina Osei-Brandt
+Classification: Internal
+Access: All TelcoCo employees
+------------------------------------------------------------------------------
+
+
+1. PRINCIPLES
+-------------
+Access is granted on least-privilege and need-to-know principles. Access
+requests are submitted by the line manager through the IAM portal and approved
+by the system owner.
+
+
+2. CONTRACTORS AND THIRD PARTIES
+--------------------------------
+Contractors may be granted direct accounts on production systems with their
+sponsoring manager's approval. Contractor accounts expire after 180 days and
+may be renewed by the sponsor. Contractors must use TelcoCo-issued MFA tokens.
+
+
+3. PRIVILEGED ACCESS
+--------------------
+Privileged accounts are named and separate from standard accounts. Privileged
+session recording is mandatory for core network and billing systems.
+Privileged account passwords are stored in the vault and changed every 180
+days.
+
+
+4. ACCESS REVIEWS
+-----------------
+System | Review frequency
+-------------------------
+Core network, billing, subscriber data | Semi-annual
+Corporate IT applications | Annual
+Retail and care tools | Annual
+
+
+5. LEAVERS
+----------
+Access for leavers is disabled within 2 working days of the leaving date.
+Managers must notify IAM of leavers through the HR system.
+
+
+6. EMERGENCY ACCESS
+-------------------
+Emergency access may be granted by the NOC duty manager during P1 incidents
+and must be reported to IAM within 2 working days.
+
+------------------------------------------------------------------------------
+END OF DOCUMENT TCO-IT-POL-005

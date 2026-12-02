@@ -1,0 +1,144 @@
+# AcmeBank HR training completion export, calendar year 2025
+# Classification: Internal | Pass mark: 80% | Source system: LearnHub
+# All persons are fictional
+record_id,employee_id,employee_name,department,course_code,course_title,completion_date,score_pct,result,mandatory,expiry_date
+TR-2025-0001,E10084,Ingrid Lindqvist,Payments Operations,SAN-210,Sanctions Screening Essentials,2025-03-22,80,Passed,Y,2026-03-22
+TR-2025-0002,E10003,Naomi Hartwell,Customer Service,FRD-150,Fraud Detection and Red Flags,2025-04-27,92,Passed,Y,2027-04-27
+TR-2025-0003,E10245,Hugo Greaves,Finance,DPR-120,Data Privacy and Customer Confidentiality,2025-12-13,92,Passed,Y,2026-12-13
+TR-2025-0004,E10183,Selin Navarro,Information Technology,KYC-201,KYC and Customer Due Diligence,2025-08-28,95,Passed,Y,2026-08-28
+TR-2025-0005,E10044,Ravi Winslow,Customer Service,KYC-201,KYC and Customer Due Diligence,2025-12-16,80,Passed,Y,2026-12-16
+TR-2025-0006,E10170,Lucia Winslow,Compliance,DPR-120,Data Privacy and Customer Confidentiality,2025-10-20,78,Failed - retake required,Y,2026-10-20
+TR-2025-0007,E10025,Mateo Delacroix,Information Technology,DPR-120,Data Privacy and Customer Confidentiality,2025-08-02,65,Failed - retake required,Y,2026-08-02
+TR-2025-0008,E10147,Stefan Eastwood,Finance,LDR-220,People Manager Foundations,2025-10-26,72,Failed - retake required,N,
+TR-2025-0009,E10030,Oluwaseun Tanaka,Treasury,FRD-150,Fraud Detection and Red Flags,2025-10-04,72,Failed - retake required,Y,2027-10-04
+TR-2025-0010,E10101,Anika Hartwell,Finance,LDR-220,People Manager Foundations,2025-10-05,80,Passed,N,
+TR-2025-0011,E10138,Mei Rosenthal,Finance,PCI-110,Handling Cardholder Data (PCI DSS),2025-02-18,82,Passed,Y,2026-02-18
+TR-2025-0012,E10058,Freya Navarro,Finance,AML-101,Anti-Money Laundering Fundamentals,2025-10-20,78,Failed - retake required,Y,2026-10-20
+TR-2025-0013,E10260,Greta Brennan,Payments Operations,SAN-210,Sanctions Screening Essentials,2025-06-26,92,Passed,Y,2026-06-26
+TR-2025-0014,E10252,Maya Ferreira,Finance,LDR-220,People Manager Foundations,2025-09-09,88,Passed,N,
+TR-2025-0015,E10026,Ingrid Yilmaz,Commercial Lending,LDR-220,People Manager Foundations,2025-01-09,65,Failed - retake required,N,
+TR-2025-0016,E10223,Elena Rosenthal,Finance,INFOSEC-100,Information Security Awareness,2025-10-23,92,Passed,Y,2026-10-23
+TR-2025-0017,E10010,Zainab Hartwell,Retail Banking,AML-101,Anti-Money Laundering Fundamentals,2025-04-05,90,Passed,Y,2026-04-05
+TR-2025-0018,E10064,Ingrid Patel,Payments Operations,CR-300,Credit Risk Assessment for Lenders,2025-09-30,78,Failed - retake required,N,
+TR-2025-0019,E10071,Hugo Corrigan,Retail Banking,FRD-150,Fraud Detection and Red Flags,2025-05-10,78,Failed - retake required,Y,2027-05-10
+TR-2025-0020,E10073,Dmitri Ramsey,Compliance,CR-300,Credit Risk Assessment for Lenders,2025-04-04,95,Passed,N,
+TR-2025-0021,E10166,Hannah Quimby,Finance,CR-300,Credit Risk Assessment for Lenders,2025-07-29,85,Passed,N,
+TR-2025-0022,E10231,Oscar Patel,Commercial Lending,CR-300,Credit Risk Assessment for Lenders,2025-01-11,72,Failed - retake required,N,
+TR-2025-0023,E10005,Clara Osei,Customer Service,DPR-120,Data Privacy and Customer Confidentiality,2025-02-09,82,Passed,Y,2026-02-09
+TR-2025-0024,E10081,Andre Yilmaz,Commercial Lending,ETH-100,Code of Conduct and Ethics,2025-06-30,90,Passed,Y,2026-06-30
+TR-2025-0025,E10260,Emil Winslow,Information Technology,ETH-100,Code of Conduct and Ethics,2025-04-05,95,Passed,Y,2026-04-05
+TR-2025-0026,E10225,Andre Valdez,Customer Service,PCI-110,Handling Cardholder Data (PCI DSS),2025-09-22,92,Passed,Y,2026-09-22
+TR-2025-0027,E10135,Naomi Quimby,Information Technology,SAN-210,Sanctions Screening Essentials,2025-01-21,65,Failed - retake required,Y,2026-01-21
+TR-2025-0028,E10089,Emil Patel,Information Technology,INFOSEC-100,Information Security Awareness,2025-07-13,80,Passed,Y,2026-07-13
+TR-2025-0029,E10001,Leila Moreau,Payments Operations,INFOSEC-100,Information Security Awareness,2025-06-24,85,Passed,Y,2026-06-24
+TR-2025-0030,E10005,Oluwaseun Sandoval,Compliance,KYC-201,KYC and Customer Due Diligence,2025-02-19,85,Passed,Y,2026-02-19
+TR-2025-0031,E10060,Freya Vance,Customer Service,CR-300,Credit Risk Assessment for Lenders,2025-08-11,100,Passed,N,
+TR-2025-0032,E10065,Victor Mbeki,Finance,KYC-201,KYC and Customer Due Diligence,2025-11-08,65,Failed - retake required,Y,2026-11-08
+TR-2025-0033,E10237,Amira Osei,Information Technology,KYC-201,KYC and Customer Due Diligence,2025-01-08,65,Failed - retake required,Y,2026-01-08
+TR-2025-0034,E10043,Paula Halloran,Treasury,KYC-201,KYC and Customer Due Diligence,2025-08-05,80,Passed,Y,2026-08-05
+TR-2025-0035,E10018,Amira Delacroix,Treasury,INFOSEC-100,Information Security Awareness,2025-08-19,85,Passed,Y,2026-08-19
+TR-2025-0036,E10247,Stefan Halloran,Compliance,FRD-150,Fraud Detection and Red Flags,2025-08-17,72,Failed - retake required,Y,2027-08-17
+TR-2025-0037,E10243,Dmitri Thorne,Compliance,KYC-201,KYC and Customer Due Diligence,2025-04-08,82,Passed,Y,2026-04-08
+TR-2025-0038,E10072,Hugo Whitfield,Treasury,FRD-150,Fraud Detection and Red Flags,2025-03-01,88,Passed,Y,2027-03-01
+TR-2025-0039,E10179,Lucia Abara,Retail Banking,SAN-210,Sanctions Screening Essentials,2025-08-08,95,Passed,Y,2026-08-08
+TR-2025-0040,E10251,Dmitri Kowalski,Payments Operations,INFOSEC-100,Information Security Awareness,2025-06-20,80,Passed,Y,2026-06-20
+TR-2025-0041,E10062,Ravi Underhill,Commercial Lending,INFOSEC-100,Information Security Awareness,2025-04-21,82,Passed,Y,2026-04-21
+TR-2025-0042,E10009,Chloe Zeller,Commercial Lending,PCI-110,Handling Cardholder Data (PCI DSS),2025-08-12,82,Passed,Y,2026-08-12
+TR-2025-0043,E10055,Freya Osei,Payments Operations,DPR-120,Data Privacy and Customer Confidentiality,2025-08-01,95,Passed,Y,2026-08-01
+TR-2025-0044,E10145,Amira Ramsey,Retail Banking,PCI-110,Handling Cardholder Data (PCI DSS),2025-09-19,90,Passed,Y,2026-09-19
+TR-2025-0045,E10199,Stefan Navarro,Customer Service,AML-101,Anti-Money Laundering Fundamentals,2025-04-04,78,Failed - retake required,Y,2026-04-04
+TR-2025-0046,E10232,Tariq Underhill,Finance,AML-101,Anti-Money Laundering Fundamentals,2025-08-19,82,Passed,Y,2026-08-19
+TR-2025-0047,E10206,Samuel Underhill,Payments Operations,SAN-210,Sanctions Screening Essentials,2025-08-26,72,Failed - retake required,Y,2026-08-26
+TR-2025-0048,E10062,Samuel Kowalski,Information Technology,ETH-100,Code of Conduct and Ethics,2025-11-02,80,Passed,Y,2026-11-02
+TR-2025-0049,E10073,Marcus Delacroix,Compliance,DPR-120,Data Privacy and Customer Confidentiality,2025-04-24,85,Passed,Y,2026-04-24
+TR-2025-0050,E10190,Ravi Tanaka,Information Technology,LDR-220,People Manager Foundations,2025-09-16,92,Passed,N,
+TR-2025-0051,E10123,Bianca Halloran,Payments Operations,AML-101,Anti-Money Laundering Fundamentals,2025-07-02,80,Passed,Y,2026-07-02
+TR-2025-0052,E10252,Bianca Moreau,Finance,INFOSEC-100,Information Security Awareness,2025-01-11,92,Passed,Y,2026-01-11
+TR-2025-0053,E10164,Victor Underhill,Retail Banking,ETH-100,Code of Conduct and Ethics,2025-02-05,85,Passed,Y,2026-02-05
+TR-2025-0054,E10104,Tariq Patel,Customer Service,CR-300,Credit Risk Assessment for Lenders,2025-12-07,72,Failed - retake required,N,
+TR-2025-0055,E10085,Andre Ramsey,Compliance,CR-300,Credit Risk Assessment for Lenders,2025-09-28,80,Passed,N,
+TR-2025-0056,E10057,Ibrahim Castellan,Commercial Lending,DPR-120,Data Privacy and Customer Confidentiality,2025-05-20,72,Failed - retake required,Y,2026-05-20
+TR-2025-0057,E10162,Leila Haddad,Treasury,LDR-220,People Manager Foundations,2025-05-15,80,Passed,N,
+TR-2025-0058,E10175,Amira Brennan,Finance,INFOSEC-100,Information Security Awareness,2025-11-14,80,Passed,Y,2026-11-14
+TR-2025-0059,E10190,Sofia Tanaka,Commercial Lending,SAN-210,Sanctions Screening Essentials,2025-05-19,78,Failed - retake required,Y,2026-05-19
+TR-2025-0060,E10016,Dmitri Delacroix,Retail Banking,FRD-150,Fraud Detection and Red Flags,2025-07-09,85,Passed,Y,2027-07-09
+TR-2025-0061,E10245,Stefan Castellan,Commercial Lending,CR-300,Credit Risk Assessment for Lenders,2025-08-28,85,Passed,N,
+TR-2025-0062,E10135,Nadia Kowalski,Compliance,CR-300,Credit Risk Assessment for Lenders,2025-08-06,65,Failed - retake required,N,
+TR-2025-0063,E10011,Peter Haddad,Information Technology,KYC-201,KYC and Customer Due Diligence,2025-12-15,88,Passed,Y,2026-12-15
+TR-2025-0064,E10087,Tariq Dunmore,Finance,INFOSEC-100,Information Security Awareness,2025-05-04,92,Passed,Y,2026-05-04
+TR-2025-0065,E10159,Ingrid Whitfield,Information Technology,INFOSEC-100,Information Security Awareness,2025-02-28,100,Passed,Y,2026-02-28
+TR-2025-0066,E10172,Fatima Castellan,Retail Banking,PCI-110,Handling Cardholder Data (PCI DSS),2025-11-04,92,Passed,Y,2026-11-04
+TR-2025-0067,E10207,Khalid Nakamura,Payments Operations,ETH-100,Code of Conduct and Ethics,2025-07-17,65,Failed - retake required,Y,2026-07-17
+TR-2025-0068,E10113,Kwame Petrov,Compliance,KYC-201,KYC and Customer Due Diligence,2025-02-14,95,Passed,Y,2026-02-14
+TR-2025-0069,E10121,Rafael Mbeki,Commercial Lending,LDR-220,People Manager Foundations,2025-10-26,90,Passed,N,
+TR-2025-0070,E10147,Zainab Brennan,Commercial Lending,KYC-201,KYC and Customer Due Diligence,2025-11-24,92,Passed,Y,2026-11-24
+TR-2025-0071,E10106,Mateo Petrov,Commercial Lending,FRD-150,Fraud Detection and Red Flags,2025-05-28,72,Failed - retake required,Y,2027-05-28
+TR-2025-0072,E10247,Tariq Rosenthal,Treasury,ETH-100,Code of Conduct and Ethics,2025-07-28,85,Passed,Y,2026-07-28
+TR-2025-0073,E10009,Ibrahim Yilmaz,Customer Service,AML-101,Anti-Money Laundering Fundamentals,2025-03-07,82,Passed,Y,2026-03-07
+TR-2025-0074,E10011,Kwame Thorne,Finance,PCI-110,Handling Cardholder Data (PCI DSS),2025-10-24,88,Passed,Y,2026-10-24
+TR-2025-0075,E10161,Ibrahim Greaves,Compliance,CR-300,Credit Risk Assessment for Lenders,2025-11-02,72,Failed - retake required,N,
+TR-2025-0076,E10246,Elena Thorne,Compliance,INFOSEC-100,Information Security Awareness,2025-06-19,85,Passed,Y,2026-06-19
+TR-2025-0077,E10249,Idris Ferreira,Treasury,SAN-210,Sanctions Screening Essentials,2025-01-29,72,Failed - retake required,Y,2026-01-29
+TR-2025-0078,E10013,Chloe Halloran,Finance,KYC-201,KYC and Customer Due Diligence,2025-02-25,72,Failed - retake required,Y,2026-02-25
+TR-2025-0079,E10045,Mei Sandoval,Compliance,PCI-110,Handling Cardholder Data (PCI DSS),2025-03-29,88,Passed,Y,2026-03-29
+TR-2025-0080,E10240,Clara Abara,Information Technology,FRD-150,Fraud Detection and Red Flags,2025-04-05,80,Passed,Y,2027-04-05
+TR-2025-0081,E10163,Oluwaseun Eastwood,Retail Banking,PCI-110,Handling Cardholder Data (PCI DSS),2025-02-27,88,Passed,Y,2026-02-27
+TR-2025-0082,E10172,Khalid Vance,Commercial Lending,SAN-210,Sanctions Screening Essentials,2025-12-03,78,Failed - retake required,Y,2026-12-03
+TR-2025-0083,E10206,Ravi Eastwood,Finance,PCI-110,Handling Cardholder Data (PCI DSS),2025-02-05,88,Passed,Y,2026-02-05
+TR-2025-0084,E10033,Rafael Patel,Information Technology,ETH-100,Code of Conduct and Ethics,2025-10-26,82,Passed,Y,2026-10-26
+TR-2025-0085,E10035,Peter Moreau,Payments Operations,CR-300,Credit Risk Assessment for Lenders,2025-06-22,100,Passed,N,
+TR-2025-0086,E10200,Carlos Petrov,Payments Operations,DPR-120,Data Privacy and Customer Confidentiality,2025-02-03,90,Passed,Y,2026-02-03
+TR-2025-0087,E10100,Freya Kowalski,Customer Service,KYC-201,KYC and Customer Due Diligence,2025-04-26,65,Failed - retake required,Y,2026-04-26
+TR-2025-0088,E10138,Oscar Zeller,Treasury,FRD-150,Fraud Detection and Red Flags,2025-09-27,72,Failed - retake required,Y,2027-09-27
+TR-2025-0089,E10109,Ingrid Yilmaz,Payments Operations,KYC-201,KYC and Customer Due Diligence,2025-11-18,80,Passed,Y,2026-11-18
+TR-2025-0090,E10115,Selin Mbeki,Customer Service,PCI-110,Handling Cardholder Data (PCI DSS),2025-10-05,92,Passed,Y,2026-10-05
+TR-2025-0091,E10156,Nadia Ivanova,Commercial Lending,AML-101,Anti-Money Laundering Fundamentals,2025-07-29,88,Passed,Y,2026-07-29
+TR-2025-0092,E10109,Emil Thorne,Finance,SAN-210,Sanctions Screening Essentials,2025-10-06,95,Passed,Y,2026-10-06
+TR-2025-0093,E10018,Nikolai Fontaine,Payments Operations,AML-101,Anti-Money Laundering Fundamentals,2025-02-09,92,Passed,Y,2026-02-09
+TR-2025-0094,E10181,Maya Petrov,Finance,KYC-201,KYC and Customer Due Diligence,2025-08-20,78,Failed - retake required,Y,2026-08-20
+TR-2025-0095,E10103,Bianca Moreau,Customer Service,SAN-210,Sanctions Screening Essentials,2025-12-08,65,Failed - retake required,Y,2026-12-08
+TR-2025-0096,E10128,Greta Ivanova,Compliance,ETH-100,Code of Conduct and Ethics,2025-03-11,88,Passed,Y,2026-03-11
+TR-2025-0097,E10224,Victor Ashby,Treasury,CR-300,Credit Risk Assessment for Lenders,2025-02-15,82,Passed,N,
+TR-2025-0098,E10079,Bianca Osei,Information Technology,AML-101,Anti-Money Laundering Fundamentals,2025-01-20,82,Passed,Y,2026-01-20
+TR-2025-0099,E10157,Yuki Underhill,Information Technology,ETH-100,Code of Conduct and Ethics,2025-11-04,88,Passed,Y,2026-11-04
+TR-2025-0100,E10192,Rafael Vance,Compliance,CR-300,Credit Risk Assessment for Lenders,2025-09-02,80,Passed,N,
+TR-2025-0101,E10198,Samuel Greaves,Customer Service,DPR-120,Data Privacy and Customer Confidentiality,2025-10-27,95,Passed,Y,2026-10-27
+TR-2025-0102,E10099,Lucia Winslow,Retail Banking,DPR-120,Data Privacy and Customer Confidentiality,2025-09-07,92,Passed,Y,2026-09-07
+TR-2025-0103,E10211,Hannah Osei,Customer Service,PCI-110,Handling Cardholder Data (PCI DSS),2025-04-28,95,Passed,Y,2026-04-28
+TR-2025-0104,E10075,Oscar Halloran,Customer Service,CR-300,Credit Risk Assessment for Lenders,2025-08-17,72,Failed - retake required,N,
+TR-2025-0105,E10128,Ravi Castellan,Treasury,SAN-210,Sanctions Screening Essentials,2025-02-16,78,Failed - retake required,Y,2026-02-16
+TR-2025-0106,E10228,Yuki Patel,Retail Banking,SAN-210,Sanctions Screening Essentials,2025-10-03,65,Failed - retake required,Y,2026-10-03
+TR-2025-0107,E10017,Zainab Halloran,Payments Operations,SAN-210,Sanctions Screening Essentials,2025-02-17,88,Passed,Y,2026-02-17
+TR-2025-0108,E10130,Nikolai Halloran,Retail Banking,INFOSEC-100,Information Security Awareness,2025-06-27,85,Passed,Y,2026-06-27
+TR-2025-0109,E10055,Hugo Petrov,Commercial Lending,KYC-201,KYC and Customer Due Diligence,2025-02-25,80,Passed,Y,2026-02-25
+TR-2025-0110,E10051,Marcus Winslow,Finance,DPR-120,Data Privacy and Customer Confidentiality,2025-11-04,80,Passed,Y,2026-11-04
+TR-2025-0111,E10020,Hannah Tanaka,Payments Operations,AML-101,Anti-Money Laundering Fundamentals,2025-05-30,82,Passed,Y,2026-05-30
+TR-2025-0112,E10180,Idris Patel,Customer Service,LDR-220,People Manager Foundations,2025-03-04,100,Passed,N,
+TR-2025-0113,E10129,Idris Kowalski,Treasury,PCI-110,Handling Cardholder Data (PCI DSS),2025-03-02,100,Passed,Y,2026-03-02
+TR-2025-0114,E10066,Kwame Ramsey,Payments Operations,ETH-100,Code of Conduct and Ethics,2025-05-08,78,Failed - retake required,Y,2026-05-08
+TR-2025-0115,E10223,Khalid Whitfield,Compliance,DPR-120,Data Privacy and Customer Confidentiality,2025-06-29,100,Passed,Y,2026-06-29
+TR-2025-0116,E10028,Emil Lindqvist,Information Technology,ETH-100,Code of Conduct and Ethics,2025-04-24,65,Failed - retake required,Y,2026-04-24
+TR-2025-0117,E10220,Greta Ferreira,Customer Service,KYC-201,KYC and Customer Due Diligence,2025-06-27,80,Passed,Y,2026-06-27
+TR-2025-0118,E10241,Oscar Kowalski,Compliance,KYC-201,KYC and Customer Due Diligence,2025-04-10,90,Passed,Y,2026-04-10
+TR-2025-0119,E10163,Oluwaseun Quimby,Retail Banking,SAN-210,Sanctions Screening Essentials,2025-11-17,78,Failed - retake required,Y,2026-11-17
+TR-2025-0120,E10102,Mateo Ferreira,Payments Operations,ETH-100,Code of Conduct and Ethics,2025-06-24,78,Failed - retake required,Y,2026-06-24
+TR-2025-0121,E10074,Tomas Castellan,Treasury,KYC-201,KYC and Customer Due Diligence,2025-09-28,78,Failed - retake required,Y,2026-09-28
+TR-2025-0122,E10112,Oscar Okafor,Payments Operations,FRD-150,Fraud Detection and Red Flags,2025-01-27,65,Failed - retake required,Y,2027-01-27
+TR-2025-0123,E10115,Ravi Ferreira,Finance,DPR-120,Data Privacy and Customer Confidentiality,2025-10-02,100,Passed,Y,2026-10-02
+TR-2025-0124,E10227,Yuki Navarro,Information Technology,DPR-120,Data Privacy and Customer Confidentiality,2025-02-04,65,Failed - retake required,Y,2026-02-04
+TR-2025-0125,E10114,Elena Mbeki,Retail Banking,CR-300,Credit Risk Assessment for Lenders,2025-08-26,80,Passed,N,
+TR-2025-0126,E10115,Clara Valdez,Information Technology,PCI-110,Handling Cardholder Data (PCI DSS),2025-10-14,100,Passed,Y,2026-10-14
+TR-2025-0127,E10019,Jonas Lindqvist,Information Technology,ETH-100,Code of Conduct and Ethics,2025-11-04,80,Passed,Y,2026-11-04
+TR-2025-0128,E10077,Elena Mbeki,Payments Operations,INFOSEC-100,Information Security Awareness,2025-09-15,82,Passed,Y,2026-09-15
+TR-2025-0129,E10045,Mei Ramsey,Finance,DPR-120,Data Privacy and Customer Confidentiality,2025-03-14,82,Passed,Y,2026-03-14
+TR-2025-0130,E10104,Rafael Winslow,Finance,PCI-110,Handling Cardholder Data (PCI DSS),2025-07-28,65,Failed - retake required,Y,2026-07-28
+TR-2025-0131,E10112,Selin Zeller,Information Technology,SAN-210,Sanctions Screening Essentials,2025-03-22,88,Passed,Y,2026-03-22
+TR-2025-0132,E10123,Idris Dunmore,Customer Service,AML-101,Anti-Money Laundering Fundamentals,2025-09-09,90,Passed,Y,2026-09-09
+TR-2025-0133,E10108,Bianca Patel,Information Technology,AML-101,Anti-Money Laundering Fundamentals,2025-05-28,100,Passed,Y,2026-05-28
+TR-2025-0134,E10060,Mateo Zeller,Customer Service,DPR-120,Data Privacy and Customer Confidentiality,2025-12-19,82,Passed,Y,2026-12-19
+TR-2025-0135,E10107,Mateo Okafor,Compliance,INFOSEC-100,Information Security Awareness,2025-02-04,92,Passed,Y,2026-02-04
+TR-2025-0136,E10028,Louis Tanaka,Information Technology,PCI-110,Handling Cardholder Data (PCI DSS),2025-06-27,78,Failed - retake required,Y,2026-06-27
+TR-2025-0137,E10097,Tariq Petrov,Finance,INFOSEC-100,Information Security Awareness,2025-08-23,88,Passed,Y,2026-08-23
+TR-2025-0138,E10074,Lucia Navarro,Treasury,PCI-110,Handling Cardholder Data (PCI DSS),2025-05-16,88,Passed,Y,2026-05-16
+TR-2025-0139,E10006,Amira Okafor,Customer Service,ETH-100,Code of Conduct and Ethics,2025-04-15,82,Passed,Y,2026-04-15
+TR-2025-0140,E10094,Chloe Ashby,Treasury,AML-101,Anti-Money Laundering Fundamentals,2025-09-16,80,Passed,Y,2026-09-16

@@ -1,0 +1,142 @@
+# TelcoCo network element inventory (extract) | Classification: Confidential | Fictional vendors and sites
+element_id,element_type,vendor,region,site_id,software_release,install_date,status,security_baseline_compliant,support_tier
+NE-00001,Router (aggregation),Kestrel Radio,Southwest,SITE-4181,R25.3.2,2024-02-04,Planned,Yes,Bronze
+NE-00002,Router (aggregation),Orbital RAN Systems,Central,SITE-8917,R22.0.4,2023-02-27,In service,No - pending upgrade,Bronze
+NE-00003,Small cell,Polaris Optical,Southwest,SITE-2780,R21.2.1,2018-12-08,In service,Yes,Gold
+NE-00004,OLT (fibre),Polaris Optical,Southeast,SITE-5847,R23.1.3,2019-08-09,In service,Yes,Silver
+NE-00005,5G gNodeB,Polaris Optical,Southeast,SITE-6953,R23.4.3,2025-08-27,In service,Yes,Gold
+NE-00006,OLT (fibre),Veridian Networks,Southwest,SITE-1766,R25.4.3,2022-04-24,In service,No - pending upgrade,Gold
+NE-00007,OLT (fibre),Polaris Optical,Central,SITE-2395,R26.0.3,2025-08-19,Maintenance,Yes,Bronze
+NE-00008,Microwave link,Orbital RAN Systems,Southeast,SITE-3014,R22.2.0,2019-11-15,In service,No - pending upgrade,Gold
+NE-00009,5G gNodeB,Orbital RAN Systems,Gulf,SITE-3908,R26.1.4,2023-09-07,Planned,Yes,Gold
+NE-00010,4G eNodeB,Orbital RAN Systems,Gulf,SITE-2071,R25.1.5,2020-11-07,Planned,Yes,Gold
+NE-00011,4G eNodeB,Kestrel Radio,Mountain,SITE-6037,R26.1.1,2020-09-07,In service,Yes,Silver
+NE-00012,4G eNodeB,Kestrel Radio,Mountain,SITE-5449,R25.0.4,2021-04-06,In service,No - pending upgrade,Gold
+NE-00013,Microwave link,Polaris Optical,Southwest,SITE-4091,R21.2.2,2019-03-17,Maintenance,No - pending upgrade,Gold
+NE-00014,OLT (fibre),Veridian Networks,Southwest,SITE-9610,R23.3.7,2023-07-12,In service,Yes,Bronze
+NE-00015,5G gNodeB,Veridian Networks,Southeast,SITE-8507,R21.2.9,2020-12-04,In service,No - pending upgrade,Silver
+NE-00016,OLT (fibre),Kestrel Radio,Central,SITE-8999,R22.3.9,2018-01-01,Planned,Yes,Bronze
+NE-00017,5G gNodeB,Kestrel Radio,Southwest,SITE-8998,R22.3.9,2018-05-17,In service,Yes,Bronze
+NE-00018,OLT (fibre),Orbital RAN Systems,Southwest,SITE-7437,R22.3.7,2019-03-16,In service,Yes,Gold
+NE-00019,Router (aggregation),Kestrel Radio,Gulf,SITE-5215,R26.3.0,2024-07-28,In service,Yes,Bronze
+NE-00020,Small cell,Orbital RAN Systems,Southeast,SITE-1033,R24.4.0,2018-02-17,In service,Yes,Gold
+NE-00021,Router (aggregation),Orbital RAN Systems,Southwest,SITE-2043,R22.1.3,2019-01-09,In service,Yes,Silver
+NE-00022,4G eNodeB,Orbital RAN Systems,Gulf,SITE-5730,R24.2.8,2019-05-15,Maintenance,Yes,Silver
+NE-00023,Microwave link,Veridian Networks,Gulf,SITE-4635,R26.1.3,2021-04-18,Planned,Yes,Silver
+NE-00024,Small cell,Polaris Optical,Southeast,SITE-8096,R24.4.4,2023-10-02,Maintenance,No - pending upgrade,Bronze
+NE-00025,OLT (fibre),Polaris Optical,Mountain,SITE-2561,R24.4.7,2022-09-21,Planned,Yes,Bronze
+NE-00026,Router (aggregation),Polaris Optical,Gulf,SITE-1428,R26.2.7,2023-10-31,In service,Yes,Bronze
+NE-00027,Small cell,Veridian Networks,Southwest,SITE-8326,R21.2.7,2018-09-06,In service,No - pending upgrade,Silver
+NE-00028,OLT (fibre),Polaris Optical,Mountain,SITE-4241,R21.2.0,2022-02-17,In service,Yes,Silver
+NE-00029,Small cell,Orbital RAN Systems,Southwest,SITE-9442,R23.1.1,2023-08-16,In service,Yes,Silver
+NE-00030,Microwave link,Polaris Optical,Mountain,SITE-6267,R25.1.4,2019-03-10,Maintenance,Yes,Bronze
+NE-00031,Router (aggregation),Orbital RAN Systems,Mountain,SITE-2517,R23.3.4,2024-07-10,Planned,No - pending upgrade,Gold
+NE-00032,Router (aggregation),Orbital RAN Systems,Gulf,SITE-9546,R25.4.2,2022-12-02,In service,Yes,Gold
+NE-00033,OLT (fibre),Polaris Optical,Mountain,SITE-6168,R22.1.2,2018-11-09,Planned,Yes,Gold
+NE-00034,Small cell,Kestrel Radio,Southwest,SITE-4348,R25.4.9,2024-06-09,In service,Yes,Silver
+NE-00035,Router (aggregation),Veridian Networks,Gulf,SITE-4588,R26.2.2,2022-05-11,Planned,Yes,Silver
+NE-00036,Small cell,Polaris Optical,Southwest,SITE-8439,R21.0.8,2019-05-15,In service,Yes,Gold
+NE-00037,Microwave link,Veridian Networks,Southeast,SITE-4146,R26.4.1,2021-10-22,Planned,Yes,Bronze
+NE-00038,Small cell,Kestrel Radio,Southwest,SITE-4142,R23.4.9,2020-10-23,In service,No - pending upgrade,Silver
+NE-00039,4G eNodeB,Polaris Optical,Gulf,SITE-4586,R21.1.2,2021-06-16,In service,Yes,Gold
+NE-00040,OLT (fibre),Kestrel Radio,Gulf,SITE-4348,R21.4.1,2024-02-25,Maintenance,Yes,Gold
+NE-00041,Router (aggregation),Kestrel Radio,Southeast,SITE-4695,R25.2.3,2021-11-24,Maintenance,Yes,Bronze
+NE-00042,Microwave link,Veridian Networks,Southeast,SITE-6381,R24.4.8,2023-10-04,Maintenance,Yes,Silver
+NE-00043,OLT (fibre),Veridian Networks,Mountain,SITE-3877,R26.4.6,2022-08-25,Planned,Yes,Silver
+NE-00044,4G eNodeB,Kestrel Radio,Central,SITE-1202,R22.1.6,2025-11-21,Maintenance,Yes,Bronze
+NE-00045,OLT (fibre),Kestrel Radio,Central,SITE-8304,R26.1.0,2022-10-08,In service,Yes,Silver
+NE-00046,4G eNodeB,Kestrel Radio,Mountain,SITE-2450,R25.1.4,2021-06-21,Planned,Yes,Gold
+NE-00047,5G gNodeB,Polaris Optical,Southeast,SITE-8870,R22.0.8,2023-10-24,Maintenance,Yes,Silver
+NE-00048,Router (aggregation),Orbital RAN Systems,Southeast,SITE-2150,R26.3.1,2022-09-05,In service,No - pending upgrade,Bronze
+NE-00049,Microwave link,Polaris Optical,Gulf,SITE-7826,R24.2.1,2019-09-03,In service,No - pending upgrade,Bronze
+NE-00050,OLT (fibre),Polaris Optical,Southeast,SITE-1161,R21.3.0,2018-03-01,In service,Yes,Bronze
+NE-00051,Router (aggregation),Veridian Networks,Southeast,SITE-3058,R24.1.9,2018-08-10,Maintenance,Yes,Gold
+NE-00052,Microwave link,Kestrel Radio,Mountain,SITE-6153,R25.4.2,2019-12-19,Maintenance,Yes,Silver
+NE-00053,4G eNodeB,Polaris Optical,Southeast,SITE-5895,R21.0.0,2024-02-07,Planned,No - pending upgrade,Bronze
+NE-00054,Microwave link,Orbital RAN Systems,Gulf,SITE-8972,R23.3.1,2022-04-04,In service,Yes,Bronze
+NE-00055,5G gNodeB,Polaris Optical,Southwest,SITE-5401,R22.3.7,2026-05-29,In service,Yes,Silver
+NE-00056,Router (aggregation),Orbital RAN Systems,Southwest,SITE-4497,R22.2.0,2022-08-03,Maintenance,Yes,Gold
+NE-00057,OLT (fibre),Polaris Optical,Southwest,SITE-9333,R25.4.1,2019-07-17,Planned,No - pending upgrade,Bronze
+NE-00058,5G gNodeB,Polaris Optical,Southwest,SITE-3042,R21.2.3,2020-04-04,In service,Yes,Silver
+NE-00059,5G gNodeB,Kestrel Radio,Mountain,SITE-7102,R26.0.8,2025-12-20,In service,Yes,Bronze
+NE-00060,OLT (fibre),Kestrel Radio,Southwest,SITE-5621,R21.0.7,2024-01-18,Maintenance,No - pending upgrade,Bronze
+NE-00061,4G eNodeB,Veridian Networks,Southwest,SITE-2109,R25.2.2,2019-10-27,In service,No - pending upgrade,Bronze
+NE-00062,OLT (fibre),Orbital RAN Systems,Mountain,SITE-6965,R21.3.5,2024-12-30,In service,Yes,Silver
+NE-00063,Router (aggregation),Veridian Networks,Southwest,SITE-4604,R23.3.1,2024-01-07,In service,Yes,Bronze
+NE-00064,Microwave link,Kestrel Radio,Central,SITE-4115,R21.4.2,2019-05-22,In service,No - pending upgrade,Silver
+NE-00065,Router (aggregation),Polaris Optical,Southeast,SITE-8965,R25.4.4,2022-02-08,In service,No - pending upgrade,Bronze
+NE-00066,4G eNodeB,Kestrel Radio,Gulf,SITE-9571,R25.4.6,2018-10-23,In service,Yes,Silver
+NE-00067,5G gNodeB,Kestrel Radio,Central,SITE-3446,R23.3.8,2025-03-19,In service,No - pending upgrade,Silver
+NE-00068,5G gNodeB,Polaris Optical,Southeast,SITE-2582,R23.3.2,2019-09-07,Maintenance,Yes,Gold
+NE-00069,Router (aggregation),Orbital RAN Systems,Southwest,SITE-4213,R25.0.6,2025-07-07,In service,Yes,Silver
+NE-00070,Small cell,Veridian Networks,Central,SITE-8390,R21.2.0,2023-09-25,In service,Yes,Gold
+NE-00071,4G eNodeB,Orbital RAN Systems,Central,SITE-4795,R21.4.2,2021-04-01,Planned,Yes,Bronze
+NE-00072,5G gNodeB,Polaris Optical,Central,SITE-2185,R21.3.0,2025-08-07,Maintenance,Yes,Gold
+NE-00073,Microwave link,Kestrel Radio,Gulf,SITE-1514,R26.0.8,2020-03-18,Maintenance,Yes,Bronze
+NE-00074,4G eNodeB,Kestrel Radio,Southeast,SITE-3867,R24.3.7,2019-05-11,In service,Yes,Silver
+NE-00075,5G gNodeB,Veridian Networks,Southwest,SITE-1116,R25.0.3,2019-08-30,In service,Yes,Bronze
+NE-00076,4G eNodeB,Kestrel Radio,Southwest,SITE-6040,R21.3.6,2019-11-22,In service,No - pending upgrade,Gold
+NE-00077,Microwave link,Kestrel Radio,Southwest,SITE-6301,R21.4.4,2019-04-14,In service,Yes,Bronze
+NE-00078,4G eNodeB,Veridian Networks,Southwest,SITE-7743,R22.1.1,2021-10-21,Maintenance,Yes,Bronze
+NE-00079,Small cell,Orbital RAN Systems,Central,SITE-5631,R23.2.4,2020-04-23,In service,Yes,Bronze
+NE-00080,Router (aggregation),Polaris Optical,Central,SITE-6531,R21.1.8,2025-05-12,In service,Yes,Bronze
+NE-00081,Small cell,Veridian Networks,Gulf,SITE-9167,R22.4.8,2024-11-27,Maintenance,Yes,Bronze
+NE-00082,4G eNodeB,Veridian Networks,Mountain,SITE-2514,R26.4.1,2020-10-17,In service,No - pending upgrade,Gold
+NE-00083,5G gNodeB,Veridian Networks,Southwest,SITE-6961,R21.0.7,2026-01-12,Planned,No - pending upgrade,Gold
+NE-00084,Router (aggregation),Polaris Optical,Southeast,SITE-6861,R22.0.6,2018-08-30,In service,Yes,Silver
+NE-00085,5G gNodeB,Kestrel Radio,Southeast,SITE-5877,R21.3.0,2024-01-10,In service,Yes,Bronze
+NE-00086,OLT (fibre),Orbital RAN Systems,Central,SITE-1645,R23.1.6,2025-06-13,Planned,No - pending upgrade,Silver
+NE-00087,Small cell,Veridian Networks,Gulf,SITE-9618,R22.4.4,2026-05-15,In service,Yes,Gold
+NE-00088,Small cell,Kestrel Radio,Southwest,SITE-7360,R24.2.5,2018-03-21,In service,Yes,Gold
+NE-00089,Router (aggregation),Kestrel Radio,Central,SITE-2141,R22.1.9,2022-10-17,In service,No - pending upgrade,Silver
+NE-00090,Microwave link,Polaris Optical,Gulf,SITE-4442,R26.4.6,2025-10-18,In service,Yes,Gold
+NE-00091,5G gNodeB,Polaris Optical,Southwest,SITE-8250,R21.1.3,2021-06-24,Planned,Yes,Bronze
+NE-00092,OLT (fibre),Veridian Networks,Gulf,SITE-5676,R21.0.5,2020-01-27,In service,Yes,Silver
+NE-00093,4G eNodeB,Orbital RAN Systems,Gulf,SITE-9795,R26.0.2,2019-03-15,In service,Yes,Bronze
+NE-00094,5G gNodeB,Veridian Networks,Southwest,SITE-3493,R25.0.4,2020-11-09,In service,Yes,Bronze
+NE-00095,4G eNodeB,Kestrel Radio,Gulf,SITE-2559,R25.2.8,2025-08-18,In service,No - pending upgrade,Silver
+NE-00096,Small cell,Kestrel Radio,Southwest,SITE-2072,R23.2.4,2023-05-11,Planned,Yes,Silver
+NE-00097,Microwave link,Veridian Networks,Central,SITE-6425,R26.4.7,2024-01-24,Maintenance,Yes,Silver
+NE-00098,5G gNodeB,Veridian Networks,Central,SITE-5681,R23.0.1,2024-07-14,Planned,Yes,Bronze
+NE-00099,Router (aggregation),Veridian Networks,Southwest,SITE-8804,R21.0.9,2019-10-29,In service,No - pending upgrade,Silver
+NE-00100,OLT (fibre),Orbital RAN Systems,Central,SITE-3469,R24.2.5,2020-07-14,In service,No - pending upgrade,Bronze
+NE-00101,OLT (fibre),Kestrel Radio,Mountain,SITE-2388,R25.4.0,2024-05-07,Maintenance,Yes,Bronze
+NE-00102,4G eNodeB,Kestrel Radio,Central,SITE-9947,R23.3.7,2019-11-16,In service,Yes,Gold
+NE-00103,Small cell,Orbital RAN Systems,Southeast,SITE-2620,R24.3.5,2021-09-22,In service,Yes,Gold
+NE-00104,5G gNodeB,Orbital RAN Systems,Southwest,SITE-4099,R26.3.1,2019-02-06,Planned,Yes,Silver
+NE-00105,Microwave link,Veridian Networks,Gulf,SITE-6630,R25.0.2,2019-07-08,In service,Yes,Silver
+NE-00106,5G gNodeB,Orbital RAN Systems,Central,SITE-8189,R22.1.4,2023-03-28,Maintenance,No - pending upgrade,Bronze
+NE-00107,Router (aggregation),Polaris Optical,Southwest,SITE-8457,R25.1.0,2024-04-01,In service,Yes,Bronze
+NE-00108,OLT (fibre),Polaris Optical,Mountain,SITE-7883,R23.4.5,2025-11-15,Planned,Yes,Gold
+NE-00109,Small cell,Orbital RAN Systems,Southwest,SITE-4176,R23.2.5,2021-11-13,Planned,Yes,Gold
+NE-00110,OLT (fibre),Polaris Optical,Gulf,SITE-4748,R21.1.7,2026-06-19,Planned,Yes,Gold
+NE-00111,OLT (fibre),Kestrel Radio,Gulf,SITE-9324,R26.0.3,2023-07-13,Planned,Yes,Bronze
+NE-00112,4G eNodeB,Polaris Optical,Southwest,SITE-7695,R22.4.5,2021-10-25,Maintenance,Yes,Silver
+NE-00113,Router (aggregation),Orbital RAN Systems,Gulf,SITE-1749,R24.1.3,2025-02-20,In service,Yes,Gold
+NE-00114,5G gNodeB,Kestrel Radio,Central,SITE-7920,R25.4.7,2019-09-05,Maintenance,No - pending upgrade,Silver
+NE-00115,5G gNodeB,Polaris Optical,Mountain,SITE-2802,R23.4.6,2018-01-12,In service,Yes,Gold
+NE-00116,OLT (fibre),Veridian Networks,Central,SITE-5218,R26.0.6,2024-05-05,Planned,Yes,Gold
+NE-00117,Router (aggregation),Orbital RAN Systems,Gulf,SITE-6449,R26.1.7,2025-07-04,In service,Yes,Gold
+NE-00118,5G gNodeB,Orbital RAN Systems,Gulf,SITE-5261,R24.1.4,2019-08-20,In service,Yes,Gold
+NE-00119,4G eNodeB,Polaris Optical,Mountain,SITE-5696,R25.2.6,2022-12-24,In service,Yes,Silver
+NE-00120,Router (aggregation),Orbital RAN Systems,Central,SITE-6097,R26.4.5,2025-01-23,In service,Yes,Gold
+NE-00121,OLT (fibre),Veridian Networks,Southwest,SITE-7349,R25.2.9,2025-10-13,In service,Yes,Silver
+NE-00122,Small cell,Polaris Optical,Gulf,SITE-3356,R24.1.8,2023-05-22,In service,Yes,Silver
+NE-00123,Microwave link,Orbital RAN Systems,Gulf,SITE-8451,R23.2.3,2020-04-08,In service,No - pending upgrade,Gold
+NE-00124,5G gNodeB,Kestrel Radio,Southeast,SITE-3075,R21.2.2,2026-01-07,Maintenance,Yes,Silver
+NE-00125,Small cell,Orbital RAN Systems,Southwest,SITE-7496,R21.4.3,2021-02-26,Planned,Yes,Gold
+NE-00126,5G gNodeB,Polaris Optical,Mountain,SITE-5254,R22.3.5,2018-09-08,Maintenance,Yes,Gold
+NE-00127,Small cell,Kestrel Radio,Southwest,SITE-4556,R22.3.6,2023-07-14,In service,No - pending upgrade,Gold
+NE-00128,Router (aggregation),Kestrel Radio,Gulf,SITE-2204,R26.2.3,2019-07-14,In service,No - pending upgrade,Bronze
+NE-00129,4G eNodeB,Polaris Optical,Southeast,SITE-2312,R25.1.5,2022-10-12,Maintenance,Yes,Bronze
+NE-00130,4G eNodeB,Veridian Networks,Mountain,SITE-7143,R25.1.9,2023-04-12,In service,Yes,Gold
+NE-00131,Router (aggregation),Veridian Networks,Gulf,SITE-8181,R26.4.2,2023-12-08,In service,Yes,Bronze
+NE-00132,Microwave link,Polaris Optical,Gulf,SITE-1826,R24.3.7,2023-10-01,Planned,Yes,Bronze
+NE-00133,Microwave link,Polaris Optical,Southeast,SITE-7840,R23.1.4,2025-12-03,In service,Yes,Gold
+NE-00134,OLT (fibre),Veridian Networks,Southeast,SITE-1947,R21.2.4,2023-07-23,In service,Yes,Bronze
+NE-00135,Router (aggregation),Kestrel Radio,Southeast,SITE-3301,R26.4.9,2021-02-22,In service,Yes,Bronze
+NE-00136,Router (aggregation),Kestrel Radio,Mountain,SITE-4599,R21.1.7,2021-08-08,In service,No - pending upgrade,Gold
+NE-00137,5G gNodeB,Polaris Optical,Southwest,SITE-4411,R26.1.1,2018-04-14,In service,No - pending upgrade,Bronze
+NE-00138,Router (aggregation),Veridian Networks,Central,SITE-4260,R23.1.5,2020-12-29,Maintenance,No - pending upgrade,Silver
+NE-00139,Microwave link,Veridian Networks,Mountain,SITE-7460,R24.0.9,2018-01-31,In service,Yes,Bronze
+NE-00140,Router (aggregation),Orbital RAN Systems,Mountain,SITE-4096,R24.0.6,2018-10-13,Planned,No - pending upgrade,Silver
