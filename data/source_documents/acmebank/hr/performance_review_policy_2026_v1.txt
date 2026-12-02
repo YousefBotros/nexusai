@@ -1,0 +1,69 @@
+==============================================================================
+ACMEBANK - PERFORMANCE REVIEW POLICY
+==============================================================================
+Document ID: ACB-HR-POL-040
+Version: 1.0
+Effective Date: 2026-01-01
+Status: Current
+Document Owner: Head of Talent & Performance, Gabriel Osei
+Classification: Internal
+Access: All AcmeBank employees
+------------------------------------------------------------------------------
+
+
+1. OVERVIEW
+-----------
+AcmeBank uses a twice-yearly review cycle: a mid-year check-in (July) and a
+formal year-end review (January). Objectives are set in PeopleCore by 31 March
+for the calendar year. Every objective set must be specific, measurable and
+linked to a team or bank priority.
+
+
+2. RATING SCALE
+---------------
+Rating | Label | Indicative distribution
+----------------------------------------
+5 | Exceptional | 5%
+4 | Exceeds expectations | 20%
+3 | Meets expectations | 60%
+2 | Partially meets | 12%
+1 | Does not meet | 3%
+
+Distributions are guidance, not quotas. Managers must evidence every rating of
+1, 2 or 5 with specific examples. Ratings are calibrated by Heads of
+Department in January before release to employees.
+
+
+3. CONDUCT AND RISK SCORECARD
+-----------------------------
+For all employees, performance is assessed on both what was achieved and how.
+Employees who have an unresolved compliance breach, overdue mandatory training
+(more than 30 days), or a substantiated conduct finding in the review year may
+not be rated above 3, regardless of results achieved.
+
+
+4. PERFORMANCE IMPROVEMENT PLANS (PIP)
+--------------------------------------
+An employee rated 1 or 2 for the year, or showing sustained underperformance
+in-year, may be placed on a PIP lasting 60 days. The PIP must set out specific
+targets, support provided and weekly check-in dates. HR Business Partners must
+approve every PIP before it is issued. Outcomes: successful completion,
+extension of up to 30 days (once only), or movement to the Disciplinary
+Procedure.
+
+
+5. APPEALS
+----------
+Employees may appeal a final rating within 10 working days of notification.
+The appeal is heard by the next level of management with an HR representative.
+The decision is final. Appeals do not delay the merit or bonus processes;
+adjustments, if any, are paid retrospectively.
+
+
+6. RECORDS
+----------
+Review forms and calibration notes are retained for 6 years after the end of
+employment. Employees may request a copy of their own records.
+
+------------------------------------------------------------------------------
+END OF DOCUMENT ACB-HR-POL-040

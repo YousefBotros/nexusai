@@ -1,0 +1,122 @@
+# AcmeBank IT asset inventory extract, 2026 | Classification: Internal | Serial numbers are fictional
+asset_tag,asset_type,model,serial_number,location,owning_team,purchase_date,purchase_cost_usd,status,disk_encrypted,data_classification_hosted
+AB-00001,Teller Printer,Epson TM-S9000,SN621955584,Branch 101 - Detroit,Branch Ops,2025-12-15,1450,Maintenance,No,Internal
+AB-00002,Desktop,HP EliteDesk 800,SN492227238,Ops Centre - Columbus,Payments,2024-08-20,980,In stock,Yes,Internal
+AB-00003,Mobile Phone,Apple iPhone 15,SN224580938,Ops Centre - Omaha,Branch Ops,2020-07-04,830,In service,No,Internal
+AB-00004,Teller Printer,Epson TM-S9000,SN997532099,Branch 077 - St. Louis,Retail IT,2022-10-23,1450,In service,No,Internal
+AB-00005,Server,HPE ProLiant DL380,SN542860604,Branch 101 - Detroit,Infrastructure,2026-05-21,12400,Maintenance,No,Internal
+AB-00006,Storage Array,NetApp AFF A400,SN752807343,Branch 077 - St. Louis,Security,2023-07-10,96000,Retired pending disposal,Yes,Internal
+AB-00007,Server,HPE ProLiant DL380,SN312245078,Ops Centre - Omaha,Payments,2023-05-28,12400,In stock,No,Restricted
+AB-00008,Laptop,Dell Latitude 7440,SN230285940,DC-South,Branch Ops,2020-08-18,1350,In service,Yes,Internal
+AB-00009,Server,Dell PowerEdge R760,SN484714456,Branch 014 - Milwaukee,Infrastructure,2025-10-28,14800,In service,Yes,Internal
+AB-00010,Server,HPE ProLiant DL380,SN345868624,Branch 014 - Milwaukee,Security,2026-04-15,12400,In service,Yes,Restricted
+AB-00011,ATM,NCR SelfServ 84,SN329296853,DC-South,Payments,2024-08-29,24500,Maintenance,Yes,Internal
+AB-00012,Teller Printer,Epson TM-S9000,SN201938086,Head Office - Chicago,Payments,2022-11-14,1450,In stock,No,Internal
+AB-00013,Server,Dell PowerEdge R760,SN986245898,Ops Centre - Omaha,Retail IT,2025-05-15,14800,Maintenance,Yes,Confidential
+AB-00014,Server,Dell PowerEdge R760,SN474332502,Branch 101 - Detroit,Branch Ops,2024-08-11,14800,In service,Yes,Internal
+AB-00015,Network Switch,Cisco Catalyst 9300,SN367443260,Ops Centre - Columbus,Retail IT,2023-09-17,8200,In stock,Yes,Internal
+AB-00016,Network Switch,Cisco Catalyst 9300,SN459539490,Branch 014 - Milwaukee,Security,2023-10-03,8200,In service,Yes,Internal
+AB-00017,Network Switch,Cisco Catalyst 9300,SN785887706,Ops Centre - Omaha,Branch Ops,2021-07-02,8200,In service,Yes,Internal
+AB-00018,Desktop,HP EliteDesk 800,SN543958238,Branch 014 - Milwaukee,Infrastructure,2024-05-12,980,In service,Yes,Internal
+AB-00019,Teller Printer,Epson TM-S9000,SN612232313,Branch 014 - Milwaukee,Infrastructure,2020-04-19,1450,In service,Yes,Internal
+AB-00020,Laptop,Dell Latitude 7440,SN922307470,Ops Centre - Columbus,Retail IT,2021-05-01,1350,In service,Yes,Internal
+AB-00021,Network Switch,Cisco Catalyst 9300,SN522331189,DC-South,Security,2026-04-03,8200,In service,Yes,Internal
+AB-00022,Teller Printer,Epson TM-S9000,SN534647834,DC-South,Security,2024-12-02,1450,Retired pending disposal,Yes,Internal
+AB-00023,Network Switch,Cisco Catalyst 9300,SN167067336,Ops Centre - Columbus,Infrastructure,2021-07-29,8200,Retired pending disposal,Yes,Internal
+AB-00024,Server,HPE ProLiant DL380,SN283686100,Ops Centre - Columbus,Retail IT,2026-05-07,12400,In stock,Yes,Internal
+AB-00025,Laptop,Lenovo ThinkPad T14,SN876325043,Branch 014 - Milwaukee,Branch Ops,2020-11-10,1280,In service,Yes,Internal
+AB-00026,Teller Printer,Epson TM-S9000,SN917667389,Ops Centre - Omaha,Payments,2022-05-05,1450,Maintenance,Yes,Internal
+AB-00027,Server,HPE ProLiant DL380,SN852436595,Branch 101 - Detroit,Retail IT,2023-11-12,12400,In service,Yes,Restricted
+AB-00028,Mobile Phone,Apple iPhone 15,SN840618469,Branch 101 - Detroit,Payments,2022-11-20,830,In service,Yes,Internal
+AB-00029,Storage Array,NetApp AFF A400,SN976190283,Branch 077 - St. Louis,Branch Ops,2021-12-06,96000,Retired pending disposal,Yes,Restricted
+AB-00030,Mobile Phone,Apple iPhone 15,SN913711893,DC-South,Security,2022-01-20,830,In service,Yes,Internal
+AB-00031,Teller Printer,Epson TM-S9000,SN871349319,DC-South,Security,2025-11-17,1450,Retired pending disposal,No,Internal
+AB-00032,Laptop,Lenovo ThinkPad T14,SN599074511,DC-North,Retail IT,2024-09-26,1280,In service,Yes,Internal
+AB-00033,Laptop,Lenovo ThinkPad T14,SN563419193,Ops Centre - Columbus,Security,2023-08-05,1280,In service,Yes,Internal
+AB-00034,Desktop,HP EliteDesk 800,SN607579477,Ops Centre - Omaha,Security,2022-04-10,980,In service,Yes,Internal
+AB-00035,Teller Printer,Epson TM-S9000,SN286304595,Branch 014 - Milwaukee,Infrastructure,2022-08-24,1450,In service,Yes,Internal
+AB-00036,Mobile Phone,Apple iPhone 15,SN535754892,DC-North,Infrastructure,2022-10-18,830,In service,No,Internal
+AB-00037,Firewall,Palo Alto PA-5420,SN861697131,Branch 101 - Detroit,Payments,2024-12-08,62000,Retired pending disposal,No,Internal
+AB-00038,ATM,NCR SelfServ 84,SN993364152,Branch 101 - Detroit,Retail IT,2023-02-14,24500,In service,Yes,Internal
+AB-00039,Laptop,Lenovo ThinkPad T14,SN538445172,Branch 101 - Detroit,Infrastructure,2025-09-30,1280,Retired pending disposal,Yes,Internal
+AB-00040,Teller Printer,Epson TM-S9000,SN646545813,Branch 101 - Detroit,Security,2020-08-18,1450,Maintenance,Yes,Internal
+AB-00041,Laptop,Dell Latitude 7440,SN643113599,DC-North,Infrastructure,2023-03-14,1350,In service,Yes,Internal
+AB-00042,ATM,NCR SelfServ 84,SN740720244,Branch 077 - St. Louis,Payments,2022-08-26,24500,Maintenance,No,Internal
+AB-00043,Laptop,Dell Latitude 7440,SN556036758,Ops Centre - Columbus,Security,2023-10-07,1350,Maintenance,No,Internal
+AB-00044,Server,HPE ProLiant DL380,SN661843061,Branch 101 - Detroit,Payments,2024-10-17,12400,In service,Yes,Confidential
+AB-00045,Teller Printer,Epson TM-S9000,SN389092521,DC-South,Security,2025-07-25,1450,Retired pending disposal,Yes,Internal
+AB-00046,Server,Dell PowerEdge R760,SN585666130,Branch 014 - Milwaukee,Branch Ops,2024-01-09,14800,Maintenance,Yes,Internal
+AB-00047,Desktop,HP EliteDesk 800,SN170255203,DC-North,Payments,2020-05-26,980,In stock,Yes,Internal
+AB-00048,Mobile Phone,Apple iPhone 15,SN295729951,Branch 101 - Detroit,Infrastructure,2024-01-02,830,In service,Yes,Internal
+AB-00049,Laptop,Lenovo ThinkPad T14,SN197253922,Branch 101 - Detroit,Retail IT,2024-12-17,1280,In service,Yes,Internal
+AB-00050,Server,HPE ProLiant DL380,SN395442408,Head Office - Chicago,Retail IT,2022-12-12,12400,In service,Yes,Internal
+AB-00051,Mobile Phone,Apple iPhone 15,SN487283750,Ops Centre - Omaha,Infrastructure,2024-12-27,830,In service,Yes,Internal
+AB-00052,ATM,NCR SelfServ 84,SN462206491,DC-South,Infrastructure,2025-06-20,24500,In service,Yes,Internal
+AB-00053,Laptop,Lenovo ThinkPad T14,SN283324709,Branch 101 - Detroit,Retail IT,2024-02-09,1280,In service,Yes,Internal
+AB-00054,Server,HPE ProLiant DL380,SN891887323,Head Office - Chicago,Branch Ops,2023-02-11,12400,In service,Yes,Confidential
+AB-00055,ATM,NCR SelfServ 84,SN871146851,Branch 014 - Milwaukee,Branch Ops,2023-09-29,24500,In service,Yes,Internal
+AB-00056,Server,Dell PowerEdge R760,SN172491438,Branch 101 - Detroit,Branch Ops,2021-12-04,14800,Retired pending disposal,Yes,Internal
+AB-00057,Network Switch,Cisco Catalyst 9300,SN618602190,Branch 077 - St. Louis,Payments,2026-05-20,8200,Maintenance,No,Internal
+AB-00058,Laptop,Lenovo ThinkPad T14,SN352661069,Ops Centre - Omaha,Security,2020-04-15,1280,Maintenance,Yes,Internal
+AB-00059,Server,HPE ProLiant DL380,SN943372680,Head Office - Chicago,Payments,2023-11-18,12400,In service,Yes,Restricted
+AB-00060,Desktop,HP EliteDesk 800,SN374023440,Ops Centre - Columbus,Infrastructure,2022-10-16,980,In service,No,Internal
+AB-00061,Firewall,Palo Alto PA-5420,SN368165610,DC-South,Retail IT,2022-12-06,62000,In service,No,Internal
+AB-00062,Mobile Phone,Apple iPhone 15,SN954380510,Branch 101 - Detroit,Security,2021-06-07,830,In stock,Yes,Internal
+AB-00063,Storage Array,NetApp AFF A400,SN762304279,Ops Centre - Omaha,Branch Ops,2022-08-05,96000,In stock,Yes,Internal
+AB-00064,Firewall,Palo Alto PA-5420,SN517785613,Ops Centre - Columbus,Infrastructure,2021-03-16,62000,In service,Yes,Confidential
+AB-00065,Firewall,Palo Alto PA-5420,SN167586500,DC-South,Retail IT,2022-03-14,62000,In service,Yes,Restricted
+AB-00066,Network Switch,Cisco Catalyst 9300,SN967883016,Ops Centre - Omaha,Retail IT,2024-07-14,8200,Retired pending disposal,Yes,Internal
+AB-00067,Storage Array,NetApp AFF A400,SN661789331,Branch 014 - Milwaukee,Infrastructure,2022-12-02,96000,In service,No,Confidential
+AB-00068,Server,HPE ProLiant DL380,SN847410713,DC-South,Branch Ops,2021-02-15,12400,Maintenance,Yes,Restricted
+AB-00069,Storage Array,NetApp AFF A400,SN440120011,Head Office - Chicago,Branch Ops,2024-08-07,96000,In service,No,Internal
+AB-00070,Firewall,Palo Alto PA-5420,SN274553042,Branch 014 - Milwaukee,Branch Ops,2021-11-19,62000,In service,No,Restricted
+AB-00071,Storage Array,NetApp AFF A400,SN558694369,DC-North,Infrastructure,2025-07-27,96000,Maintenance,Yes,Confidential
+AB-00072,Laptop,Dell Latitude 7440,SN255160749,DC-South,Security,2023-05-06,1350,In service,No,Internal
+AB-00073,Teller Printer,Epson TM-S9000,SN177269335,Branch 077 - St. Louis,Branch Ops,2022-12-12,1450,In stock,Yes,Internal
+AB-00074,Server,Dell PowerEdge R760,SN300836107,DC-North,Infrastructure,2023-05-02,14800,In service,No,Internal
+AB-00075,Storage Array,NetApp AFF A400,SN681895521,Branch 014 - Milwaukee,Branch Ops,2024-12-07,96000,Retired pending disposal,No,Restricted
+AB-00076,Laptop,Dell Latitude 7440,SN855795863,Ops Centre - Omaha,Infrastructure,2021-08-22,1350,In service,Yes,Internal
+AB-00077,Mobile Phone,Apple iPhone 15,SN507718793,Ops Centre - Omaha,Payments,2020-09-09,830,In service,Yes,Internal
+AB-00078,Firewall,Palo Alto PA-5420,SN695157309,Head Office - Chicago,Infrastructure,2025-03-22,62000,In service,Yes,Internal
+AB-00079,Firewall,Palo Alto PA-5420,SN572758257,Branch 077 - St. Louis,Security,2022-03-22,62000,Maintenance,Yes,Restricted
+AB-00080,Server,Dell PowerEdge R760,SN597167201,Head Office - Chicago,Infrastructure,2023-02-24,14800,Retired pending disposal,Yes,Internal
+AB-00081,Mobile Phone,Apple iPhone 15,SN964232483,Branch 077 - St. Louis,Infrastructure,2024-09-23,830,In service,Yes,Internal
+AB-00082,Desktop,HP EliteDesk 800,SN787389070,DC-South,Payments,2023-12-28,980,Maintenance,Yes,Internal
+AB-00083,Desktop,HP EliteDesk 800,SN712681252,Branch 101 - Detroit,Retail IT,2025-01-28,980,Retired pending disposal,Yes,Internal
+AB-00084,Mobile Phone,Apple iPhone 15,SN414074718,DC-North,Branch Ops,2021-11-02,830,In stock,Yes,Internal
+AB-00085,Server,HPE ProLiant DL380,SN429543295,DC-South,Retail IT,2023-08-17,12400,In service,Yes,Internal
+AB-00086,Network Switch,Cisco Catalyst 9300,SN663085576,DC-North,Branch Ops,2023-03-01,8200,In service,Yes,Internal
+AB-00087,Desktop,HP EliteDesk 800,SN412284709,Head Office - Chicago,Retail IT,2025-01-15,980,In stock,Yes,Internal
+AB-00088,Server,HPE ProLiant DL380,SN426022605,Ops Centre - Omaha,Branch Ops,2022-05-17,12400,Maintenance,Yes,Confidential
+AB-00089,Server,HPE ProLiant DL380,SN627999208,DC-North,Branch Ops,2020-10-08,12400,In service,No,Restricted
+AB-00090,Laptop,Lenovo ThinkPad T14,SN451891919,DC-North,Security,2025-07-12,1280,In service,Yes,Internal
+AB-00091,ATM,NCR SelfServ 84,SN348499155,Branch 101 - Detroit,Branch Ops,2021-10-18,24500,In stock,Yes,Internal
+AB-00092,Laptop,Lenovo ThinkPad T14,SN504378967,Head Office - Chicago,Branch Ops,2023-07-21,1280,Retired pending disposal,Yes,Internal
+AB-00093,Mobile Phone,Apple iPhone 15,SN597315956,Ops Centre - Omaha,Payments,2025-12-04,830,Maintenance,Yes,Internal
+AB-00094,Teller Printer,Epson TM-S9000,SN676615765,DC-South,Payments,2021-02-26,1450,In service,Yes,Internal
+AB-00095,Storage Array,NetApp AFF A400,SN792402091,Ops Centre - Columbus,Payments,2021-03-20,96000,Retired pending disposal,No,Internal
+AB-00096,ATM,NCR SelfServ 84,SN838255387,Ops Centre - Columbus,Security,2020-06-24,24500,Maintenance,Yes,Internal
+AB-00097,Laptop,Dell Latitude 7440,SN453675761,Branch 101 - Detroit,Payments,2025-09-20,1350,In service,Yes,Internal
+AB-00098,Laptop,Lenovo ThinkPad T14,SN160128698,Branch 014 - Milwaukee,Retail IT,2025-11-12,1280,Maintenance,No,Internal
+AB-00099,Storage Array,NetApp AFF A400,SN496381820,Head Office - Chicago,Retail IT,2023-11-19,96000,Maintenance,No,Confidential
+AB-00100,Laptop,Lenovo ThinkPad T14,SN530165933,DC-South,Branch Ops,2021-01-19,1280,Maintenance,Yes,Internal
+AB-00101,ATM,NCR SelfServ 84,SN258976480,Ops Centre - Omaha,Branch Ops,2021-10-13,24500,In stock,Yes,Internal
+AB-00102,Storage Array,NetApp AFF A400,SN585954771,Head Office - Chicago,Security,2021-06-17,96000,In service,Yes,Confidential
+AB-00103,Mobile Phone,Apple iPhone 15,SN445561922,DC-North,Infrastructure,2026-06-21,830,In service,No,Internal
+AB-00104,Firewall,Palo Alto PA-5420,SN829581886,DC-South,Branch Ops,2022-06-08,62000,In service,Yes,Confidential
+AB-00105,Server,HPE ProLiant DL380,SN478923181,Branch 101 - Detroit,Retail IT,2024-07-07,12400,Retired pending disposal,Yes,Confidential
+AB-00106,Desktop,HP EliteDesk 800,SN520452030,DC-North,Branch Ops,2020-08-18,980,In service,Yes,Internal
+AB-00107,Storage Array,NetApp AFF A400,SN657822416,Branch 101 - Detroit,Payments,2024-04-22,96000,In stock,Yes,Internal
+AB-00108,Desktop,HP EliteDesk 800,SN140050595,Ops Centre - Columbus,Infrastructure,2024-04-13,980,In service,Yes,Internal
+AB-00109,Server,HPE ProLiant DL380,SN434150726,Ops Centre - Columbus,Security,2021-07-08,12400,In stock,Yes,Confidential
+AB-00110,Server,HPE ProLiant DL380,SN970047981,Head Office - Chicago,Retail IT,2022-05-06,12400,Retired pending disposal,Yes,Confidential
+AB-00111,Network Switch,Cisco Catalyst 9300,SN204695114,Ops Centre - Omaha,Infrastructure,2024-03-07,8200,In stock,Yes,Internal
+AB-00112,Laptop,Lenovo ThinkPad T14,SN880577298,Ops Centre - Omaha,Branch Ops,2022-10-19,1280,Retired pending disposal,Yes,Internal
+AB-00113,Firewall,Palo Alto PA-5420,SN124427303,Ops Centre - Omaha,Retail IT,2026-02-19,62000,In service,Yes,Confidential
+AB-00114,Storage Array,NetApp AFF A400,SN354077920,Head Office - Chicago,Payments,2022-03-11,96000,In service,No,Restricted
+AB-00115,Teller Printer,Epson TM-S9000,SN463276823,DC-South,Retail IT,2020-03-05,1450,In service,Yes,Internal
+AB-00116,Teller Printer,Epson TM-S9000,SN983998468,Ops Centre - Columbus,Payments,2023-05-26,1450,In service,No,Internal
+AB-00117,Network Switch,Cisco Catalyst 9300,SN468683189,Branch 101 - Detroit,Branch Ops,2024-03-23,8200,In service,Yes,Internal
+AB-00118,Server,HPE ProLiant DL380,SN671420595,DC-South,Security,2024-03-07,12400,In service,Yes,Restricted
+AB-00119,Network Switch,Cisco Catalyst 9300,SN526129238,Ops Centre - Omaha,Branch Ops,2024-10-13,8200,Maintenance,Yes,Internal
+AB-00120,Server,Dell PowerEdge R760,SN726167885,Head Office - Chicago,Branch Ops,2022-09-27,14800,Maintenance,Yes,Restricted

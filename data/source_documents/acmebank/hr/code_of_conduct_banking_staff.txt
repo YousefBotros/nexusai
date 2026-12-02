@@ -1,0 +1,72 @@
+==============================================================================
+ACMEBANK - CODE OF CONDUCT FOR BANKING STAFF
+==============================================================================
+Document ID: ACB-HR-COC-001
+Version: 4.2
+Effective Date: 2025-06-01
+Status: Current
+Document Owner: Chief Compliance Officer, Thaddeus Okonkwo-Ray
+Classification: Internal
+Access: All AcmeBank employees
+------------------------------------------------------------------------------
+
+
+1. OUR COMMITMENT
+-----------------
+AcmeBank's reputation depends on the trust of customers, regulators and
+communities. Every employee, director and contractor must act with integrity,
+competence and fairness in everything they do on behalf of the bank.
+
+
+2. TREAT CUSTOMERS FAIRLY
+-------------------------
+Customers must be given clear, accurate and not misleading information about
+products, fees and risks. Employees must not apply undue pressure, make
+unrealistic promises, or recommend products that are unsuitable for a
+customer's stated needs. Sales incentives must never override suitability
+assessments.
+
+
+3. PROTECT CONFIDENTIAL INFORMATION
+-----------------------------------
+Customer and bank information must be accessed only for a legitimate business
+purpose and shared only with those who need to know. This duty continues after
+employment ends. Employees must follow clear desk and screen locking rules and
+must not discuss customers in public places.
+
+
+4. PREVENT FINANCIAL CRIME
+--------------------------
+Employees must complete AML, sanctions and anti-bribery training annually,
+escalate suspicious activity to the Money Laundering Reporting Officer (MLRO)
+without delay and never alert the customer. Facilitation payments are
+prohibited.
+
+
+5. CONFLICTS OF INTEREST
+------------------------
+  * Declare any outside directorships, paid employment or significant
+    financial interests in customers or suppliers.
+  * Do not approve credit, pricing or procurement decisions where you have
+    a personal interest.
+  * Avoid dealing in securities of customers or counterparties where you
+    hold inside information.
+  * Do not accept gifts or hospitality that could influence, or appear to
+    influence, a business decision.
+
+
+6. RESPECT AT WORK
+------------------
+AcmeBank does not tolerate bullying, harassment or discrimination on any
+grounds. Concerns can be raised with a manager, HR, or the Ethics Line.
+Retaliation against anyone raising a concern in good faith is a disciplinary
+offence.
+
+
+7. EXCEPTIONS
+-------------
+Requests for exceptions to this Code must be approved in writing by the Chief
+Compliance Officer. Exceptions are rare, time-limited and logged.
+
+------------------------------------------------------------------------------
+END OF DOCUMENT ACB-HR-COC-001

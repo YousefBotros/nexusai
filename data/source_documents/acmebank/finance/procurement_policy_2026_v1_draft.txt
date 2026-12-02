@@ -1,0 +1,56 @@
+==============================================================================
+ACMEBANK - PROCUREMENT POLICY (DRAFT FOR CONSULTATION)
+==============================================================================
+Document ID: ACB-FIN-POL-018
+Version: 0.9 DRAFT
+Effective Date: 2025-10-15
+Status: Draft - not approved. Superseded by v1.0
+Document Owner: Head of Procurement, Lorcan Whitby
+Classification: Internal
+Access: All AcmeBank employees
+Note: Circulated to department heads for comment only
+------------------------------------------------------------------------------
+
+
+1. PURPOSE AND SCOPE
+--------------------
+This policy governs the purchase of goods and services by AcmeBank. It applies
+to all departments and all spend, whether paid by purchase order, corporate
+card or invoice.
+
+
+2. COMPETITIVE TENDERING THRESHOLDS
+-----------------------------------
+Annual contract value | Requirement | Approver
+----------------------------------------------
+Up to $15,000 | One written quote | Budget holder
+$15,001 to $75,000 | Three written quotes | Head of Department
+$75,001 to $300,000 | Formal RFQ, three bidders | Head of Department + Procurement
+$300,001 to $1,500,000 | Formal RFP, evaluation panel | CFO + Procurement Director
+Over $1,500,000 | Formal RFP, Board Procurement Committee | Board Procurement Committee
+
+
+3. SOLE SOURCE EXCEPTIONS
+-------------------------
+Sole-source purchases are permitted only where there is a single capable
+supplier or a genuine emergency. A written justification must be approved by
+the Procurement Director. Sole-source awards above $150,000 are reported to
+the Audit Committee semi-annually.
+
+
+4. SUPPLIER DUE DILIGENCE
+-------------------------
+All new suppliers must complete onboarding including sanctions screening and
+conflict-of-interest declaration. Information security assessment is required
+for suppliers with access to customer data. Critical suppliers are reviewed
+every two years.
+
+
+5. OPEN QUESTIONS FOR CONSULTATION
+----------------------------------
+  * Should the quote threshold be indexed to inflation?
+  * Should card spend count toward annual contract value?
+  * Is the $300,001 tier too high for technology contracts?
+
+------------------------------------------------------------------------------
+END OF DOCUMENT ACB-FIN-POL-018

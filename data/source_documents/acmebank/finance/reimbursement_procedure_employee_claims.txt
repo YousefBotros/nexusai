@@ -1,0 +1,63 @@
+==============================================================================
+ACMEBANK - EMPLOYEE CLAIMS REIMBURSEMENT PROCEDURE
+==============================================================================
+Document ID: ACB-FIN-PRC-009
+Version: 2.1
+Effective Date: 2026-04-01
+Status: Current
+Document Owner: Finance Operations Manager, Isadora Quillfeather
+Classification: Internal
+Access: All AcmeBank employees
+------------------------------------------------------------------------------
+
+
+1. SUBMITTING A CLAIM
+---------------------
+  1. Log in to ExpensePoint using single sign-on.
+  2. Create a new claim and add each expense with date, category, amount
+     and business purpose.
+  3. Attach a clear image of each itemised receipt (required for
+     expenses over $25).
+  4. Select the cost centre and project code and submit for approval.
+
+
+2. APPROVAL WORKFLOW
+--------------------
+Claims route automatically to the line manager. Claims above the manager's
+limit route on to the Head of Department or CFO as set out in the Expense
+Reimbursement Policy 2026 v2. Managers should approve or reject within 5
+working days. Unapproved claims are escalated to the Head of Department after
+7 working days.
+
+
+3. PAYMENT
+----------
+Approved claims are paid in the next weekly payment run (Thursday). Payment is
+by direct deposit to the employee's registered bank account. Claims approved
+after Tuesday 17:00 roll into the following week's run.
+
+
+4. FOREIGN CURRENCY
+-------------------
+Foreign currency expenses are converted at the bank's corporate rate on the
+date of expense. Employees should use the corporate card for foreign
+transactions where possible. Currency conversion fees on personal cards are
+not reimbursed.
+
+
+5. REJECTED OR QUERIED CLAIMS
+-----------------------------
+Finance Operations will email the employee stating the reason for rejection.
+Employees have 10 working days to resubmit with the missing information.
+Claims rejected twice for the same reason are reviewed by the line manager and
+Finance Operations Manager.
+
+
+6. LOST RECEIPTS
+----------------
+If a receipt is lost, the employee must submit a signed lost-receipt
+declaration. Lost-receipt declarations are limited to two per employee per
+calendar year and $100 each.
+
+------------------------------------------------------------------------------
+END OF DOCUMENT ACB-FIN-PRC-009

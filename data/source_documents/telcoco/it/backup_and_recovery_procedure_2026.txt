@@ -1,0 +1,58 @@
+==============================================================================
+TELCOCO - BACKUP AND RECOVERY PROCEDURE
+==============================================================================
+Document ID: TCO-IT-PRC-009
+Version: 2.0
+Effective Date: 2026-02-20
+Status: Current
+Document Owner: Head of IT Operations, Lucian Adeyemi-Frost
+Classification: Internal
+Access: All TelcoCo employees
+------------------------------------------------------------------------------
+
+
+1. SCOPE
+--------
+This procedure covers backup and recovery of IT systems (billing, CRM, ERP, HR
+systems) and network management configurations.
+
+
+2. BACKUP MATRIX
+----------------
+System | Method | Frequency | Retention
+---------------------------------------
+Billing and rating (Tier 0) | Snapshot + log replication | Every 30 min logs; daily snapshot | 45 days
+CRM and customer care | Incremental | Daily | 30 days
+ERP and finance | Full + incremental | Daily incremental; weekly full | 90 days
+Network configuration (golden config) | Config export | After every change + daily | 1 year
+Archive (CDR/legal hold) | Full | Monthly | 7 years
+
+
+3. RECOVERY TARGETS
+-------------------
+Billing and rating: RTO 6 hours, RPO 30 minutes. CRM: RTO 12 hours, RPO 4
+hours. ERP: RTO 24 hours, RPO 24 hours. Network configuration: RTO 2 hours.
+
+
+4. PROTECTION
+-------------
+Backups are encrypted (AES-256) and stored in two regions with at least one
+immutable copy. Backup administrators cannot delete immutable copies. Access
+to backup consoles requires MFA and is part of the quarterly privileged access
+review.
+
+
+5. TESTING
+----------
+Restore tests run quarterly for Tier 0 and semi-annually for others. A full DR
+exercise is held every year, including a ransomware recovery scenario.
+
+
+6. EXCEPTIONS
+-------------
+Data subject to deletion requests must be removed from active systems; backups
+containing the data expire per the retention schedule and the data must not be
+restored for production use.
+
+------------------------------------------------------------------------------
+END OF DOCUMENT TCO-IT-PRC-009

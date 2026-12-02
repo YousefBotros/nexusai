@@ -1,0 +1,54 @@
+==============================================================================
+ACMEBANK - BACKUP AND RECOVERY PROCEDURE
+==============================================================================
+Document ID: ACB-IT-PRC-011
+Version: 2.0
+Effective Date: 2025-02-01
+Status: Current
+Document Owner: Head of Infrastructure Operations, Bartholomew Nkemelu
+Classification: Internal
+Access: All AcmeBank employees
+Review Date: 2026-02-01
+------------------------------------------------------------------------------
+
+
+1. BACKUP SCHEDULE
+------------------
+Data class | Method | Frequency | Retention
+-------------------------------------------
+Tier 0 databases | Snapshot + log shipping | Hourly logs; daily snapshot | 30 days
+Tier 1 applications | Incremental | Daily | 30 days
+Tier 1 applications | Full | Weekly (Sunday 02:00) | 90 days
+Tier 2 and file servers | Incremental | Daily | 14 days
+Compliance archives | Full | Monthly | 7 years
+
+
+2. RECOVERY OBJECTIVES
+----------------------
+Core banking (Tier 0): RTO 8 hours, RPO 1 hour. Tier 1: RTO 24 hours, RPO 24
+hours. Tier 2: RTO 72 hours, RPO 24 hours.
+
+
+3. STORAGE AND PROTECTION
+-------------------------
+Backups are encrypted with AES-256 and replicated to the secondary data
+centre. One copy is held on immutable storage. Backup media transported
+offsite must be tracked and handled by approved couriers.
+
+
+4. TESTING
+----------
+Restore tests are performed quarterly for Tier 0 and Tier 1 systems on a
+rotating sample. Full disaster recovery failover tests occur annually. Test
+results are reported to the IT Risk Committee.
+
+
+5. MONITORING
+-------------
+Backup failures generate an alert in the monitoring console. Failures must be
+investigated within 4 hours for Tier 0 and 1 business day for others. Two
+consecutive failures of the same job are escalated to the Head of
+Infrastructure Operations.
+
+------------------------------------------------------------------------------
+END OF DOCUMENT ACB-IT-PRC-011

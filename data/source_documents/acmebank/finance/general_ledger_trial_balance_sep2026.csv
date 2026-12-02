@@ -1,0 +1,24 @@
+# AcmeBank trial balance extract (illustrative, does not balance - sample for testing) | Classification: Internal
+account_code,account_name,account_type,period_end,debit_usd,credit_usd
+1000,Cash and central bank balances,Asset,2026-09-30,2879500.00,0.00
+1100,Loans to customers - retail,Asset,2026-09-30,3492700.00,0.00
+1110,Loans to customers - commercial,Asset,2026-09-30,2027800.00,0.00
+1200,Investment securities,Asset,2026-09-30,2810700.00,0.00
+1300,Premises and equipment,Asset,2026-09-30,2685800.00,0.00
+1400,Accrued interest receivable,Asset,2026-09-30,3702400.00,0.00
+2000,Customer deposits - retail,Liability,2026-09-30,0.00,3068400.00
+2010,Customer deposits - commercial,Liability,2026-09-30,0.00,1453700.00
+2100,Debt securities issued,Liability,2026-09-30,0.00,1053300.00
+2200,Accrued expenses,Liability,2026-09-30,0.00,3308600.00
+2300,Taxes payable,Liability,2026-09-30,0.00,880200.00
+3000,Share capital,Equity,2026-09-30,0.00,1525600.00
+3100,Retained earnings,Equity,2026-09-30,0.00,1926700.00
+4000,Interest income - loans,Income,2026-09-30,0.00,3321400.00
+4100,Fee and commission income,Income,2026-09-30,0.00,5720900.00
+4200,Trading income,Income,2026-09-30,0.00,1544900.00
+5000,Interest expense - deposits,Expense,2026-09-30,893600.00,0.00
+5100,Staff costs,Expense,2026-09-30,4355700.00,0.00
+5200,Technology and operations,Expense,2026-09-30,4442600.00,0.00
+5300,Premises costs,Expense,2026-09-30,575800.00,0.00
+5400,Credit impairment charge,Expense,2026-09-30,321300.00,0.00
+5500,Marketing,Expense,2026-09-30,5570500.00,0.00

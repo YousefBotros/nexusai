@@ -1,0 +1,82 @@
+# TelcoCo NOC major incident log extract | Classification: Confidential | Fictional events
+incident_id,date,category,priority,region,subscribers_affected,duration_minutes,status,regulator_notified
+MI-2026-0001,2026-06-20,Backhaul outage,P2,Southwest,1654020,735,Closed,No
+MI-2026-0002,2026-01-18,Backhaul outage,P1,Mountain,1952893,88,Post-review pending,No
+MI-2026-0003,2026-10-14,DNS resolution failure,P2,Mountain,270177,474,Closed,No
+MI-2026-0004,2026-02-15,Power failure at site,P3,Gulf,978,769,Closed,Yes
+MI-2026-0005,2026-10-01,Backhaul outage,P2,Southeast,506242,601,Post-review pending,No
+MI-2026-0006,2026-10-11,Billing mediation delay,P2,Central,1812731,17,Closed,Yes
+MI-2026-0007,2026-10-03,DDoS attack,P4,Central,3136,70,Closed,No
+MI-2026-0008,2026-05-25,Fibre cut,P3,Gulf,2687,250,Closed,No
+MI-2026-0009,2026-08-03,DDoS attack,P3,Gulf,1589,148,Closed,Yes
+MI-2026-0010,2026-08-11,Core signalling congestion,P1,Southwest,165244,160,Post-review pending,No
+MI-2026-0011,2026-06-27,Core signalling congestion,P3,Gulf,1684,591,Closed,Yes
+MI-2026-0012,2026-02-18,DDoS attack,P4,Mountain,711,511,Closed,Yes
+MI-2026-0013,2026-02-15,Power failure at site,P3,National,3686,565,Closed,Yes
+MI-2026-0014,2026-04-18,Fibre cut,P2,Southwest,793264,429,Post-review pending,No
+MI-2026-0015,2026-02-14,Transmission link degradation,P3,Mountain,1384,192,Closed,No
+MI-2026-0016,2026-04-25,Software defect after upgrade,P1,National,1027574,507,Closed,Yes
+MI-2026-0017,2026-09-10,Fibre cut,P3,National,3170,443,Closed,No
+MI-2026-0018,2026-04-25,Fibre cut,P1,Southwest,1923119,380,Post-review pending,Yes
+MI-2026-0019,2026-09-01,Transmission link degradation,P2,National,1206794,522,Closed,Yes
+MI-2026-0020,2026-06-18,Power failure at site,P1,National,375832,551,Closed,No
+MI-2026-0021,2026-04-07,Software defect after upgrade,P1,Gulf,532310,740,Closed,No
+MI-2026-0022,2026-06-19,Software defect after upgrade,P3,Southeast,1945,655,Closed,No
+MI-2026-0023,2026-10-01,Backhaul outage,P4,Gulf,2482,138,Post-review pending,No
+MI-2026-0024,2026-04-25,Transmission link degradation,P2,Central,580440,189,Closed,No
+MI-2026-0025,2026-08-07,Core signalling congestion,P1,Southeast,1873955,138,Post-review pending,Yes
+MI-2026-0026,2026-06-20,Transmission link degradation,P4,National,2909,31,Closed,Yes
+MI-2026-0027,2026-02-09,Fibre cut,P2,National,700792,719,Closed,No
+MI-2026-0028,2026-04-28,Backhaul outage,P3,National,3219,203,Closed,No
+MI-2026-0029,2026-02-17,Software defect after upgrade,P2,Mountain,1582827,529,Post-review pending,Yes
+MI-2026-0030,2026-09-18,DDoS attack,P3,Southwest,2017,48,Closed,No
+MI-2026-0031,2026-06-19,Core signalling congestion,P2,Central,1213360,273,Closed,No
+MI-2026-0032,2026-04-11,Backhaul outage,P2,Southwest,1898275,72,Closed,No
+MI-2026-0033,2026-07-25,Power failure at site,P3,Mountain,3339,304,Post-review pending,No
+MI-2026-0034,2026-05-03,Software defect after upgrade,P2,Mountain,1041816,681,Closed,No
+MI-2026-0035,2026-02-12,Backhaul outage,P4,Gulf,1398,70,Closed,No
+MI-2026-0036,2026-09-07,Software defect after upgrade,P1,Mountain,1271161,122,Closed,No
+MI-2026-0037,2026-01-19,Core signalling congestion,P3,National,1394,490,Closed,No
+MI-2026-0038,2026-03-17,Core signalling congestion,P3,National,4598,76,Post-review pending,Yes
+MI-2026-0039,2026-05-14,DDoS attack,P3,Southwest,8,21,Post-review pending,Yes
+MI-2026-0040,2026-09-08,Billing mediation delay,P3,Southwest,2950,374,Closed,Yes
+MI-2026-0041,2026-09-10,Security alert - signalling anomaly,P1,Mountain,310944,424,Closed,No
+MI-2026-0042,2026-07-29,Software defect after upgrade,P2,Central,1308464,54,Closed,Yes
+MI-2026-0043,2026-07-16,Security alert - signalling anomaly,P3,Central,1770,392,Closed,No
+MI-2026-0044,2026-08-30,Backhaul outage,P4,Southwest,3051,120,Closed,No
+MI-2026-0045,2026-10-02,Software defect after upgrade,P3,Gulf,2286,280,Post-review pending,No
+MI-2026-0046,2026-03-09,Billing mediation delay,P4,Gulf,4974,306,Closed,No
+MI-2026-0047,2026-08-09,Transmission link degradation,P2,Central,1616670,136,Closed,No
+MI-2026-0048,2026-08-24,Backhaul outage,P2,Southwest,943583,623,Closed,No
+MI-2026-0049,2026-03-14,Core signalling congestion,P3,Central,530,672,Closed,Yes
+MI-2026-0050,2026-02-19,Billing mediation delay,P4,Southeast,852,692,Closed,Yes
+MI-2026-0051,2026-01-20,DNS resolution failure,P2,Southeast,1770010,139,Closed,No
+MI-2026-0052,2026-04-04,Core signalling congestion,P2,Mountain,102173,216,Closed,Yes
+MI-2026-0053,2026-04-13,Backhaul outage,P3,Gulf,4517,39,Closed,No
+MI-2026-0054,2026-09-03,Backhaul outage,P3,Mountain,3687,300,Closed,No
+MI-2026-0055,2026-02-25,Core signalling congestion,P2,Central,1159698,112,Post-review pending,No
+MI-2026-0056,2026-03-02,Fibre cut,P2,Southeast,1234332,407,Closed,No
+MI-2026-0057,2026-02-12,DNS resolution failure,P2,Southwest,1911807,124,Closed,Yes
+MI-2026-0058,2026-07-08,Security alert - signalling anomaly,P3,Central,3182,256,Closed,No
+MI-2026-0059,2026-06-19,Core signalling congestion,P2,National,121317,267,Closed,No
+MI-2026-0060,2026-04-02,DNS resolution failure,P2,Gulf,1253855,760,Closed,No
+MI-2026-0061,2026-07-07,Software defect after upgrade,P1,Central,271062,45,Closed,No
+MI-2026-0062,2026-05-30,Core signalling congestion,P3,National,379,569,Closed,Yes
+MI-2026-0063,2026-01-23,DNS resolution failure,P4,Mountain,943,455,Closed,No
+MI-2026-0064,2026-09-15,Transmission link degradation,P2,Gulf,1945062,558,Post-review pending,No
+MI-2026-0065,2026-01-10,Backhaul outage,P4,National,4319,351,Closed,No
+MI-2026-0066,2026-05-07,Security alert - signalling anomaly,P2,Central,195447,509,Closed,No
+MI-2026-0067,2026-01-21,Software defect after upgrade,P4,Gulf,3622,387,Closed,Yes
+MI-2026-0068,2026-08-04,Security alert - signalling anomaly,P2,Southeast,1697448,211,Post-review pending,No
+MI-2026-0069,2026-10-01,Power failure at site,P3,Central,4287,437,Closed,No
+MI-2026-0070,2026-05-09,Fibre cut,P3,Southeast,29,557,Closed,No
+MI-2026-0071,2026-03-06,Fibre cut,P3,National,3498,526,Post-review pending,No
+MI-2026-0072,2026-03-12,Transmission link degradation,P3,Mountain,2954,127,Closed,No
+MI-2026-0073,2026-03-04,Billing mediation delay,P1,Mountain,1710466,314,Closed,No
+MI-2026-0074,2026-04-11,Software defect after upgrade,P2,Southwest,1147273,526,Closed,No
+MI-2026-0075,2026-08-03,Fibre cut,P3,Gulf,520,88,Closed,No
+MI-2026-0076,2026-08-13,Billing mediation delay,P4,Southwest,453,290,Closed,No
+MI-2026-0077,2026-02-07,Power failure at site,P2,Mountain,1310661,290,Closed,No
+MI-2026-0078,2026-06-27,Fibre cut,P3,Central,3895,394,Closed,Yes
+MI-2026-0079,2026-08-31,Security alert - signalling anomaly,P2,National,1863137,767,Closed,No
+MI-2026-0080,2026-04-29,Transmission link degradation,P3,National,4103,274,Closed,No

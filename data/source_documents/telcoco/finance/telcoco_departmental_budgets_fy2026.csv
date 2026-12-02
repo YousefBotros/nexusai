@@ -1,0 +1,50 @@
+# TelcoCo departmental opex budgets by quarter FY2026 (Q1-Q3 actuals, Q4 forecast) | Classification: Internal
+department,cost_centre,fiscal_year,quarter,budget_usd_m,actual_usd_m,forecast_usd_m,variance_vs_budget_usd_m,basis
+Network Operations,NO-100,2026,Q1,177.6,170.7,189.2,-6.9,Actual
+Network Operations,NO-100,2026,Q2,185.0,195.2,189.5,10.2,Actual
+Network Operations,NO-100,2026,Q3,192.4,205.7,203.0,13.3,Actual
+Network Operations,NO-100,2026,Q4,185.0,,195.6,,Forecast
+Field Operations,FO-200,2026,Q1,76.4,73.2,73.4,-3.2,Actual
+Field Operations,FO-200,2026,Q2,79.6,77.0,79.3,-2.6,Actual
+Field Operations,FO-200,2026,Q3,82.8,79.5,82.0,-3.3,Actual
+Field Operations,FO-200,2026,Q4,79.6,,78.2,,Forecast
+Retail,RT-300,2026,Q1,98.9,105.8,98.3,6.9,Actual
+Retail,RT-300,2026,Q2,103.0,99.6,101.2,-3.4,Actual
+Retail,RT-300,2026,Q3,107.1,107.5,107.9,0.4,Actual
+Retail,RT-300,2026,Q4,103.0,,99.6,,Forecast
+Customer Care,CC-400,2026,Q1,68.7,67.2,69.6,-1.5,Actual
+Customer Care,CC-400,2026,Q2,71.6,69.9,71.5,-1.7,Actual
+Customer Care,CC-400,2026,Q3,74.4,76.4,73.1,2.0,Actual
+Customer Care,CC-400,2026,Q4,71.6,,73.0,,Forecast
+Enterprise Sales,ES-500,2026,Q1,49.2,46.8,47.4,-2.4,Actual
+Enterprise Sales,ES-500,2026,Q2,51.2,54.3,50.7,3.1,Actual
+Enterprise Sales,ES-500,2026,Q3,53.2,54.8,56.9,1.6,Actual
+Enterprise Sales,ES-500,2026,Q4,51.2,,51.3,,Forecast
+Consumer Marketing,CM-600,2026,Q1,45.1,42.5,45.8,-2.6,Actual
+Consumer Marketing,CM-600,2026,Q2,47.0,47.3,46.8,0.3,Actual
+Consumer Marketing,CM-600,2026,Q3,48.9,47.3,48.4,-1.6,Actual
+Consumer Marketing,CM-600,2026,Q4,47.0,,49.0,,Forecast
+IT and Billing,IT-700,2026,Q1,98.9,105.7,96.9,6.8,Actual
+IT and Billing,IT-700,2026,Q2,103.0,110.4,102.2,7.4,Actual
+IT and Billing,IT-700,2026,Q3,107.1,112.5,110.1,5.4,Actual
+IT and Billing,IT-700,2026,Q4,103.0,,104.7,,Forecast
+Finance,FN-800,2026,Q1,17.4,17.2,17.3,-0.2,Actual
+Finance,FN-800,2026,Q2,18.1,16.8,18.7,-1.3,Actual
+Finance,FN-800,2026,Q3,18.9,19.9,19.8,1.0,Actual
+Finance,FN-800,2026,Q4,18.1,,17.5,,Forecast
+Human Resources,HR-900,2026,Q1,11.5,11.7,11.8,0.2,Actual
+Human Resources,HR-900,2026,Q2,12.0,12.8,12.1,0.8,Actual
+Human Resources,HR-900,2026,Q3,12.5,12.3,12.9,-0.2,Actual
+Human Resources,HR-900,2026,Q4,12.0,,12.5,,Forecast
+Legal and Regulatory,LR-110,2026,Q1,15.9,15.6,15.6,-0.3,Actual
+Legal and Regulatory,LR-110,2026,Q2,16.6,16.1,17.5,-0.5,Actual
+Legal and Regulatory,LR-110,2026,Q3,17.3,17.9,17.9,0.6,Actual
+Legal and Regulatory,LR-110,2026,Q4,16.6,,16.3,,Forecast
+Security,SC-120,2026,Q1,22.6,22.4,22.7,-0.2,Actual
+Security,SC-120,2026,Q2,23.6,24.0,25.0,0.4,Actual
+Security,SC-120,2026,Q3,24.5,26.4,25.6,1.9,Actual
+Security,SC-120,2026,Q4,23.6,,25.0,,Forecast
+Strategy and Planning,SP-130,2026,Q1,7.4,7.6,7.5,0.2,Actual
+Strategy and Planning,SP-130,2026,Q2,7.8,7.5,8.1,-0.3,Actual
+Strategy and Planning,SP-130,2026,Q3,8.1,8.1,8.3,0.0,Actual
+Strategy and Planning,SP-130,2026,Q4,7.8,,7.6,,Forecast

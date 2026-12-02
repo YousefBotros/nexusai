@@ -1,0 +1,63 @@
+# CLASSIFICATION: RESTRICTED - AUDIT COMMITTEE, CFO, CAE ONLY
+# ACCESS: Identifies named executives and their expenses. Do not release to any other role. Fictional data.
+audit_ref,executive,role,expense_date,category,amount_usd,audit_result,receipt_on_file
+EXA-0001,Roxanne Delgado-Whyte,CCO,2026-01-07,Hotel,931.3,Query raised,Yes
+EXA-0002,Alistair Brandwood,CEO,2026-07-16,Hotel,1702.85,Compliant,No - missing receipt
+EXA-0003,Gunnar Eklund,CFO,2026-03-22,Client entertainment,4334.37,Policy exception approved,No - missing receipt
+EXA-0004,Gunnar Eklund,CFO,2026-04-03,Hotel,429.43,Compliant,Yes
+EXA-0005,Rosalind Achterberg,VP People,2026-05-26,Conference,6247.48,Compliant,Yes
+EXA-0006,Rosalind Achterberg,VP People,2026-08-13,Client entertainment,4397.96,Query raised,Yes
+EXA-0007,Alistair Brandwood,CEO,2026-03-13,Ground transport,27.02,Compliant,Yes
+EXA-0008,Ibrahim Soltani,CISO,2026-06-12,Meals,312.79,Query raised,Yes
+EXA-0009,Roxanne Delgado-Whyte,CCO,2026-08-07,Hotel,941.89,Compliant,Yes
+EXA-0010,Alistair Brandwood,CEO,2026-08-31,Hotel,1509.12,Query raised,Yes
+EXA-0011,Rosalind Achterberg,VP People,2026-05-10,Hotel,720.93,Compliant,Yes
+EXA-0012,Gunnar Eklund,CFO,2026-01-25,Meals,206.37,Compliant,Yes
+EXA-0013,Rosalind Achterberg,VP People,2026-03-15,Hotel,1210.6,Compliant,No - missing receipt
+EXA-0014,Ibrahim Soltani,CISO,2026-04-03,Hotel,1282.55,Query raised,Yes
+EXA-0015,Mirabel Oyelaran,CTO,2026-03-02,Conference,6833.52,Policy exception approved,Yes
+EXA-0016,Gunnar Eklund,CFO,2026-09-19,Client entertainment,3232.93,Compliant,Yes
+EXA-0017,Gunnar Eklund,CFO,2026-07-24,Air travel,2289.13,Compliant,Yes
+EXA-0018,Roxanne Delgado-Whyte,CCO,2026-02-03,Conference,1143.25,Compliant,Yes
+EXA-0019,Ibrahim Soltani,CISO,2026-08-17,Ground transport,178.26,Compliant,No - missing receipt
+EXA-0020,Mirabel Oyelaran,CTO,2026-03-12,Ground transport,87.48,Compliant,No - missing receipt
+EXA-0021,Rosalind Achterberg,VP People,2026-03-10,Hotel,1061.85,Compliant,Yes
+EXA-0022,Mirabel Oyelaran,CTO,2026-04-18,Hotel,1696.96,Policy exception approved,Yes
+EXA-0023,Rosalind Achterberg,VP People,2026-06-28,Hotel,413.11,Compliant,Yes
+EXA-0024,Rosalind Achterberg,VP People,2026-05-10,Ground transport,256.29,Compliant,Yes
+EXA-0025,Alistair Brandwood,CEO,2026-01-12,Conference,5980.27,Compliant,No - missing receipt
+EXA-0026,Rosalind Achterberg,VP People,2026-08-14,Hotel,645.32,Compliant,Yes
+EXA-0027,Alistair Brandwood,CEO,2026-06-23,Ground transport,91.45,Compliant,Yes
+EXA-0028,Roxanne Delgado-Whyte,CCO,2026-02-15,Air travel,4453.9,Policy exception approved,No - missing receipt
+EXA-0029,Ibrahim Soltani,CISO,2026-05-22,Hotel,645.72,Policy exception approved,Yes
+EXA-0030,Alistair Brandwood,CEO,2026-06-13,Hotel,225.63,Policy exception approved,Yes
+EXA-0031,Alistair Brandwood,CEO,2026-08-26,Client entertainment,5506.43,Query raised,Yes
+EXA-0032,Gunnar Eklund,CFO,2026-01-08,Hotel,1199.88,Compliant,Yes
+EXA-0033,Roxanne Delgado-Whyte,CCO,2026-04-10,Air travel,3894.08,Compliant,No - missing receipt
+EXA-0034,Mirabel Oyelaran,CTO,2026-03-09,Air travel,3956.27,Compliant,Yes
+EXA-0035,Alistair Brandwood,CEO,2026-05-10,Client entertainment,5714.31,Compliant,Yes
+EXA-0036,Mirabel Oyelaran,CTO,2026-06-15,Meals,166.49,Compliant,Yes
+EXA-0037,Roxanne Delgado-Whyte,CCO,2026-08-23,Client entertainment,5724.44,Policy exception approved,Yes
+EXA-0038,Roxanne Delgado-Whyte,CCO,2026-07-22,Hotel,988.12,Query raised,Yes
+EXA-0039,Roxanne Delgado-Whyte,CCO,2026-01-21,Meals,358.0,Compliant,No - missing receipt
+EXA-0040,Alistair Brandwood,CEO,2026-09-08,Meals,135.13,Policy exception approved,Yes
+EXA-0041,Alistair Brandwood,CEO,2026-07-03,Ground transport,192.61,Policy exception approved,Yes
+EXA-0042,Rosalind Achterberg,VP People,2026-01-08,Conference,1662.87,Query raised,No - missing receipt
+EXA-0043,Ibrahim Soltani,CISO,2026-03-06,Hotel,1521.87,Compliant,Yes
+EXA-0044,Roxanne Delgado-Whyte,CCO,2026-05-09,Hotel,1139.3,Compliant,Yes
+EXA-0045,Gunnar Eklund,CFO,2026-09-16,Client entertainment,5706.97,Compliant,Yes
+EXA-0046,Roxanne Delgado-Whyte,CCO,2026-05-23,Hotel,1089.04,Policy exception approved,Yes
+EXA-0047,Rosalind Achterberg,VP People,2026-05-26,Meals,345.36,Query raised,Yes
+EXA-0048,Roxanne Delgado-Whyte,CCO,2026-05-31,Conference,2368.15,Compliant,No - missing receipt
+EXA-0049,Gunnar Eklund,CFO,2026-07-01,Air travel,7278.69,Compliant,Yes
+EXA-0050,Ibrahim Soltani,CISO,2026-01-04,Ground transport,158.43,Compliant,Yes
+EXA-0051,Ibrahim Soltani,CISO,2026-01-05,Air travel,7341.14,Query raised,No - missing receipt
+EXA-0052,Alistair Brandwood,CEO,2026-05-09,Hotel,1076.77,Compliant,Yes
+EXA-0053,Mirabel Oyelaran,CTO,2026-01-10,Ground transport,342.31,Compliant,Yes
+EXA-0054,Rosalind Achterberg,VP People,2026-05-17,Air travel,6377.27,Compliant,Yes
+EXA-0055,Roxanne Delgado-Whyte,CCO,2026-08-07,Air travel,810.4,Query raised,No - missing receipt
+EXA-0056,Mirabel Oyelaran,CTO,2026-05-26,Ground transport,279.37,Compliant,Yes
+EXA-0057,Mirabel Oyelaran,CTO,2026-03-16,Conference,1240.28,Compliant,Yes
+EXA-0058,Rosalind Achterberg,VP People,2026-07-27,Hotel,696.76,Compliant,Yes
+EXA-0059,Alistair Brandwood,CEO,2026-05-14,Conference,6208.82,Query raised,Yes
+EXA-0060,Ibrahim Soltani,CISO,2026-06-12,Air travel,7433.38,Compliant,Yes

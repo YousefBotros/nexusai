@@ -1,0 +1,72 @@
+# AcmeBank SOC incident log (extract) | Classification: Confidential | Fictional events
+incident_id,detected_date,category,severity,detected_by,status,time_to_contain_hours,regulator_notified
+INC-2026-0001,2026-03-31,Lost/stolen device,Sev 3,Third party,Under investigation,12,Yes
+INC-2026-0002,2026-02-07,Malware detected - endpoint,Sev 4,Third party,Closed,55,No
+INC-2026-0003,2026-06-18,DDoS attempt,Sev 3,User report,Closed,69,No
+INC-2026-0004,2026-04-18,Phishing email reported,Sev 4,EDR alert,Closed,93,No
+INC-2026-0005,2026-04-17,Malware detected - endpoint,Sev 3,EDR alert,Closed,47,Yes
+INC-2026-0006,2026-08-02,DDoS attempt,Sev 2,SOC,Contained,16,No
+INC-2026-0007,2026-06-22,DDoS attempt,Sev 2,User report,Under investigation,63,No
+INC-2026-0008,2026-04-05,Card skimmer found on ATM,Sev 2,User report,Under investigation,96,No
+INC-2026-0009,2026-06-30,Phishing email reported,Sev 4,SOC,Closed,133,No
+INC-2026-0010,2026-03-06,Misdirected email with customer data,Sev 3,EDR alert,Contained,92,No
+INC-2026-0011,2026-04-07,Unauthorised access attempt,Sev 3,Third party,Closed,4,No
+INC-2026-0012,2026-02-22,Malware detected - endpoint,Sev 3,SOC,Contained,82,No
+INC-2026-0013,2026-05-29,Vendor breach notification,Sev 3,EDR alert,Under investigation,51,No
+INC-2026-0014,2026-07-31,Malware detected - endpoint,Sev 4,SOC,Contained,88,No
+INC-2026-0015,2026-08-14,Lost/stolen device,Sev 4,Fraud Ops,Closed,71,No
+INC-2026-0016,2026-06-20,Malware detected - endpoint,Sev 3,Third party,Under investigation,25,No
+INC-2026-0017,2026-02-02,Phishing email reported,Sev 4,Third party,Under investigation,135,No
+INC-2026-0018,2026-06-30,Card skimmer found on ATM,Sev 2,Fraud Ops,Closed,89,No
+INC-2026-0019,2026-10-19,Malware detected - endpoint,Sev 3,Fraud Ops,Under investigation,13,No
+INC-2026-0020,2026-05-03,Vendor breach notification,Sev 3,User report,Contained,60,Yes
+INC-2026-0021,2026-09-20,Unauthorised access attempt,Sev 3,User report,Under investigation,54,No
+INC-2026-0022,2026-09-06,Lost/stolen device,Sev 3,User report,Closed,3,No
+INC-2026-0023,2026-06-11,Unauthorised access attempt,Sev 3,User report,Closed,2,No
+INC-2026-0024,2026-07-13,Card skimmer found on ATM,Sev 3,Fraud Ops,Contained,45,No
+INC-2026-0025,2026-10-17,Phishing email reported,Sev 4,User report,Contained,196,Yes
+INC-2026-0026,2026-05-12,Misdirected email with customer data,Sev 4,User report,Closed,97,No
+INC-2026-0027,2026-03-11,Misdirected email with customer data,Sev 3,Third party,Closed,96,Yes
+INC-2026-0028,2026-05-01,Unauthorised access attempt,Sev 3,SOC,Under investigation,26,No
+INC-2026-0029,2026-08-22,Card skimmer found on ATM,Sev 3,SOC,Closed,60,No
+INC-2026-0030,2026-03-14,Malware detected - endpoint,Sev 3,Third party,Closed,77,No
+INC-2026-0031,2026-05-05,Malware detected - endpoint,Sev 4,Third party,Under investigation,28,No
+INC-2026-0032,2026-05-30,Lost/stolen device,Sev 4,SOC,Closed,107,No
+INC-2026-0033,2026-10-15,Vendor breach notification,Sev 2,Fraud Ops,Closed,33,No
+INC-2026-0034,2026-05-28,Unauthorised access attempt,Sev 4,User report,Closed,56,No
+INC-2026-0035,2026-04-02,Ransomware precursor activity,Sev 2,Fraud Ops,Closed,29,No
+INC-2026-0036,2026-09-19,Card skimmer found on ATM,Sev 2,EDR alert,Under investigation,69,No
+INC-2026-0037,2026-04-30,Misdirected email with customer data,Sev 3,EDR alert,Contained,19,No
+INC-2026-0038,2026-03-16,Vendor breach notification,Sev 2,Fraud Ops,Closed,60,No
+INC-2026-0039,2026-07-28,Vendor breach notification,Sev 3,EDR alert,Under investigation,67,Yes
+INC-2026-0040,2026-09-05,Misdirected email with customer data,Sev 3,EDR alert,Closed,3,No
+INC-2026-0041,2026-10-13,Privileged account anomaly,Sev 2,User report,Closed,54,No
+INC-2026-0042,2026-02-04,Lost/stolen device,Sev 3,User report,Closed,78,Yes
+INC-2026-0043,2026-07-26,Ransomware precursor activity,Sev 1,Third party,Closed,87,No
+INC-2026-0044,2026-01-21,Card skimmer found on ATM,Sev 2,Fraud Ops,Under investigation,24,Yes
+INC-2026-0045,2026-03-03,Unauthorised access attempt,Sev 3,SOC,Closed,27,Yes
+INC-2026-0046,2026-04-20,Privileged account anomaly,Sev 3,Fraud Ops,Closed,41,Yes
+INC-2026-0047,2026-07-27,Privileged account anomaly,Sev 3,Fraud Ops,Contained,68,No
+INC-2026-0048,2026-10-11,Card skimmer found on ATM,Sev 2,User report,Under investigation,30,No
+INC-2026-0049,2026-01-25,Privileged account anomaly,Sev 2,User report,Contained,35,No
+INC-2026-0050,2026-10-06,DDoS attempt,Sev 3,EDR alert,Contained,72,No
+INC-2026-0051,2026-08-21,Card skimmer found on ATM,Sev 2,User report,Closed,86,No
+INC-2026-0052,2026-01-20,Privileged account anomaly,Sev 2,Third party,Under investigation,84,Yes
+INC-2026-0053,2026-06-01,Unauthorised access attempt,Sev 3,EDR alert,Closed,47,No
+INC-2026-0054,2026-08-26,Lost/stolen device,Sev 3,SOC,Closed,86,No
+INC-2026-0055,2026-02-19,Card skimmer found on ATM,Sev 3,Fraud Ops,Closed,89,No
+INC-2026-0056,2026-04-25,Ransomware precursor activity,Sev 1,SOC,Closed,75,Yes
+INC-2026-0057,2026-10-16,DDoS attempt,Sev 3,EDR alert,Closed,69,No
+INC-2026-0058,2026-03-09,Malware detected - endpoint,Sev 4,EDR alert,Closed,18,No
+INC-2026-0059,2026-02-24,Unauthorised access attempt,Sev 4,Third party,Closed,145,No
+INC-2026-0060,2026-04-19,Ransomware precursor activity,Sev 2,User report,Closed,43,No
+INC-2026-0061,2026-06-25,Card skimmer found on ATM,Sev 3,SOC,Closed,53,No
+INC-2026-0062,2026-10-13,Misdirected email with customer data,Sev 3,EDR alert,Contained,5,No
+INC-2026-0063,2026-10-05,DDoS attempt,Sev 2,EDR alert,Under investigation,67,No
+INC-2026-0064,2026-06-15,Privileged account anomaly,Sev 3,EDR alert,Closed,19,Yes
+INC-2026-0065,2026-07-18,Vendor breach notification,Sev 2,EDR alert,Closed,17,No
+INC-2026-0066,2026-10-19,Malware detected - endpoint,Sev 3,EDR alert,Contained,64,No
+INC-2026-0067,2026-06-25,Ransomware precursor activity,Sev 1,Fraud Ops,Closed,61,No
+INC-2026-0068,2026-07-11,Unauthorised access attempt,Sev 4,User report,Closed,98,Yes
+INC-2026-0069,2026-01-15,Misdirected email with customer data,Sev 3,Third party,Closed,89,No
+INC-2026-0070,2026-06-14,Misdirected email with customer data,Sev 4,SOC,Contained,62,Yes
