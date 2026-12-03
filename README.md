@@ -4,7 +4,7 @@ Enterprise intelligence and agentic workflow platform: document intelligence,
 advanced RAG with citations, LangGraph agents with human approval, multi-tenant
 security, evaluation, observability, and cloud deployment.
 
-**Status:** Phase 1 (backend foundation). See [docs/project-plan.md](docs/project-plan.md) for the full plan.
+**Status:** Phase 2, Tasks 1-2 (document identity, versions, supersession and access schema). See [docs/project-plan.md](docs/project-plan.md) for the full plan.
 
 ## Repository layout
 
@@ -31,6 +31,14 @@ Demo login (dev only): `org_admin@acmebank.example.com` / `ChangeMe-Demo-1!`
 In Swagger, use **Authorize** with the email as the username.
 
 Run `make help` for all targets. Architecture decisions live in [docs/adr/](docs/adr/).
+
+## Data model (Phase 2, Tasks 1-2)
+
+- `documents` (manifest identity), `document_versions` (ingestion history), `ingestion_jobs`,
+  `document_supersessions` (edges between documents), `document_acl` (explicit grants).
+- Migration `0003` refuses to run if `documents` holds rows or is referenced; its downgrade restores the Phase 1 table exactly.
+- Access rules: [ADR-0012](docs/adr/0012-fail-closed-document-authorization.md). Versioning: [ADR-0006](docs/adr/0006-document-identity-versions-supersession.md).
+- Deviations from the master plan: [docs/plan-amendments.md](docs/plan-amendments.md).
 
 ## API (Phase 1)
 
