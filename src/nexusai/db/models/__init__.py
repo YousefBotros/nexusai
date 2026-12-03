@@ -1,8 +1,14 @@
 """Import every model so `Base.metadata` is complete (needed by Alembic)."""
 
+from nexusai.db.models.access import DocumentAcl
 from nexusai.db.models.audit import AuditLog
 from nexusai.db.models.conversation import Conversation, Message
-from nexusai.db.models.document import Document
+from nexusai.db.models.document import (
+    Document,
+    DocumentSupersession,
+    DocumentVersion,
+    IngestionJob,
+)
 from nexusai.db.models.organization import Department, Organization
 from nexusai.db.models.user import Role, User, UserRole
 
@@ -11,6 +17,10 @@ __all__ = [
     "Conversation",
     "Department",
     "Document",
+    "DocumentAcl",
+    "DocumentSupersession",
+    "DocumentVersion",
+    "IngestionJob",
     "Message",
     "Organization",
     "Role",
