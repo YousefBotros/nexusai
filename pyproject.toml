@@ -20,6 +20,8 @@ dependencies = [
   "argon2-cffi>=25.1.0",
   "pyjwt>=2.15.1",
   "python-multipart>=0.0.34",
+  "pypdf>=5.0",
+  "python-docx>=1.1",
 ]
 
 [dependency-groups]
