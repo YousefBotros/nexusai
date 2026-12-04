@@ -2,6 +2,7 @@ import os
 import uuid
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
+from pathlib import Path
 
 import pytest
 import pytest_asyncio
@@ -24,6 +25,16 @@ PASSWORD = "correct-horse-battery"
 
 
 @pytest.fixture(autouse=True)
+def _storage_never_touches_the_repository(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Any Settings() built without an explicit storage root gets a temporary one, so no test
+    can write uploads into the repository checkout."""
+    from nexusai.core.config import get_settings
+
+    monkeypatch.setenv("STORAGE_ROOT", str(tmp_path / "default-storage"))
+    get_settings.cache_clear()
+
+
+@pytest.fixture(autouse=True)
 def _cheap_password_hashing(monkeypatch: pytest.MonkeyPatch) -> None:
     cheap = PasswordHasher(time_cost=1, memory_cost=8, parallelism=1)
     monkeypatch.setattr(passwords, "_hasher", cheap)
@@ -31,13 +42,14 @@ def _cheap_password_hashing(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture
-def settings() -> Settings:
+def settings(tmp_path: Path) -> Settings:
     return Settings(
         _env_file=None,  # never read a developer's .env in tests
         app_env=Environment.TEST,
         database_url=TEST_DATABASE_URL,
         jwt_secret_key="test-secret-key-0123456789-0123456789",
         log_level="WARNING",
+        storage_root=str(tmp_path / "storage"),  # uploads never touch the repository
     )
 
 

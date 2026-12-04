@@ -1,0 +1,516 @@
+"""Document upload, versions, metadata views and classification (Phase 2, Task 5).
+
+Authorization model (temporary until Phase 5 RBAC; recorded in docs/plan-amendments.md):
+  * org_admin: upload, add versions, list, read metadata and classify, across the organization.
+  * dept_admin: upload, add versions, list and read metadata within their own department.
+  * Anyone else: no access to document endpoints.
+  * Content is never served by these services. Only metadata is returned.
+
+Roles are read from PostgreSQL on every request, not from the token, so a role change applies
+at once. Visibility failures return 404 so that another department's documents are not revealed.
+
+Ordering for every write that stores a file: store, validate, then commit the rows in one
+transaction. If anything fails after the file is stored, the file is deleted before the error
+propagates. A crash between store and commit leaves an orphan; the Task 9 sweep removes those.
+"""
+
+import uuid
+from dataclasses import dataclass, field
+from datetime import datetime
+from typing import BinaryIO
+
+from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from nexusai.core.config import Settings
+from nexusai.core.constants import (
+    AccessLevel,
+    Classification,
+    IngestionStatus,
+    JobStatus,
+    LifecycleStatus,
+    RoleName,
+)
+from nexusai.core.exceptions import (
+    AuthenticationError,
+    ConflictError,
+    NotFoundError,
+    PermissionDeniedError,
+)
+from nexusai.core.logging import request_id_ctx
+from nexusai.core.pagination import Page, PageParams
+from nexusai.db.models.audit import AuditLog
+from nexusai.db.models.document import (
+    Document,
+    DocumentSupersession,
+    DocumentVersion,
+    IngestionJob,
+)
+from nexusai.db.repositories.department import DepartmentRepository
+from nexusai.db.repositories.document import DocumentRepository, DocumentVersionRepository
+from nexusai.db.repositories.unscoped import LoginLookupRepository
+from nexusai.db.repositories.user import UserRepository
+from nexusai.ingestion.errors import FileTooLargeError
+from nexusai.ingestion.limits import (
+    UploadLimits,
+    check_magic,
+    file_type_for,
+    inspect_docx_archive,
+    sanitize_filename,
+)
+from nexusai.security.principal import Principal
+from nexusai.services.classification import ClassificationChange, plan_change
+from nexusai.storage.base import ObjectStorage, ObjectTooLargeError, StoredObject
+
+# A content hash blocks a new version while any of these holds for some version in the org.
+ACTIVE_STATUSES = (
+    IngestionStatus.QUEUED.value,
+    IngestionStatus.PROCESSING.value,
+    IngestionStatus.READY.value,
+)
+
+
+@dataclass(frozen=True)
+class Actor:
+    user_id: uuid.UUID
+    org_id: uuid.UUID
+    department_id: uuid.UUID | None
+    roles: frozenset[str]
+
+    @property
+    def is_org_admin(self) -> bool:
+        return RoleName.ORG_ADMIN.value in self.roles
+
+    @property
+    def is_dept_admin(self) -> bool:
+        return RoleName.DEPT_ADMIN.value in self.roles
+
+    @property
+    def has_document_role(self) -> bool:
+        return self.is_org_admin or self.is_dept_admin
+
+
+async def load_actor(session: AsyncSession, principal: Principal) -> Actor:
+    """Re-read the caller's department and roles from PostgreSQL."""
+    user = await LoginLookupRepository(session).get_active_user(principal.user_id, principal.org_id)
+    if user is None:
+        raise AuthenticationError("Invalid or expired token")
+    roles = (await UserRepository(session, user.org_id).roles_by_user_ids([user.id])).get(
+        user.id, []
+    )
+    return Actor(
+        user_id=user.id,
+        org_id=user.org_id,
+        department_id=user.department_id,
+        roles=frozenset(roles),
+    )
+
+
+def may_upload(actor: Actor, department_id: uuid.UUID) -> bool:
+    if actor.is_org_admin:
+        return True
+    return actor.is_dept_admin and actor.department_id == department_id
+
+
+def may_read_metadata(actor: Actor, document: Document) -> bool:
+    if actor.is_org_admin:
+        return document.org_id == actor.org_id
+    return actor.is_dept_admin and actor.department_id == document.department_id
+
+
+def may_classify(actor: Actor) -> bool:
+    return actor.is_org_admin
+
+
+def limits_from_settings(settings: Settings) -> UploadLimits:
+    return UploadLimits(
+        max_bytes=settings.max_upload_bytes,
+        max_zip_entries=settings.max_zip_entries,
+        max_zip_uncompressed_bytes=settings.max_zip_uncompressed_bytes,
+        max_zip_ratio=settings.max_zip_ratio,
+    )
+
+
+@dataclass(frozen=True)
+class VersionView:
+    id: uuid.UUID
+    version_number: int
+    declared_label: str | None
+    ingestion_status: str
+    is_current: bool
+    filename: str
+    file_type: str
+    size_bytes: int
+    created_at: datetime
+    indexed_at: datetime | None
+
+
+@dataclass(frozen=True)
+class DocumentView:
+    document: Document
+    versions: list[VersionView] = field(default_factory=list)
+
+
+def _version_view(version: DocumentVersion) -> VersionView:
+    return VersionView(
+        id=version.id,
+        version_number=version.version_number,
+        declared_label=version.declared_label,
+        ingestion_status=version.ingestion_status,
+        is_current=version.is_current,
+        filename=version.filename,
+        file_type=version.file_type,
+        size_bytes=version.size_bytes,
+        created_at=version.created_at,
+        indexed_at=version.indexed_at,
+    )
+
+
+def _store_upload(
+    storage: ObjectStorage,
+    org_id: uuid.UUID,
+    source: BinaryIO,
+    raw_filename: str,
+    limits: UploadLimits,
+) -> tuple[str, StoredObject]:
+    """Sanitize the name, store the bytes, and run the cheap checks. Deletes on failure."""
+    filename = sanitize_filename(raw_filename)
+    file_type = file_type_for(filename)
+    try:
+        stored = storage.write(org_id, source, max_bytes=limits.max_bytes)
+    except ObjectTooLargeError as exc:
+        raise FileTooLargeError(f"file exceeds {limits.max_bytes} bytes") from exc
+    try:
+        with storage.open(stored.key) as handle:
+            head = handle.read(1024)
+            check_magic(file_type, head)
+            if file_type.value == "DOCX":
+                handle.seek(0)
+                inspect_docx_archive(handle, limits)
+    except BaseException:
+        storage.delete(stored.key)
+        raise
+    return filename, stored
+
+
+async def _reject_active_duplicate(
+    session: AsyncSession, actor: Actor, content_sha256: str
+) -> None:
+    """409 for content already active in this organization. The existing ID is returned only
+    to callers who may read that document's metadata."""
+    existing = (
+        await session.scalars(
+            select(DocumentVersion).where(
+                DocumentVersion.org_id == actor.org_id,
+                DocumentVersion.content_sha256 == content_sha256,
+                DocumentVersion.ingestion_status.in_(ACTIVE_STATUSES),
+            )
+        )
+    ).first()
+    if existing is None:
+        return
+    document = await DocumentRepository(session, actor.org_id).get(existing.document_id)
+    if document is not None and may_read_metadata(actor, document):
+        raise ConflictError(
+            "identical content already exists in this organization",
+            details={"existing_document_id": str(document.id)},
+        )
+    raise ConflictError("identical content already exists in this organization")
+
+
+def _queued_version(
+    org_id: uuid.UUID,
+    document_id: uuid.UUID,
+    version_number: int,
+    filename: str,
+    file_type: str,
+    content_type: str | None,
+    stored: StoredObject,
+    max_attempts: int,
+) -> tuple[DocumentVersion, IngestionJob]:
+    version_id = uuid.uuid4()
+    version = DocumentVersion(
+        id=version_id,
+        org_id=org_id,
+        document_id=document_id,
+        version_number=version_number,
+        ingestion_status=IngestionStatus.QUEUED.value,
+        is_current=False,
+        filename=filename,
+        file_type=file_type,
+        content_type=content_type,
+        size_bytes=stored.size_bytes,
+        content_sha256=stored.sha256,
+        storage_key=stored.key,
+        security_flags=[],
+        injection_patterns_matched=[],
+    )
+    job = IngestionJob(
+        id=uuid.uuid4(),
+        org_id=org_id,
+        document_version_id=version_id,
+        status=JobStatus.QUEUED.value,
+        max_attempts=max_attempts,
+        attempts=0,
+    )
+    return version, job
+
+
+def is_unique_violation(exc: IntegrityError) -> bool:
+    """True only for unique/duplicate-key violations, on either driver."""
+    original = exc.orig
+    if original is None:
+        return False
+    if type(original).__name__ == "UniqueViolationError":  # asyncpg
+        return True
+    text = str(original).lower()
+    return "unique constraint" in text or "duplicate key" in text
+
+
+def _new_external_id() -> str:
+    return f"UPL-{uuid.uuid4().hex[:16].upper()}"
+
+
+async def create_document(
+    session: AsyncSession,
+    storage: ObjectStorage,
+    limits: UploadLimits,
+    actor: Actor,
+    *,
+    source: BinaryIO,
+    raw_filename: str,
+    content_type: str | None,
+    department_id: uuid.UUID,
+    classification: Classification,
+    document_type: str,
+    title: str | None,
+    max_attempts: int,
+) -> DocumentView:
+    """New document. Defaults: NEEDS_REVIEW access and UNDETERMINED lifecycle, so nothing is
+    searchable until an explicit classification and an indexed current version exist."""
+    if not may_upload(actor, department_id):
+        raise PermissionDeniedError("you may not upload to this department")
+    department = await DepartmentRepository(session, actor.org_id).require(department_id)
+
+    filename, stored = _store_upload(storage, actor.org_id, source, raw_filename, limits)
+    try:
+        await _reject_active_duplicate(session, actor, stored.sha256)
+        document = Document(
+            id=uuid.uuid4(),
+            org_id=actor.org_id,
+            department_id=department.id,
+            uploaded_by=actor.user_id,
+            external_id=_new_external_id(),
+            title=(title or filename.rsplit(".", 1)[0]).strip()[:300],
+            document_type=document_type.strip(),
+            classification=classification.value,
+            access_level=AccessLevel.NEEDS_REVIEW.value,
+            lifecycle_status=LifecycleStatus.UNDETERMINED.value,
+            manifest_snapshot={"source": "upload"},
+            unresolved_supersession_refs=[],
+        )
+        await DocumentRepository(session, actor.org_id).add(document)
+        version, job = _queued_version(
+            actor.org_id,
+            document.id,
+            1,
+            filename,
+            file_type_for(filename).value,
+            content_type,
+            stored,
+            max_attempts,
+        )
+        await DocumentVersionRepository(session, actor.org_id).add(version)
+        session.add(job)
+        await session.commit()
+    except IntegrityError as exc:
+        await session.rollback()
+        storage.delete(stored.key)
+        if not is_unique_violation(exc):
+            raise
+        raise ConflictError("this upload conflicts with an existing document") from exc
+    except BaseException:
+        await session.rollback()
+        storage.delete(stored.key)
+        raise
+    return await get_document(session, actor, document.id)
+
+
+async def add_version(
+    session: AsyncSession,
+    storage: ObjectStorage,
+    limits: UploadLimits,
+    actor: Actor,
+    *,
+    document_id: uuid.UUID,
+    source: BinaryIO,
+    raw_filename: str,
+    content_type: str | None,
+    max_attempts: int,
+) -> DocumentView:
+    document = await DocumentRepository(session, actor.org_id).require(document_id)
+    if not may_read_metadata(actor, document):
+        raise NotFoundError("Document not found")
+    if not may_upload(actor, document.department_id):
+        raise PermissionDeniedError("you may not add versions to this document")
+
+    filename, stored = _store_upload(storage, actor.org_id, source, raw_filename, limits)
+    try:
+        await _reject_active_duplicate(session, actor, stored.sha256)
+        latest = await session.scalar(
+            select(func.max(DocumentVersion.version_number)).where(
+                DocumentVersion.document_id == document.id
+            )
+        )
+        version, job = _queued_version(
+            actor.org_id,
+            document.id,
+            (latest or 0) + 1,
+            filename,
+            file_type_for(filename).value,
+            content_type,
+            stored,
+            max_attempts,
+        )
+        await DocumentVersionRepository(session, actor.org_id).add(version)
+        session.add(job)
+        await session.commit()
+    except IntegrityError as exc:
+        await session.rollback()
+        storage.delete(stored.key)
+        if not is_unique_violation(exc):
+            raise
+        raise ConflictError("a concurrent upload created this version; retry") from exc
+    except BaseException:
+        await session.rollback()
+        storage.delete(stored.key)
+        raise
+    return await get_document(session, actor, document.id)
+
+
+async def get_document(session: AsyncSession, actor: Actor, document_id: uuid.UUID) -> DocumentView:
+    document = await DocumentRepository(session, actor.org_id).require(document_id)
+    if not may_read_metadata(actor, document):
+        raise NotFoundError("Document not found")
+    versions = (
+        await session.scalars(
+            select(DocumentVersion)
+            .where(DocumentVersion.document_id == document.id)
+            .order_by(DocumentVersion.version_number)
+        )
+    ).all()
+    return DocumentView(document=document, versions=[_version_view(v) for v in versions])
+
+
+async def list_documents(
+    session: AsyncSession,
+    actor: Actor,
+    params: PageParams,
+    *,
+    department_id: uuid.UUID | None,
+) -> "Page[DocumentView]":
+    if not actor.has_document_role:
+        raise PermissionDeniedError("documents are visible to org_admin and dept_admin only")
+    filters: dict[str, object] = {}
+    if actor.is_dept_admin and not actor.is_org_admin:
+        if department_id is not None and department_id != actor.department_id:
+            raise PermissionDeniedError("dept_admin may only list their own department")
+        filters["department_id"] = actor.department_id
+    elif department_id is not None:
+        filters["department_id"] = department_id
+
+    repo = DocumentRepository(session, actor.org_id)
+    documents, total = await repo.list_page(
+        params, filters=filters, order_by="created_at", descending=True
+    )
+    versions_by_document: dict[uuid.UUID, list[VersionView]] = {d.id: [] for d in documents}
+    if documents:
+        rows = (
+            await session.scalars(
+                select(DocumentVersion)
+                .where(DocumentVersion.document_id.in_(list(versions_by_document)))
+                .order_by(DocumentVersion.version_number)
+            )
+        ).all()
+        for row in rows:
+            versions_by_document[row.document_id].append(_version_view(row))
+    items = [DocumentView(d, versions_by_document[d.id]) for d in documents]
+    return Page.build(items, total, params)
+
+
+async def has_confirmed_successor(
+    session: AsyncSession, org_id: uuid.UUID, document_id: uuid.UUID
+) -> bool:
+    found = await session.scalar(
+        select(DocumentSupersession.id)
+        .where(
+            DocumentSupersession.org_id == org_id,
+            DocumentSupersession.older_document_id == document_id,
+            DocumentSupersession.relationship_status == "CONFIRMED",
+        )
+        .limit(1)
+    )
+    return found is not None
+
+
+async def classify_document(
+    session: AsyncSession,
+    actor: Actor,
+    document_id: uuid.UUID,
+    *,
+    access_level: AccessLevel,
+    lifecycle_status: LifecycleStatus,
+    reason: str,
+) -> DocumentView:
+    """The only path that changes classification. Writes an audit record in the same transaction."""
+    if not may_classify(actor):
+        raise PermissionDeniedError("only org_admin may change classification")
+    document = await DocumentRepository(session, actor.org_id).require(document_id)
+    change: ClassificationChange = plan_change(
+        current_access=document.access_level,
+        current_lifecycle=document.lifecycle_status,
+        new_access=access_level,
+        new_lifecycle=lifecycle_status,
+        reason=reason,
+        has_confirmed_successor=await has_confirmed_successor(session, actor.org_id, document.id),
+    )
+    document.access_level = change.to_access.value
+    document.lifecycle_status = change.to_lifecycle.value
+    session.add(
+        AuditLog(
+            org_id=actor.org_id,
+            actor_user_id=actor.user_id,
+            action="document.classification.changed",
+            resource_type="document",
+            resource_id=str(document.id),
+            detail={
+                "from_access_level": change.from_access.value,
+                "to_access_level": change.to_access.value,
+                "from_lifecycle_status": change.from_lifecycle.value,
+                "to_lifecycle_status": change.to_lifecycle.value,
+                "reason": change.reason,
+            },
+            request_id=request_id_ctx.get(),
+        )
+    )
+    await session.commit()
+    return await get_document(session, actor, document.id)
+
+
+__all__ = [
+    "ACTIVE_STATUSES",
+    "Actor",
+    "DocumentView",
+    "VersionView",
+    "add_version",
+    "classify_document",
+    "create_document",
+    "get_document",
+    "limits_from_settings",
+    "list_documents",
+    "load_actor",
+    "may_classify",
+    "may_read_metadata",
+    "may_upload",
+]

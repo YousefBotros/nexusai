@@ -8,6 +8,7 @@ Faithful to the manifest:
 """
 
 import datetime as dt
+import hashlib
 import json
 from pathlib import Path
 from typing import Any
@@ -15,7 +16,7 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from nexusai.core.constants import SupersessionStatus
-from nexusai.db.models.document import Document, DocumentSupersession
+from nexusai.db.models.document import Document, DocumentSupersession, DocumentVersion
 from nexusai.db.models.organization import Department, Organization
 from nexusai.db.repositories.department import DepartmentRepository
 from nexusai.db.repositories.document import DocumentRepository, DocumentSupersessionRepository
@@ -106,6 +107,21 @@ async def seed_manifest(session: AsyncSession) -> dict[str, Document]:
             )
         )
         documents[record["document_id"]] = document
+        # Each manifest document is treated as already indexed: one current READY version.
+        session.add(
+            DocumentVersion(
+                org_id=org_id,
+                document_id=document.id,
+                version_number=1,
+                ingestion_status="READY",
+                is_current=True,
+                filename=record["filename"],
+                relative_path=record["relative_path"],
+                file_type=record["file_type"],
+                size_bytes=0,
+                content_sha256=hashlib.sha256(record["document_id"].encode()).hexdigest(),
+            )
+        )
     await session.flush()
 
     for record in records:

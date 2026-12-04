@@ -32,3 +32,17 @@ class EmptyDocumentError(ParseError):
     """Parsed successfully, but no content could be extracted (for example a scanned PDF)."""
 
     code = "empty_document"
+
+
+class FileTooLargeError(ParseError):
+    code = "file_too_large"
+
+
+class ArchiveLimitError(ParseError):
+    """A DOCX package exceeded entry, size or compression-ratio limits (possible zip bomb)."""
+
+    code = "archive_limit_exceeded"
+
+
+class InvalidFilenameError(ParseError):
+    code = "invalid_filename"

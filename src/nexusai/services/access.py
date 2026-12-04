@@ -4,6 +4,8 @@ Rules, in evaluation order. Any failure denies; there is no implicit access:
   1. The user must be an active member of the document's organization (tenant gate).
   2. `NEEDS_REVIEW` documents are never readable. No grant overrides this gate.
   3. Lifecycle must be in the requested set. Default: CURRENT only.
+     The document must also have a current version (`is_current`). A document whose only
+     version is queued or failed is not readable, so nothing is searchable before it is indexed.
   4. Readable if access_level is ALL_EMPLOYEES or PUBLIC (any active member of the same
      organization, across departments), OR an active (not revoked) grant matches:
        - user grant:        the grant names this user
@@ -28,7 +30,7 @@ from sqlalchemy.orm import aliased
 from nexusai.core.constants import AccessLevel, GrantScope, LifecycleStatus, RoleName
 from nexusai.core.exceptions import BadRequestError, ConflictError
 from nexusai.db.models.access import DocumentAcl
-from nexusai.db.models.document import Document
+from nexusai.db.models.document import Document, DocumentVersion
 from nexusai.db.repositories.access import DocumentAclRepository
 from nexusai.db.repositories.department import DepartmentRepository
 from nexusai.db.repositories.document import DocumentRepository
@@ -77,10 +79,16 @@ async def readable_document_ids(
         acl.revoked_at.is_(None),
         or_(*grant_match),
     )
+    has_current_version = exists().where(
+        DocumentVersion.document_id == Document.id,
+        DocumentVersion.org_id == org_id,
+        DocumentVersion.is_current.is_(True),
+    )
     stmt = select(Document.id).where(
         Document.org_id == org_id,
         Document.lifecycle_status.in_(lifecycle_values),
         Document.access_level != AccessLevel.NEEDS_REVIEW.value,  # hard gate, checked first
+        has_current_version,
         or_(
             Document.access_level.in_([level.value for level in OPEN_ACCESS_LEVELS]),
             grant_exists,
