@@ -2,9 +2,12 @@
 
 from nexusai.ingestion.base import DocumentParser
 from nexusai.ingestion.errors import (
+    ArchiveLimitError,
     DecodingError,
     EmptyDocumentError,
     EncryptedDocumentError,
+    FileTooLargeError,
+    InvalidFilenameError,
     MalformedDocumentError,
     ParseError,
     UnsupportedFormatError,
@@ -13,11 +16,14 @@ from nexusai.ingestion.models import Block, ParsedDocument, TableBlock, TextBloc
 from nexusai.ingestion.registry import ParserRegistry, default_registry, parse_document
 
 __all__ = [
+    "ArchiveLimitError",
     "Block",
     "DecodingError",
     "DocumentParser",
     "EmptyDocumentError",
     "EncryptedDocumentError",
+    "FileTooLargeError",
+    "InvalidFilenameError",
     "MalformedDocumentError",
     "ParseError",
     "ParsedDocument",

@@ -201,3 +201,59 @@ def test_migration_0003_has_no_cascading_drops() -> None:
     for line in source.splitlines():
         if "CASCADE" in line.upper():
             assert 'ondelete="CASCADE"' in line, line
+
+
+# ---- migration 0004 ---------------------------------------------------------------
+def test_migration_0004_round_trip_restores_the_0003_catalog() -> None:
+    cfg = _config()
+    _reset_schema()
+    try:
+        command.upgrade(cfg, "0003")
+        before = _catalog_snapshot()
+        command.upgrade(cfg, "0004")
+        command.downgrade(cfg, "0003")
+        assert _catalog_snapshot() == before
+        command.upgrade(cfg, "head")
+    finally:
+        _reset_schema()
+
+
+def test_migration_0004_refuses_when_active_duplicates_already_exist() -> None:
+    cfg = _config()
+    _reset_schema()
+    try:
+        command.upgrade(cfg, "0003")
+        org, dept = str(uuid.uuid4()), str(uuid.uuid4())
+        statements = [
+            f"insert into organizations (id, name, slug, is_active, created_at, updated_at) "
+            f"values ('{org}', 'Dup', 'dup', true, now(), now())",
+            f"insert into departments (id, org_id, name, created_at, updated_at) "
+            f"values ('{dept}', '{org}', 'HR', now(), now())",
+        ]
+        for _ in range(2):
+            doc = str(uuid.uuid4())
+            columns = (
+                "id, org_id, department_id, external_id, title, document_type, classification, "
+                "access_level, lifecycle_status, unresolved_supersession_refs, manifest_snapshot, "
+                "created_at, updated_at"
+            )
+            statements.append(
+                f"insert into documents ({columns}) values ('{doc}', '{org}', '{dept}', "
+                f"'DUP-{doc[:6]}', 't', 'policy', 'INTERNAL', 'NEEDS_REVIEW', 'UNDETERMINED', "
+                "'[]', '{}', now(), now())"
+            )
+            version_columns = (
+                "id, org_id, document_id, version_number, ingestion_status, is_current, filename, "
+                "file_type, size_bytes, content_sha256, security_flags, "
+                "injection_patterns_matched, created_at, updated_at"
+            )
+            statements.append(
+                f"insert into document_versions ({version_columns}) values "
+                f"('{uuid.uuid4()}', '{org}', '{doc}', 1, 'QUEUED', false, 'f.pdf', 'PDF', 1, "
+                f"'{'c' * 64}', '[]', '[]', now(), now())"
+            )
+        _run_sql(*statements)
+        with pytest.raises(Exception, match="Refusing to create"):
+            command.upgrade(cfg, "0004")
+    finally:
+        _reset_schema()

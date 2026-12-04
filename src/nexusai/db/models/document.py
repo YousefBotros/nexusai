@@ -121,6 +121,15 @@ class DocumentVersion(TenantModel):
             unique=True,
             **partial("is_current"),
         ),
+        # Task 5: no two in-flight or ready versions in one organization may share content.
+        # A FAILED or RETIRED version does not block re-upload of the same bytes.
+        Index(
+            "uq_document_versions_active_content",
+            "org_id",
+            "content_sha256",
+            unique=True,
+            **partial("ingestion_status IN ('QUEUED', 'PROCESSING', 'READY')"),
+        ),
     )
 
     document_id: Mapped[uuid.UUID] = mapped_column(Uuid, nullable=False)

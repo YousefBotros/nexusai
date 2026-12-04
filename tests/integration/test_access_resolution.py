@@ -4,6 +4,7 @@ Runs on SQLite and Postgres. Uses the real manifest for corpus-level rules and s
 tenants for grant semantics.
 """
 
+import hashlib
 import uuid
 from datetime import UTC, datetime
 
@@ -15,7 +16,7 @@ from tests.integration.manifest_loader import seed_manifest
 from nexusai.core.constants import AccessLevel, GrantScope, LifecycleStatus, RoleName
 from nexusai.core.exceptions import BadRequestError, ConflictError, NotFoundError
 from nexusai.db.models.access import DocumentAcl
-from nexusai.db.models.document import Document
+from nexusai.db.models.document import Document, DocumentVersion
 from nexusai.db.models.organization import Department, Organization
 from nexusai.db.models.user import Role, User, UserRole
 from nexusai.db.repositories.unscoped import OrganizationRepository
@@ -75,6 +76,21 @@ async def make_doc(
         manifest_snapshot={},
     )
     session.add(doc)
+    await session.flush()
+    # Readability requires a current version: give the document one, as indexing would.
+    session.add(
+        DocumentVersion(
+            org_id=org.id,
+            document_id=doc.id,
+            version_number=1,
+            ingestion_status="READY",
+            is_current=True,
+            filename=f"{external_id}.pdf",
+            file_type="PDF",
+            size_bytes=1,
+            content_sha256=hashlib.sha256(external_id.encode()).hexdigest(),
+        )
+    )
     await session.flush()
     return doc
 
@@ -391,3 +407,25 @@ async def test_grant_validation_and_tenant_isolation(session: AsyncSession) -> N
         )
     # The other org's documents are never visible to this org's users.
     assert foreign_doc.id not in await readable(session, admin)
+
+
+async def test_a_document_whose_only_version_is_queued_is_not_readable(
+    session: AsyncSession,
+) -> None:
+    """Approved rule: nothing is searchable before an indexed current version exists."""
+    org, d = await org_and_depts(session, "queued-only")
+    admin = await make_user(session, org, None, "admin@q.example.com", [RoleName.ORG_ADMIN])
+    emp = await make_user(session, org, d["Finance"], "emp@q.example.com", [RoleName.EMPLOYEE])
+    doc = await make_doc(session, org, d["Finance"], "FIN-Q1", access=AccessLevel.ALL_EMPLOYEES)
+    version = (
+        await session.scalars(select(DocumentVersion).where(DocumentVersion.document_id == doc.id))
+    ).one()
+    version.ingestion_status = "QUEUED"
+    version.is_current = False
+    await session.flush()
+    assert doc.id not in await readable(session, emp)
+    version.ingestion_status = "READY"
+    version.is_current = True
+    await session.flush()
+    assert doc.id in await readable(session, emp)
+    assert admin is not None

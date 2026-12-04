@@ -15,6 +15,7 @@ from docx.text.paragraph import Paragraph
 
 from nexusai.core.constants import FileType
 from nexusai.ingestion.errors import EmptyDocumentError, MalformedDocumentError
+from nexusai.ingestion.limits import DEFAULT_LIMITS, UploadLimits, inspect_docx_bytes
 from nexusai.ingestion.models import Block, ParsedDocument, TableBlock, TextBlock
 
 _ZIP_MAGIC = b"PK\x03\x04"
@@ -25,9 +26,13 @@ _IGNORED = frozenset({qn("w:sectPr"), qn("w:bookmarkStart"), qn("w:bookmarkEnd")
 class DocxParser:
     file_type = FileType.DOCX
 
+    def __init__(self, limits: UploadLimits = DEFAULT_LIMITS) -> None:
+        self._limits = limits
+
     def parse(self, content: bytes) -> ParsedDocument:
         if not content.startswith(_ZIP_MAGIC):
             raise MalformedDocumentError("not a DOCX package (missing zip container)")
+        inspect_docx_bytes(content, self._limits)  # archive limits before any content is read
         try:
             document = load_document(io.BytesIO(content))
         except Exception as exc:

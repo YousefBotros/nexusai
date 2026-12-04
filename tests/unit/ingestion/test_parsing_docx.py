@@ -101,7 +101,8 @@ def test_zip_without_word_package_is_malformed() -> None:
 
     with zipfile.ZipFile(buffer, "w") as archive:
         archive.writestr("readme.txt", "not a docx")
-    with pytest.raises(MalformedDocumentError, match="cannot read DOCX package"):
+    # Archive checks run before loading, so the message names the missing part.
+    with pytest.raises(MalformedDocumentError, match="content does not match a DOCX package"):
         parse(buffer.getvalue())
 
 

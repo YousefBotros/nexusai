@@ -6,15 +6,9 @@ from pathlib import PurePath
 from nexusai.core.constants import FileType
 from nexusai.ingestion.base import DocumentParser
 from nexusai.ingestion.errors import ParseError, UnsupportedFormatError
+from nexusai.ingestion.formats import EXTENSIONS
 from nexusai.ingestion.models import ParsedDocument
 from nexusai.ingestion.parsers import CsvParser, DocxParser, PdfParser, TxtParser
-
-EXTENSIONS: dict[str, FileType] = {
-    ".pdf": FileType.PDF,
-    ".docx": FileType.DOCX,
-    ".txt": FileType.TXT,
-    ".csv": FileType.CSV,
-}
 
 
 class ParserRegistry:
