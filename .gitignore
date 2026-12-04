@@ -22,7 +22,7 @@ data/*
 !data/source_documents/
 !data/manifests/
 uploads/
-storage/
+/storage/
 *.log
 
 # OS and editor
