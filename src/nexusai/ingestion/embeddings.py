@@ -41,6 +41,10 @@ class JinaEmbeddingClient:
         self.client = client or httpx.Client(timeout=settings.timeout_seconds)
         self._owns_client = client is None
 
+    def embed_query(self, text: str) -> list[float]:
+        """Embed a search query. Queries use the retrieval.query task, not retrieval.passage."""
+        return self._embed_batch([text], task="retrieval.query")[0]
+
     def embed_passages(self, texts: list[str]) -> list[list[float]]:
         if not texts:
             return []
@@ -50,10 +54,10 @@ class JinaEmbeddingClient:
             vectors.extend(self._embed_batch(batch))
         return vectors
 
-    def _embed_batch(self, texts: list[str]) -> list[list[float]]:
+    def _embed_batch(self, texts: list[str], task: str = "retrieval.passage") -> list[list[float]]:
         payload = {
             "model": self.settings.model,
-            "task": "retrieval.passage",
+            "task": task,
             "dimensions": self.settings.dimensions,
             "normalized": True,
             "input": texts,
