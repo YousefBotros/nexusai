@@ -7,15 +7,13 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any, Protocol
 
+from qdrant_client import QdrantClient
+
 from nexusai.rag.scope import RetrievalScope, RetrievalScopeError
 
 
 class QueryEmbedder(Protocol):
     def embed_query(self, text: str) -> list[float]: ...
-
-
-class QdrantQueryClient(Protocol):
-    def query_points(self, **kwargs: Any) -> Any: ...
 
 
 @dataclass(frozen=True)
@@ -62,7 +60,7 @@ def enforce_scope(chunks: Sequence[RetrievedChunk], scope: RetrievalScope) -> li
 class DenseRetriever:
     def __init__(
         self,
-        client: QdrantQueryClient,
+        client: QdrantClient,
         embedder: QueryEmbedder,
         *,
         collection_name: str,
