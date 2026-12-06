@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help install up down logs ps test test-all lint fmt typecheck migrate migration seed smoke run
+.PHONY: help install up down logs ps test test-all lint fmt typecheck migrate migration seed seed-docs smoke run worker
 
 help: ## Show targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  %-10s %s\n",$$1,$$2}'
@@ -52,3 +52,9 @@ migration: ## Autogenerate a migration: make migration m="add foo"
 
 seed: ## Seed demo orgs/departments/users (run `make migrate` first)
 	uv run python scripts/seed_demo.py
+
+worker: ## Run Celery ingestion worker and its periodic database dispatcher
+	uv run celery -A nexusai.workers.celery_app:celery_app worker --beat --pool=solo --loglevel=INFO
+
+seed-docs: ## Load the 100 manifest-backed source documents and create ingestion jobs
+	uv run python scripts/seed_documents.py

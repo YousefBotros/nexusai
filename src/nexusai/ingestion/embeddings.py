@@ -1,0 +1,101 @@
+"""Jina embeddings client with bounded batches and retryable provider failures."""
+
+from __future__ import annotations
+
+import math
+import random
+import time
+from dataclasses import dataclass
+from typing import Any
+
+import httpx
+
+
+class EmbeddingError(RuntimeError):
+    """Embedding provider failed or returned an invalid response."""
+
+
+class PermanentEmbeddingError(EmbeddingError):
+    """The provider rejected the request for a non-retryable reason."""
+
+
+@dataclass(frozen=True, slots=True)
+class EmbeddingSettings:
+    api_key: str
+    model: str = "jina-embeddings-v3"
+    dimensions: int = 1024
+    batch_size: int = 64
+    timeout_seconds: float = 45.0
+    max_retries: int = 4
+    base_url: str = "https://api.jina.ai"  # override only for a local stand-in or a proxy
+
+
+class JinaEmbeddingClient:
+    def __init__(self, settings: EmbeddingSettings, client: httpx.Client | None = None) -> None:
+        if not settings.api_key:
+            raise ValueError("JINA_API_KEY is required for document ingestion")
+        if settings.dimensions < 1 or settings.batch_size < 1:
+            raise ValueError("embedding dimensions and batch size must be positive")
+        self.settings = settings
+        self.endpoint = f"{settings.base_url.rstrip('/')}/v1/embeddings"
+        self.client = client or httpx.Client(timeout=settings.timeout_seconds)
+        self._owns_client = client is None
+
+    def embed_passages(self, texts: list[str]) -> list[list[float]]:
+        if not texts:
+            return []
+        vectors: list[list[float]] = []
+        for start in range(0, len(texts), self.settings.batch_size):
+            batch = texts[start : start + self.settings.batch_size]
+            vectors.extend(self._embed_batch(batch))
+        return vectors
+
+    def _embed_batch(self, texts: list[str]) -> list[list[float]]:
+        payload = {
+            "model": self.settings.model,
+            "task": "retrieval.passage",
+            "dimensions": self.settings.dimensions,
+            "normalized": True,
+            "input": texts,
+        }
+        for attempt in range(self.settings.max_retries + 1):
+            try:
+                response = self.client.post(
+                    self.endpoint,
+                    headers={"Authorization": f"Bearer {self.settings.api_key}"},
+                    json=payload,
+                )
+                if (
+                    response.status_code >= 400
+                    and response.status_code != 429
+                    and response.status_code < 500
+                ):
+                    raise PermanentEmbeddingError(
+                        f"Jina rejected the embedding request ({response.status_code})"
+                    )
+                response.raise_for_status()
+                data = response.json().get("data", [])
+                ordered = _embedding_response_for_test(data)
+                vectors = [item["embedding"] for item in ordered]
+                if len(vectors) != len(texts) or any(
+                    len(vector) != self.settings.dimensions for vector in vectors
+                ):
+                    raise EmbeddingError("Jina returned an unexpected embedding shape")
+                if any(not math.isfinite(value) for vector in vectors for value in vector):
+                    # A malformed provider response is treated as transient and retried.
+                    raise EmbeddingError("Jina returned non-finite embedding values")
+                return vectors
+            except (httpx.HTTPError, KeyError, TypeError, ValueError) as exc:
+                if attempt >= self.settings.max_retries:
+                    raise EmbeddingError("Jina embedding request failed") from exc
+                time.sleep(min(2**attempt + random.random(), 20))
+        raise EmbeddingError("Jina embedding request failed")
+
+    def close(self) -> None:
+        if self._owns_client:
+            self.client.close()
+
+
+def _embedding_response_for_test(data: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Small response normalizer kept separate to make ordering testable."""
+    return sorted(data, key=lambda item: item.get("index", 0))

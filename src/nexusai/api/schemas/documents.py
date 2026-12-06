@@ -83,3 +83,17 @@ class ClassificationIn(BaseModel):
     access_level: AccessLevel
     lifecycle_status: LifecycleStatus
     reason: str = Field(min_length=1, max_length=500)
+
+
+class IngestionStatusOut(BaseModel):
+    id: uuid.UUID
+    document_version_id: uuid.UUID
+    status: str
+    stage: str | None
+    attempts: int
+    max_attempts: int
+    last_error: str | None
+    next_retry_at: dt.datetime | None
+    created_at: dt.datetime
+    started_at: dt.datetime | None
+    finished_at: dt.datetime | None

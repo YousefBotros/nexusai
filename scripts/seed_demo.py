@@ -1,7 +1,7 @@
 """Seed demo tenants: 2 orgs x (3 departments + 5 users). Idempotent. Dev/test only.
 
 Usage: `make seed`   (set SEED_PASSWORD to override the shared demo password)
-Documents are added in Phase 2 once ingestion exists.
+Document files are ingested separately through the document upload API.
 """
 
 from __future__ import annotations

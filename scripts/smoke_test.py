@@ -72,7 +72,13 @@ def check_jina_embed() -> str:
     resp = httpx.post(
         "https://api.jina.ai/v1/embeddings",
         headers={"Authorization": f"Bearer {key}"},
-        json={"model": model, "input": ["NexusAI smoke test"]},
+        json={
+            "model": model,
+            "task": "retrieval.passage",
+            "dimensions": int(os.getenv("JINA_EMBED_DIMENSIONS", "1024")),
+            "normalized": True,
+            "input": ["NexusAI smoke test"],
+        },
         timeout=30,
     )
     resp.raise_for_status()

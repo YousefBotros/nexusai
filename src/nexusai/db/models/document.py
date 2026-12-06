@@ -173,6 +173,7 @@ class IngestionJob(TenantModel):
             **partial("status IN ('QUEUED', 'RUNNING')"),
         ),
         Index("ix_ingestion_jobs_status_lease", "status", "lease_expires_at"),
+        Index("ix_ingestion_jobs_status_next_retry", "status", "next_retry_at"),
     )
 
     document_version_id: Mapped[uuid.UUID] = mapped_column(Uuid, nullable=False)
@@ -185,6 +186,10 @@ class IngestionJob(TenantModel):
         DateTime(timezone=True), nullable=True
     )
     last_error: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    # Database-controlled retry eligibility (Task 12). Dispatch waits until this time.
+    next_retry_at: Mapped[dt.datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     started_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     finished_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
