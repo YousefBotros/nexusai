@@ -52,6 +52,16 @@ class Settings(BaseSettings):
     jina_embed_dimensions: int = 1024
     jina_embed_batch_size: int = 64
     jina_base_url: str = "https://api.jina.ai"
+    # Generation and reranking (Phase 3). Defaults are inert: nothing calls a provider until set.
+    gemini_api_key: str = ""
+    gemini_model: str = "gemini-2.5-flash"
+    llm_timeout_seconds: float = 20.0
+    # Left empty on purpose: the reranker model name must be confirmed in Jina's documentation.
+    jina_rerank_model: str = ""
+    rerank_candidates: int = 30
+    rerank_top_k: int = 8
+    abstention_min_dense_score: float | None = None
+    abstention_min_evidence_chunks: int = 1
     qdrant_collection: str = "nexusai_documents"
     chunking_strategy: str = "recursive"
     max_zip_entries: int = 2000

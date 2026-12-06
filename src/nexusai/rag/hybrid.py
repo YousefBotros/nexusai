@@ -18,7 +18,7 @@ from typing import Literal
 from qdrant_client import QdrantClient, models
 
 from nexusai.rag.dense import QueryEmbedder, RetrievedChunk, chunk_from_payload, enforce_scope
-from nexusai.rag.scope import RetrievalScope, RetrievalScopeError
+from nexusai.rag.scope import RetrievalFilters, RetrievalScope, RetrievalScopeError
 from nexusai.rag.sparse import SparseEncoding, encode
 
 DENSE = "dense"
@@ -107,13 +107,19 @@ class HybridRetriever:
         self._candidates = candidate_limit
 
     def search(
-        self, query: str, scope: RetrievalScope, *, top_k: int, mode: Mode = "hybrid"
+        self,
+        query: str,
+        scope: RetrievalScope,
+        *,
+        top_k: int,
+        mode: Mode = "hybrid",
+        filters: RetrievalFilters | None = None,
     ) -> list[RetrievedChunk]:
         if top_k < 1:
             raise ValueError("top_k must be at least 1")
         if not query.strip() or scope.is_empty:
             return []
-        flt = scope.qdrant_filter()
+        flt = scope.qdrant_filter(filters)
         dense_vector = self._embedder.embed_query(query)
         sparse = encode(query)
 

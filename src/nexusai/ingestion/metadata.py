@@ -78,8 +78,15 @@ def build_chunk_payload(
         "document_id": str(metadata.document_id),
         "document_version_id": str(metadata.document_version_id),
         "is_current": current_state,
+        "document_type": metadata.document_type,
+        # YYYYMMDD integer, so Qdrant can apply a numeric range. Null when the document has no date.
+        "effective_date_int": _as_yyyymmdd(metadata.effective_date),
         "chunk_index": chunk.index,
         "page": chunk.page,
         "section": chunk.section,
         "text": chunk.text,
     }
+
+
+def _as_yyyymmdd(value: date | None) -> int | None:
+    return None if value is None else value.year * 10000 + value.month * 100 + value.day

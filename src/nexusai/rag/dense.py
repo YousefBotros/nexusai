@@ -9,7 +9,7 @@ from typing import Any, Protocol
 
 from qdrant_client import QdrantClient
 
-from nexusai.rag.scope import RetrievalScope, RetrievalScopeError
+from nexusai.rag.scope import RetrievalFilters, RetrievalScope, RetrievalScopeError
 
 
 class QueryEmbedder(Protocol):
@@ -71,7 +71,14 @@ class DenseRetriever:
         self._collection = collection_name
         self._vector_name = vector_name
 
-    def search(self, query: str, scope: RetrievalScope, *, top_k: int) -> list[RetrievedChunk]:
+    def search(
+        self,
+        query: str,
+        scope: RetrievalScope,
+        *,
+        top_k: int,
+        filters: RetrievalFilters | None = None,
+    ) -> list[RetrievedChunk]:
         if top_k < 1:
             raise ValueError("top_k must be at least 1")
         if not query.strip():
@@ -83,7 +90,7 @@ class DenseRetriever:
             collection_name=self._collection,
             query=vector,
             using=self._vector_name,
-            query_filter=scope.qdrant_filter(),
+            query_filter=scope.qdrant_filter(filters),
             limit=top_k,
             with_payload=True,
             with_vectors=False,
