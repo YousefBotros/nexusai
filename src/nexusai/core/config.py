@@ -45,6 +45,15 @@ class Settings(BaseSettings):
     max_upload_bytes: int = 25 * 1024 * 1024
     ingestion_lease_seconds: int = 300
     ingestion_max_attempts: int = 5
+    ingestion_retry_base_seconds: int = 30
+    ingestion_retry_max_seconds: int = 900
+    jina_api_key: str = ""
+    jina_embed_model: str = "jina-embeddings-v3"
+    jina_embed_dimensions: int = 1024
+    jina_embed_batch_size: int = 64
+    jina_base_url: str = "https://api.jina.ai"
+    qdrant_collection: str = "nexusai_documents"
+    chunking_strategy: str = "recursive"
     max_zip_entries: int = 2000
     max_zip_uncompressed_bytes: int = 200 * 1024 * 1024
     max_zip_ratio: int = 100

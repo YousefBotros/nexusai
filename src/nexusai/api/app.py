@@ -21,7 +21,10 @@ from nexusai.storage import LocalObjectStorage
 OPENAPI_TAGS = [
     {"name": "auth", "description": "Registration, login and the current user."},
     {"name": "users", "description": "User management within the caller's organization."},
-    {"name": "documents", "description": "Upload, versions, metadata and classification (Task 5)."},
+    {
+        "name": "documents",
+        "description": "Upload, versions, metadata, ingestion status, and classification.",
+    },
     {"name": "health", "description": "Liveness and readiness probes."},
 ]
 

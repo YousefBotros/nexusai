@@ -1,0 +1,34 @@
+"""Celery application for asynchronous document ingestion."""
+
+from celery import Celery
+from celery.schedules import schedule
+
+from nexusai.core.config import get_settings
+
+settings = get_settings()
+celery_app = Celery(
+    "nexusai",
+    broker=settings.redis_url,
+    backend=settings.redis_url,
+    include=["nexusai.workers.tasks"],
+)
+celery_app.conf.update(
+    task_serializer="json",
+    result_serializer="json",
+    accept_content=["json"],
+    task_acks_late=True,
+    task_reject_on_worker_lost=True,
+    worker_prefetch_multiplier=1,
+    task_track_started=True,
+    broker_connection_retry_on_startup=False,
+    broker_connection_timeout=2,
+    task_publish_retry=False,
+    beat_schedule={
+        "dispatch-pending-ingestion-jobs": {
+            "task": "nexusai.dispatch_pending_ingestion_jobs",
+            "schedule": schedule(run_every=20.0),
+        }
+    },
+    timezone="UTC",
+    enable_utc=True,
+)
