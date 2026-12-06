@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import math
 import random
+import unicodedata
 from collections.abc import Sequence
 from dataclasses import dataclass
 
@@ -28,11 +29,27 @@ class RankedChunk:
     section: str | None
 
 
+def normalize_section(label: str | None) -> str | None:
+    """Canonical form of a section label, applied to expected AND retrieved labels (ADR-0009).
+
+    NFKC, casefold, and collapsed whitespace. A null label stays null. Two labels are the same
+    section exactly when their normalized forms are equal.
+    """
+    if label is None:
+        return None
+    collapsed = " ".join(unicodedata.normalize("NFKC", label).split())
+    return collapsed.casefold()
+
+
+def sections_match(expected: str | None, actual: str | None) -> bool:
+    return normalize_section(expected) == normalize_section(actual)
+
+
 def is_relevant(chunk: RankedChunk, sources: Sequence[ExpectedSource]) -> bool:
     for source in sources:
         if chunk.document_id != source.document_id:
             continue
-        if source.section is None or chunk.section == source.section:
+        if source.section is None or sections_match(source.section, chunk.section):
             return True
     return False
 
