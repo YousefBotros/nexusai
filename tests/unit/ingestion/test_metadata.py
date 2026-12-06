@@ -63,6 +63,8 @@ def test_chunk_payload_uses_postgres_identity_and_does_not_copy_acl_grants() -> 
         "document_id": str(document_id),
         "document_version_id": str(version_id),
         "is_current": False,
+        "document_type": "policy",
+        "effective_date_int": None,
         "chunk_index": 3,
         "page": 4,
         "section": None,
