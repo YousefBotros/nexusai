@@ -714,18 +714,11 @@ async def delete_document(
 
     # Remove vectors first. If a later DB operation fails, the metadata remains and can be
     # re-indexed; stale vectors can never remain searchable after a successful deletion.
-    from nexusai.ingestion.vector_store import QdrantVectorStore
+    from nexusai.ingestion.hybrid_index import build_hybrid_index
 
-    vectors = QdrantVectorStore(
-        settings.qdrant_url,
-        api_key=settings.qdrant_api_key,
-        collection_name=settings.qdrant_collection,
-        vector_size=settings.jina_embed_dimensions,
-        embedding_model=settings.jina_embed_model,
-    )
+    vectors = build_hybrid_index(settings)
     try:
-        if vectors.client.collection_exists(settings.qdrant_collection):
-            vectors.delete_document(document.id)
+        vectors.delete_document(document.id)
     finally:
         vectors.close()
 
