@@ -55,6 +55,7 @@ def create_app(
         lifespan=lifespan,
     )
     app.state.settings = settings
+    app.state.answer_service = None  # built lazily from settings unless a test injects one
     app.state.engine = engine
     app.state.session_factory = create_session_factory(engine)
     app.state.storage = LocalObjectStorage(Path(settings.storage_root))

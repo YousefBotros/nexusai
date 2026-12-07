@@ -50,3 +50,9 @@ class ConflictError(AppError):
     status_code = 409
     code = "conflict"
     default_message = "Resource already exists"
+
+
+class ServiceUnavailableError(AppError):
+    status_code = 503
+    code = "service_unavailable"
+    default_message = "The service is temporarily unavailable. Please try again later."
