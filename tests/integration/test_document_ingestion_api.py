@@ -26,6 +26,7 @@ from nexusai.ingestion import vector_store as vector_store_module
 
 class FakeQdrant:
     deleted: list[uuid.UUID] = []
+    hybrid_deleted: list[str] = []
     fail_delete = False
 
     def __init__(self, *args, **kwargs) -> None:  # type: ignore[no-untyped-def]
@@ -39,6 +40,12 @@ class FakeQdrant:
             raise ConnectionError("qdrant unreachable")
         FakeQdrant.deleted.append(document_id)
 
+    def delete(self, collection_name: str, points_selector: object, wait: bool = True) -> None:
+        """The hybrid collection is cleaned too; record it so tests can see both deletions."""
+        if FakeQdrant.fail_delete:
+            raise ConnectionError("qdrant unreachable")
+        FakeQdrant.hybrid_deleted.append(collection_name)
+
     def close(self) -> None:
         return None
 
@@ -46,6 +53,7 @@ class FakeQdrant:
 @pytest.fixture
 def fake_qdrant(monkeypatch: pytest.MonkeyPatch) -> type[FakeQdrant]:
     FakeQdrant.deleted = []
+    FakeQdrant.hybrid_deleted = []
     FakeQdrant.fail_delete = False
     monkeypatch.setattr(vector_store_module, "QdrantVectorStore", FakeQdrant)
     return FakeQdrant

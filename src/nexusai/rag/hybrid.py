@@ -72,6 +72,22 @@ def ensure_collection_v2(client: QdrantClient, name: str, dense_size: int) -> No
         client.create_payload_index(collection_name=name, field_name=field, field_schema=schema)
 
 
+def verify_collection_v2(client: QdrantClient, name: str, dense_size: int) -> None:
+    """Read-only check used by the answer path. Refuses a missing or incompatible collection.
+
+    Unlike ensure_collection_v2, this never creates anything: answering must not create an index.
+    """
+    if not client.collection_exists(name):
+        raise CollectionConfigError(f"{name} does not exist")
+    params = client.get_collection(name).config.params
+    dense = params.vectors.get(DENSE) if isinstance(params.vectors, dict) else None
+    sparse = (params.sparse_vectors or {}).get(SPARSE)
+    if dense is None or dense.size != dense_size:
+        raise CollectionConfigError(f"{name} dense vector size does not match {dense_size}")
+    if sparse is None or sparse.modifier != models.Modifier.IDF:
+        raise CollectionConfigError(f"{name} sparse vector must use Modifier.IDF")
+
+
 def upsert_chunks_v2(client: QdrantClient, name: str, chunks: Sequence[IndexedChunk]) -> None:
     """Idempotent: deterministic point IDs mean re-running overwrites rather than duplicates."""
     if not chunks:

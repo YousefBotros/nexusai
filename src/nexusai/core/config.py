@@ -63,6 +63,8 @@ class Settings(BaseSettings):
     abstention_min_dense_score: float | None = None
     abstention_min_evidence_chunks: int = 1
     qdrant_collection: str = "nexusai_documents"
+    # Hybrid (dense + sparse, IDF) collection. The answer path reads only this collection.
+    qdrant_hybrid_collection: str = "nexusai_documents_v2"
     chunking_strategy: str = "recursive"
     max_zip_entries: int = 2000
     max_zip_uncompressed_bytes: int = 200 * 1024 * 1024

@@ -42,9 +42,9 @@ from nexusai.ingestion.embeddings import (
     PermanentEmbeddingError,
 )
 from nexusai.ingestion.errors import ParseError
+from nexusai.ingestion.hybrid_index import build_hybrid_index
 from nexusai.ingestion.metadata import DocumentMetadata, detect_language
 from nexusai.ingestion.pipeline import process_document
-from nexusai.ingestion.vector_store import QdrantVectorStore
 from nexusai.storage import LocalObjectStorage
 
 logger = logging.getLogger("nexusai.ingestion.worker")
@@ -376,13 +376,8 @@ def _default_embedder(settings: Settings) -> EmbeddingClient:
 
 
 def _default_index(settings: Settings) -> IndexClient:
-    return QdrantVectorStore(
-        settings.qdrant_url,
-        api_key=settings.qdrant_api_key,
-        collection_name=settings.qdrant_collection,
-        vector_size=settings.jina_embed_dimensions,
-        embedding_model=settings.jina_embed_model,
-    )
+    # Dual write: the legacy collection and the hybrid v2 collection (see hybrid_index.py).
+    return build_hybrid_index(settings)
 
 
 async def process_ingestion_job(
