@@ -7,8 +7,9 @@ from database records.
 
 from __future__ import annotations
 
+import logging
 import uuid
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import Literal, Protocol
 
@@ -25,7 +26,9 @@ from nexusai.llm.gemini import GeminiClient
 from nexusai.llm.prompts import PromptTemplate, load_prompt
 from nexusai.rag.abstention import AbstentionPolicy, decide
 from nexusai.rag.citations import Answer, render_citation, verify_answer
-from nexusai.rag.dense import DenseRetriever, RetrievedChunk
+from nexusai.rag.dense import RetrievedChunk
+from nexusai.rag.hybrid import CollectionConfigError, HybridRetriever, verify_collection_v2
+from nexusai.rag.rerank import JinaReranker, RerankResult
 from nexusai.rag.scope import RetrievalScope, resolve_scope
 
 DEFAULT_TOP_K = 8
@@ -33,10 +36,16 @@ DEFAULT_TOP_K = 8
 # predictable. A tokenizer-accurate budget is a later refinement and is documented as such.
 DEFAULT_MAX_CONTEXT_CHARS = 12_000
 _UNTRUSTED_TAGS = ("<untrusted>", "</untrusted>")
+DEFAULT_CANDIDATES = 30
+logger = logging.getLogger(__name__)
 
 
 class Retriever(Protocol):
     def search(self, query: str, scope: RetrievalScope, *, top_k: int) -> list[RetrievedChunk]: ...
+
+
+class Reranker(Protocol):
+    def rerank(self, query: str, documents: Sequence[str], *, top_n: int) -> list[RerankResult]: ...
 
 
 class AnswerUnavailableError(RuntimeError):
@@ -132,6 +141,9 @@ class AnswerService:
         policy: AbstentionPolicy | None = None,
         timeout_s: float = 30.0,
         max_context_chars: int = DEFAULT_MAX_CONTEXT_CHARS,
+        candidates: int = DEFAULT_CANDIDATES,
+        reranker: Reranker | None = None,
+        collection_check: Callable[[], None] | None = None,
     ) -> None:
         if top_k < 1:
             raise ValueError("top_k must be at least 1")
@@ -142,6 +154,45 @@ class AnswerService:
         self._policy = policy or AbstentionPolicy(min_evidence_chunks=1)
         self._timeout = timeout_s
         self._max_context_chars = max_context_chars
+        if candidates < top_k:
+            raise ValueError("candidates must be at least top_k")
+        self._candidates = candidates
+        self._reranker = reranker
+        self._collection_check = collection_check
+        self._collection_ready = False
+
+    def _retrieve(self, question: str, scope: RetrievalScope) -> list[RetrievedChunk]:
+        """Hybrid candidates, optionally reranked. Never falls back to another collection.
+
+        Fallback policy: if reranking fails, the hybrid order is kept and a warning is logged. The
+        answer is then based on hybrid order, and nothing in the result claims reranking happened.
+        """
+        if self._collection_check is not None and not self._collection_ready:
+            try:
+                self._collection_check()
+            except CollectionConfigError as exc:
+                raise AnswerUnavailableError("search index is not ready") from exc
+            self._collection_ready = True
+        fetch_k = max(self._candidates, self._top_k) if self._reranker is not None else self._top_k
+        try:
+            candidates = self._retriever.search(question, scope, top_k=fetch_k)
+        except Exception as exc:  # the vector store is outside the service's control
+            raise AnswerUnavailableError("retrieval is temporarily unavailable") from exc
+        if self._reranker is None or len(candidates) <= 1:
+            return candidates[: self._top_k]
+        try:
+            ranked = self._reranker.rerank(
+                question,
+                [c.text for c in candidates],
+                top_n=min(self._top_k, len(candidates)),
+            )
+            order = _validated_order(ranked, len(candidates))
+        except Exception as exc:  # documented fallback, see docstring
+            logger.warning(
+                "reranker unavailable; answering with hybrid order (%s)", type(exc).__name__
+            )
+            return candidates[: self._top_k]
+        return [candidates[i] for i in order][: self._top_k]
 
     async def answer(
         self, session: AsyncSession, *, org_id: uuid.UUID, user_id: uuid.UUID, question: str
@@ -149,10 +200,7 @@ class AnswerService:
         scope = await resolve_scope(session, org_id=org_id, user_id=user_id)
         if scope.is_empty:
             return _abstain("no_evidence")
-        try:
-            chunks = self._retriever.search(question, scope, top_k=self._top_k)
-        except Exception as exc:  # the vector store is outside the service's control
-            raise AnswerUnavailableError("retrieval is temporarily unavailable") from exc
+        chunks = self._retrieve(question, scope)
         if decide(self._policy, chunks).abstain:
             return _abstain("no_evidence")
 
@@ -208,8 +256,19 @@ class AnswerService:
         )
 
 
+def _validated_order(results: Sequence[RerankResult], count: int) -> list[int]:
+    """Reranker indexes must refer to candidates exactly once. Anything else is rejected."""
+    order = [r.index for r in results]
+    if any(not 0 <= i < count for i in order) or len(set(order)) != len(order):
+        raise ValueError("reranker returned invalid indexes")
+    return order
+
+
 def build_answer_service(settings: Settings) -> AnswerService | None:
-    """Build the production service from configuration. Returns None when a provider is not set."""
+    """Build the production service from configuration. Returns None when a provider is not set.
+
+    Reranking is enabled only when JINA_RERANK_MODEL is explicitly configured.
+    """
     if not settings.jina_api_key or not settings.gemini_api_key:
         return None
     embedder = JinaEmbeddingClient(
@@ -222,6 +281,28 @@ def build_answer_service(settings: Settings) -> AnswerService | None:
         )
     )
     qdrant = QdrantClient(url=settings.qdrant_url, api_key=settings.qdrant_api_key or None)
-    retriever = DenseRetriever(qdrant, embedder, collection_name=settings.qdrant_collection)
-    llm = GeminiClient(api_key=settings.gemini_api_key, model=settings.gemini_model)
-    return AnswerService(retriever=retriever, llm=llm, timeout_s=settings.llm_timeout_seconds)
+    hybrid = settings.qdrant_hybrid_collection
+    dense_size = settings.jina_embed_dimensions
+    retriever = HybridRetriever(
+        qdrant,
+        embedder,
+        collection_name=hybrid,
+        candidate_limit=max(settings.rerank_candidates, settings.rerank_top_k),
+    )
+    reranker: Reranker | None = None
+    if settings.jina_rerank_model:
+        reranker = JinaReranker(
+            api_key=settings.jina_api_key,
+            model=settings.jina_rerank_model,
+            base_url=settings.jina_base_url,
+            timeout_s=settings.llm_timeout_seconds,
+        )
+    return AnswerService(
+        retriever=retriever,
+        llm=GeminiClient(api_key=settings.gemini_api_key, model=settings.gemini_model),
+        timeout_s=settings.llm_timeout_seconds,
+        top_k=settings.rerank_top_k,
+        candidates=settings.rerank_candidates,
+        reranker=reranker,
+        collection_check=lambda: verify_collection_v2(qdrant, hybrid, dense_size),
+    )
