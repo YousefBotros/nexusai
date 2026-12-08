@@ -19,6 +19,7 @@ from pathlib import Path
 import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine
+from tests.unit.ingestion.test_hybrid_index import V1, V2, FakeLegacy, FakeQdrant
 
 import nexusai.db.models  # noqa: F401  (register all tables)
 from nexusai.core.config import Environment, Settings
@@ -29,6 +30,7 @@ from nexusai.db.models.organization import Department, Organization
 from nexusai.db.session import create_engine, create_session_factory
 from nexusai.ingestion import runner
 from nexusai.ingestion.embeddings import PermanentEmbeddingError
+from nexusai.ingestion.hybrid_index import HybridIndex
 from nexusai.ingestion.runner import (
     LeaseLost,
     _claim_job,
@@ -600,3 +602,192 @@ async def test_stale_worker_completion_is_rejected_and_changes_no_state(world: W
     assert stored.status == "RUNNING" and stored.lease_owner == "newer-worker"
     assert (await world.reload_version(new.id)).is_current is False
     assert (await world.reload_version(old.id)).is_current is True  # old stays searchable
+
+
+# ---- end-to-end partial version-flag failure and restoration -----------------------------
+class PreparedIndex(HybridIndex):
+    """The test creates both collections up front, so the runner's ensure step is a no-op here."""
+
+    def ensure_collection(self) -> None:
+        return None
+
+
+def _version_flags(client: FakeQdrant, name: str, version_id: uuid.UUID) -> set[bool]:
+    return {
+        rec["payload"]["is_current"]
+        for rec in client.points(name).values()
+        if rec["payload"]["document_version_id"] == str(version_id)
+    }
+
+
+def _dual_index(client: FakeQdrant) -> tuple[PreparedIndex, FakeLegacy]:
+    legacy = FakeLegacy(client, V1)
+    index = PreparedIndex(legacy, legacy_collection=V1, hybrid_collection=V2, dense_size=1024)  # type: ignore[arg-type]
+    return index, legacy
+
+
+async def _seed_points(index: PreparedIndex, world: World, version: DocumentVersion) -> None:
+    from nexusai.ingestion.chunking import DocumentChunk
+    from nexusai.ingestion.metadata import DocumentMetadata
+
+    metadata = DocumentMetadata(
+        title="Limits",
+        document_type="policy",
+        department_id=world.dept_id,
+        language="en",
+        effective_date=None,
+        version_number=version.version_number,
+        org_id=world.org_id,
+        document_id=world.doc_id,
+        document_version_id=version.id,
+        access_level="ALL_EMPLOYEES",
+        classification="INTERNAL",
+        is_current=False,
+    )
+    index.upsert_chunks(
+        metadata, [DocumentChunk(text="seed text", index=0, page=1)], [[0.0] * 1024]
+    )
+
+
+@pytest.mark.parametrize("transient", [False, True], ids=["persistent", "transient"])
+async def test_a_failed_activation_restores_the_previous_version_in_both_collections(
+    world: World, transient: bool
+) -> None:
+    """The new version's flip fails in the legacy collection. Nothing may be left switched."""
+    client = FakeQdrant()
+    client.create_collection(V1)
+    client.create_collection(V2)
+    index, legacy = _dual_index(client)
+    old = await world.version(1, status="READY", current=True)
+    new = await world.version(2, status="QUEUED", current=False)
+    await _seed_points(index, world, old)
+    index.set_version_current(old.id, True)
+    await _seed_points(index, world, new)
+    if transient:
+        legacy.fail_once.add(new.id)
+    else:
+        legacy.fail_version = new.id
+    job = await world.job(new)
+    outcome = await process_ingestion_job(
+        job.id,
+        settings=world.settings,
+        embedder_factory=lambda s: FakeEmbedder(),
+        index_factory=lambda s: index,
+    )
+    assert outcome != "succeeded"
+    assert (await world.reload_job(job.id)).status != "SUCCEEDED"
+    assert (await world.reload_version(new.id)).is_current is False
+    assert (await world.reload_version(old.id)).is_current is True  # not retired: nothing committed
+    assert _version_flags(client, V2, new.id) == {False}
+    assert _version_flags(client, V1, new.id) == {False}
+    assert _version_flags(client, V2, old.id) == {True}
+    assert _version_flags(client, V1, old.id) == {True}
+
+
+async def test_a_transient_failure_on_the_previous_version_is_restored_within_the_run(
+    world: World,
+) -> None:
+    """The previous version's deactivation fails once in the legacy collection. The runner must
+    restore the target and the previous version in both collections before the job ends."""
+    client = FakeQdrant()
+    client.create_collection(V1)
+    client.create_collection(V2)
+    index, legacy = _dual_index(client)
+    old = await world.version(1, status="READY", current=True)
+    new = await world.version(2, status="QUEUED", current=False)
+    await _seed_points(index, world, old)
+    index.set_version_current(old.id, True)
+    await _seed_points(index, world, new)
+    legacy.fail_once.add(old.id)
+    job = await world.job(new)
+    outcome = await process_ingestion_job(
+        job.id,
+        settings=world.settings,
+        embedder_factory=lambda s: FakeEmbedder(),
+        index_factory=lambda s: index,
+    )
+    assert outcome != "succeeded"
+    assert (await world.reload_version(new.id)).is_current is False
+    assert (await world.reload_version(old.id)).is_current is True
+    assert _version_flags(client, V2, new.id) == {False}
+    assert _version_flags(client, V1, new.id) == {False}
+    assert _version_flags(client, V2, old.id) == {True}
+    assert _version_flags(client, V1, old.id) == {True}
+
+
+async def test_a_version_that_was_current_is_restored_to_true_when_reprocessing_fails(
+    world: World,
+) -> None:
+    """Reprocessing a current version: prior state True. A transient legacy failure must leave
+    both collections True."""
+    client = FakeQdrant()
+    client.create_collection(V1)
+    client.create_collection(V2)
+    index, legacy = _dual_index(client)
+    current = await world.version(1, status="READY", current=True)
+    await _seed_points(index, world, current)
+    index.set_version_current(current.id, True)
+    legacy.fail_once.add(current.id)
+    job = await world.job(current)
+    outcome = await process_ingestion_job(
+        job.id,
+        settings=world.settings,
+        embedder_factory=lambda s: FakeEmbedder(),
+        index_factory=lambda s: index,
+    )
+    assert outcome != "succeeded"
+    assert (await world.reload_version(current.id)).is_current is True
+    assert _version_flags(client, V2, current.id) == {True}
+    assert _version_flags(client, V1, current.id) == {True}
+
+
+async def test_a_persistent_failure_on_the_previous_version_is_repaired_by_retrying_the_job(
+    world: World,
+) -> None:
+    """If the previous version's deactivation keeps failing, the runner cannot restore the state
+    within the run. The job does not succeed. When it is retried, once the legacy collection
+    is healthy, the flags are set again and the activation completes."""
+    client = FakeQdrant()
+    client.create_collection(V1)
+    client.create_collection(V2)
+    index, legacy = _dual_index(client)
+    old = await world.version(1, status="READY", current=True)
+    new = await world.version(2, status="QUEUED", current=False)
+    await _seed_points(index, world, old)
+    index.set_version_current(old.id, True)
+    await _seed_points(index, world, new)
+    legacy.fail_version = old.id
+    first = await world.job(new)
+    outcome = await process_ingestion_job(
+        first.id,
+        settings=world.settings,
+        embedder_factory=lambda s: FakeEmbedder(),
+        index_factory=lambda s: index,
+    )
+    assert outcome != "succeeded"
+    assert (
+        await world.reload_version(old.id)
+    ).is_current is True  # nothing committed in PostgreSQL
+
+    legacy.fail_version = None  # the legacy collection recovers
+    # One ingestion job exists per version: a retry re-runs the same job once its retry time passes.
+    from datetime import timedelta
+
+    async with world.factory() as session:
+        row = await session.get(IngestionJob, first.id)
+        assert row is not None
+        row.next_retry_at = datetime.now(UTC) - timedelta(minutes=1)
+        await session.commit()
+    outcome = await process_ingestion_job(
+        first.id,
+        settings=world.settings,
+        embedder_factory=lambda s: FakeEmbedder(),
+        index_factory=lambda s: index,
+    )
+    assert outcome == "succeeded"
+    assert (await world.reload_version(new.id)).is_current is True
+    assert (await world.reload_version(old.id)).ingestion_status == "RETIRED"
+    assert _version_flags(client, V2, new.id) == {True}
+    assert _version_flags(client, V1, new.id) == {True}
+    assert _version_flags(client, V2, old.id) == {False}
+    assert _version_flags(client, V1, old.id) == {False}

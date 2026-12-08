@@ -8,6 +8,7 @@ from database records.
 from __future__ import annotations
 
 import logging
+import math
 import uuid
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
@@ -171,7 +172,16 @@ class AnswerService:
             try:
                 self._collection_check()
             except CollectionConfigError as exc:
+                # Configuration problem: the message names the collection and contains no secrets.
+                logger.error("hybrid collection is not usable (configuration): %s", exc)
                 raise AnswerUnavailableError("search index is not ready") from exc
+            except Exception as exc:
+                # Connectivity or an unexpected failure: log the exception type only.
+                logger.warning(
+                    "hybrid collection check failed (connectivity or unexpected): %s",
+                    type(exc).__name__,
+                )
+                raise AnswerUnavailableError("search index is temporarily unavailable") from exc
             self._collection_ready = True
         fetch_k = max(self._candidates, self._top_k) if self._reranker is not None else self._top_k
         try:
@@ -181,12 +191,13 @@ class AnswerService:
         if self._reranker is None or len(candidates) <= 1:
             return candidates[: self._top_k]
         try:
+            expected = min(self._top_k, len(candidates))
             ranked = self._reranker.rerank(
                 question,
                 [c.text for c in candidates],
-                top_n=min(self._top_k, len(candidates)),
+                top_n=expected,
             )
-            order = _validated_order(ranked, len(candidates))
+            order = _validated_order(ranked, count=len(candidates), expected=expected)
         except Exception as exc:  # documented fallback, see docstring
             logger.warning(
                 "reranker unavailable; answering with hybrid order (%s)", type(exc).__name__
@@ -256,11 +267,25 @@ class AnswerService:
         )
 
 
-def _validated_order(results: Sequence[RerankResult], count: int) -> list[int]:
-    """Reranker indexes must refer to candidates exactly once. Anything else is rejected."""
-    order = [r.index for r in results]
-    if any(not 0 <= i < count for i in order) or len(set(order)) != len(order):
-        raise ValueError("reranker returned invalid indexes")
+def _validated_order(results: Sequence[RerankResult], *, count: int, expected: int) -> list[int]:
+    """Accept a reranker answer only if it is complete and valid.
+
+    Complete: exactly `expected` results. Valid: each index is an int (not a bool) in range,
+    no index appears twice, and each score is a finite number. Anything else raises ValueError,
+    and the caller falls back to the hybrid order.
+    """
+    if len(results) != expected:
+        raise ValueError(f"reranker returned {len(results)} results, expected {expected}")
+    order: list[int] = []
+    for result in results:
+        index = result.index
+        if isinstance(index, bool) or not isinstance(index, int) or not 0 <= index < count:
+            raise ValueError("reranker returned an index outside the candidate list")
+        if not math.isfinite(result.score):
+            raise ValueError("reranker returned a non-finite score")
+        order.append(index)
+    if len(set(order)) != len(order):
+        raise ValueError("reranker returned a duplicate index")
     return order
 
 

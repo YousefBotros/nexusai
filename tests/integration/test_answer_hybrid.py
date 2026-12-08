@@ -196,3 +196,108 @@ async def test_abstention_and_citation_checks_still_apply_after_reranking(
     )
     result = await service.answer(session, org_id=org.id, user_id=user.id, question="q")
     assert (result.status, result.reason) == ("abstained", "no_verified_citations")
+
+
+class RawReranker:
+    """Returns exactly the results it is given, so tests can supply malformed rankings."""
+
+    def __init__(self, results: list[RerankResult]) -> None:
+        self.results = results
+
+    def rerank(self, query: str, documents: list[str], *, top_n: int) -> list[RerankResult]:
+        return list(self.results)
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        pytest.param(
+            [RerankResult(index=2, score=0.9)], id="incomplete: one result of two expected"
+        ),
+        pytest.param(
+            [
+                RerankResult(index=2, score=0.9),
+                RerankResult(index=0, score=0.8),
+                RerankResult(index=1, score=0.7),
+            ],
+            id="extra: more results than expected",
+        ),
+        pytest.param(
+            [RerankResult(index=9, score=0.9), RerankResult(index=0, score=0.8)],
+            id="out of range index",
+        ),
+        pytest.param(
+            [RerankResult(index=-1, score=0.9), RerankResult(index=0, score=0.8)],
+            id="negative index",
+        ),
+        pytest.param(
+            [RerankResult(index=True, score=0.9), RerankResult(index=0, score=0.8)],  # type: ignore[arg-type]
+            id="boolean index",
+        ),
+        pytest.param(
+            [RerankResult(index=2, score=float("nan")), RerankResult(index=0, score=0.8)],
+            id="non-finite score",
+        ),
+    ],
+)
+async def test_an_invalid_or_incomplete_ranking_falls_back_to_hybrid_order(
+    session: AsyncSession, bad: list[RerankResult]
+) -> None:
+    org, user, store, (a, _, _) = await three_chunks(
+        session, f"rr-inv-{abs(hash(str(bad))) % 10**6}"
+    )
+    llm = FakeLLM([answer_json(("The hotel limit is 5000 EGP.", [a]))])
+    service = AnswerService(
+        retriever=store, llm=llm, top_k=2, candidates=5, reranker=RawReranker(bad)
+    )
+    result = await service.answer(session, org_id=org.id, user_id=user.id, question="hotel")
+    assert result.status == "answered"
+    assert [c.chunk_id for c in result.citations] == [a]  # hybrid order: first candidate
+
+
+async def test_a_connectivity_failure_in_the_collection_check_is_unavailable_not_a_crash(
+    session: AsyncSession,
+) -> None:
+    org, user, store, _ = await three_chunks(session, "rr-conn")
+
+    def unreachable() -> None:
+        raise ConnectionError("qdrant unreachable")
+
+    service = AnswerService(retriever=store, llm=FakeLLM([]), collection_check=unreachable)
+    with pytest.raises(AnswerUnavailableError):
+        await service.answer(session, org_id=org.id, user_id=user.id, question="hotel")
+    assert store.requested_k == []
+
+
+async def test_an_unexpected_failure_in_the_collection_check_is_unavailable(
+    session: AsyncSession,
+) -> None:
+    org, user, store, _ = await three_chunks(session, "rr-unexp")
+
+    def unexpected() -> None:
+        raise KeyError("unexpected response shape")
+
+    service = AnswerService(retriever=store, llm=FakeLLM([]), collection_check=unexpected)
+    with pytest.raises(AnswerUnavailableError):
+        await service.answer(session, org_id=org.id, user_id=user.id, question="hotel")
+
+
+async def test_a_failed_collection_check_is_retried_on_the_next_request(
+    session: AsyncSession,
+) -> None:
+    """A transient failure must not be remembered as success: the next request checks again."""
+    org, user, store, (a, _, _) = await three_chunks(session, "rr-retry")
+    calls: list[int] = []
+
+    def flaky() -> None:
+        calls.append(1)
+        if len(calls) == 1:
+            raise ConnectionError("temporarily unreachable")
+
+    llm = FakeLLM([answer_json(("The hotel limit is 5000 EGP.", [a]))])
+    service = AnswerService(retriever=store, llm=llm, collection_check=flaky)
+    with pytest.raises(AnswerUnavailableError):
+        await service.answer(session, org_id=org.id, user_id=user.id, question="hotel")
+    result = await service.answer(session, org_id=org.id, user_id=user.id, question="hotel")
+    assert result.status == "answered"
+    assert len(calls) == 2

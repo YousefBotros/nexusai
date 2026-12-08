@@ -13,12 +13,15 @@ Why this design:
 Partial failure (Qdrant has no transaction across two collections):
 * Content writes are idempotent. A failure part-way through an upsert raises, the job fails,
   and a retry rewrites the same deterministic IDs. Stale points are removed after each upsert.
-* Version flags are flipped in v2 first, because v2 is the serving collection. If the legacy
-  flip then fails, v2 is set back to its previous value and IndexWriteError is raised. The runner's
-  existing _restore_flags then restores both collections, and the job is retried.
-* If that revert also fails, IndexDivergenceError is raised. The job fails with the flags possibly
-  differing between collections. A retry sets them again (the operation is idempotent), so the
-  divergence is repaired by the retry. Until then, answers are served from v2 and stay correct.
+* set_version_current() records the actual is_current value of every v2 point of the version
+  BEFORE it writes. It does not assume what the previous value was: the runner's restore path
+  passes the version's real prior state (which can be True or False), and a version may have
+  mixed flags. If a later step fails, the recorded values are written back point by point.
+* Order: v2 is flipped first (it is the serving collection), then the legacy collection. If the
+  legacy flip fails, v2 is restored to the recorded state and IndexWriteError is raised. The
+  runner's _restore_flags then restores the other flags it has already switched.
+* If restoring v2 also fails, IndexDivergenceError is raised. The state is then uncertain and the
+  job fails; a retry sets the flags again (the operation is idempotent) and repairs it.
 """
 
 from __future__ import annotations
@@ -39,11 +42,21 @@ from nexusai.rag.sparse import encode
 
 
 class IndexWriteError(RuntimeError):
-    """A write to one of the two collections failed."""
+    """A write to one of the two collections failed, and the hybrid side was restored if needed."""
 
 
 class IndexDivergenceError(IndexWriteError):
-    """A write failed and its revert also failed. Retrying the job repairs the flags."""
+    """A write failed and restoring the recorded state also failed. Retrying the job repairs it."""
+
+
+def _version_filter(version_id: uuid.UUID) -> models.Filter:
+    return models.Filter(
+        must=[
+            models.FieldCondition(
+                key="document_version_id", match=models.MatchValue(value=str(version_id))
+            )
+        ]
+    )
 
 
 class HybridIndex:
@@ -103,27 +116,23 @@ class HybridIndex:
         return point_ids
 
     def set_version_current(self, version_id: uuid.UUID, is_current: bool) -> None:
-        """Flip a version's flag: v2 first, then legacy, reverting v2 if legacy fails.
-
-        The revert uses `not is_current`. That is the correct prior state for the runner's
-        transitions: a version being activated was not current, and a version being deactivated
-        was current.
-        """
+        """Set a version's flag in both collections, restoring the recorded v2 state on failure."""
+        prior = self._v2_flags(version_id)  # recorded before anything is written
         try:
-            self._set_v2_flag(version_id, is_current)
+            self._write_v2_flags(prior, is_current)
         except Exception as exc:
-            raise IndexWriteError("hybrid collection flag update failed") from exc
+            self._restore_v2(
+                prior, cause=exc
+            )  # best effort; raises IndexDivergenceError if it fails
+            raise IndexWriteError(
+                "hybrid collection flag update failed; hybrid flags restored"
+            ) from exc
         try:
             self._legacy.set_version_current(version_id, is_current)
         except Exception as exc:
-            try:
-                self._set_v2_flag(version_id, not is_current)
-            except Exception as revert_exc:
-                raise IndexDivergenceError(
-                    "flag update failed and its revert failed; retry the job to repair"
-                ) from revert_exc
+            self._restore_v2(prior, cause=exc)
             raise IndexWriteError(
-                "legacy collection flag update failed; hybrid flag reverted"
+                "legacy collection flag update failed; hybrid flags restored"
             ) from exc
 
     def delete_document(self, document_id: uuid.UUID) -> None:
@@ -146,47 +155,68 @@ class HybridIndex:
         self._legacy.close()
 
     # ---- internals ----------------------------------------------------------------------------
-    def _v2_point_ids(self, version_id: uuid.UUID) -> list[str]:
-        ids: list[str] = []
+    def _v2_scroll(self, version_id: uuid.UUID, *, with_payload: bool) -> list[Any]:
+        points: list[Any] = []
         offset: Any = None
-        flt = models.Filter(
-            must=[
-                models.FieldCondition(
-                    key="document_version_id", match=models.MatchValue(value=str(version_id))
-                )
-            ]
-        )
         while True:
-            points, offset = self._client.scroll(
+            batch, offset = self._client.scroll(
                 collection_name=self._v2,
-                scroll_filter=flt,
+                scroll_filter=_version_filter(version_id),
                 limit=256,
                 offset=offset,
-                with_payload=False,
+                with_payload=["is_current"] if with_payload else False,
                 with_vectors=False,
             )
-            ids.extend(str(p.id) for p in points)
+            points.extend(batch)
             if offset is None:
-                return ids
+                return points
+
+    def _v2_flags(self, version_id: uuid.UUID) -> dict[str, bool]:
+        """The actual is_current value of every v2 point of this version, point by point."""
+        return {
+            str(p.id): bool((p.payload or {}).get("is_current", False))
+            for p in self._v2_scroll(version_id, with_payload=True)
+        }
+
+    def _write_v2_flags(self, prior: dict[str, bool], is_current: bool) -> None:
+        if prior:
+            self._client.set_payload(
+                collection_name=self._v2,
+                payload={"is_current": is_current},
+                points=cast(list[models.ExtendedPointId], list(prior)),
+                wait=True,
+            )
+
+    def _restore_v2(self, prior: dict[str, bool], *, cause: BaseException) -> None:
+        """Write the recorded per-point values back. Raises IndexDivergenceError if that fails."""
+        try:
+            for value in (True, False):
+                ids = [pid for pid, was in prior.items() if was is value]
+                if ids:
+                    self._client.set_payload(
+                        collection_name=self._v2,
+                        payload={"is_current": value},
+                        points=cast(list[models.ExtendedPointId], ids),
+                        wait=True,
+                    )
+        except Exception as revert_exc:
+            raise IndexDivergenceError(
+                "flag update failed and restoring the hybrid flags also failed; "
+                "the state is uncertain until the job is retried"
+            ) from revert_exc
 
     def _remove_stale_v2(self, version_id: uuid.UUID, expected: set[str]) -> None:
-        stale = [pid for pid in self._v2_point_ids(version_id) if pid not in expected]
+        stale = [
+            str(p.id)
+            for p in self._v2_scroll(version_id, with_payload=False)
+            if str(p.id) not in expected
+        ]
         if stale:
             self._client.delete(
                 collection_name=self._v2,
                 points_selector=models.PointIdsList(
                     points=cast(list[models.ExtendedPointId], stale)
                 ),
-                wait=True,
-            )
-
-    def _set_v2_flag(self, version_id: uuid.UUID, is_current: bool) -> None:
-        ids = self._v2_point_ids(version_id)
-        if ids:
-            self._client.set_payload(
-                collection_name=self._v2,
-                payload={"is_current": is_current},
-                points=cast(list[models.ExtendedPointId], ids),
                 wait=True,
             )
 
