@@ -67,11 +67,13 @@ class FakeQdrant:
             store[str(p.id)] = {"vector": p.vector, "payload": dict(p.payload or {})}
 
     def scroll(
-        self, collection_name: str, scroll_filter: models.Filter | None = None, **_: Any
+        self, collection_name: str, scroll_filter: models.Filter | None = None, **kwargs: Any
     ) -> Any:
+        self._check("scroll")
         store = self.collections[collection_name]
+        want_payload = bool(kwargs.get("with_payload"))
         hits = [
-            SimpleNamespace(id=pid)
+            SimpleNamespace(id=pid, payload=dict(rec["payload"]) if want_payload else None)
             for pid, rec in store.items()
             if _match(rec["payload"], scroll_filter)
         ]
@@ -105,6 +107,8 @@ class FakeLegacy:
         self.client = client
         self.collection_name = name
         self.fail_flag = False
+        self.fail_version: uuid.UUID | None = None
+        self.fail_once: set[uuid.UUID] = set()
         self.calls = 0
 
     def ensure_collection(self) -> None:
@@ -134,7 +138,10 @@ class FakeLegacy:
 
     def set_version_current(self, version_id: uuid.UUID, is_current: bool) -> None:
         self.calls += 1
-        if self.fail_flag:
+        if version_id in self.fail_once:
+            self.fail_once.discard(version_id)  # a transient failure: the next call succeeds
+            raise ConnectionError("legacy flag failed once")
+        if self.fail_flag or version_id == self.fail_version:
             raise ConnectionError("legacy flag failed")
         flt = models.Filter(
             must=[
@@ -352,3 +359,66 @@ def test_the_answer_path_refuses_to_query_a_missing_hybrid_collection() -> None:
     with pytest.raises(CollectionConfigError):
         verify_collection_v2(client, V2, 4)  # type: ignore[arg-type]
     assert not client.collection_exists(V2)  # verification never creates the collection
+
+
+def _flags(client: FakeQdrant, name: str) -> dict[str, bool]:
+    return {pid: rec["payload"]["is_current"] for pid, rec in client.points(name).items()}
+
+
+def test_a_version_that_was_current_is_restored_to_true() -> None:
+    """Reprocessing a current version: prior state True. If the legacy flip fails, the hybrid
+    flags must go back to True, not to False."""
+    index, client, legacy = make_index()
+    index.ensure_collection()
+    doc, ver = uuid.uuid4(), uuid.uuid4()
+    index.upsert_chunks(meta(uuid.uuid4(), doc, ver), chunks("a", "b"), vecs(2))
+    index.set_version_current(ver, True)
+    legacy.fail_flag = True
+    with pytest.raises(IndexWriteError):
+        index.set_version_current(ver, False)
+    assert set(_flags(client, V2).values()) == {True}
+
+
+def test_a_new_version_is_restored_to_false() -> None:
+    """Activating a new version: the prior state is False. When the legacy flip fails, the hybrid
+    flags must go back to False."""
+    index, client, legacy = make_index()
+    index.ensure_collection()
+    doc, ver = uuid.uuid4(), uuid.uuid4()
+    index.upsert_chunks(meta(uuid.uuid4(), doc, ver), chunks("a"), vecs(1))
+    legacy.fail_flag = True
+    with pytest.raises(IndexWriteError):
+        index.set_version_current(ver, True)
+    assert set(_flags(client, V2).values()) == {False}
+
+
+def test_a_mixed_prior_state_is_restored_point_by_point() -> None:
+    """Points of one version may disagree about is_current after an earlier partial failure.
+    A failed flip must return each point to its own previous value."""
+    index, client, legacy = make_index()
+    index.ensure_collection()
+    doc, ver = uuid.uuid4(), uuid.uuid4()
+    index.upsert_chunks(meta(uuid.uuid4(), doc, ver), chunks("a", "b", "c"), vecs(3))
+    ids = sorted(client.points(V2))
+    client.points(V2)[ids[0]]["payload"]["is_current"] = True
+    client.points(V2)[ids[1]]["payload"]["is_current"] = False
+    client.points(V2)[ids[2]]["payload"]["is_current"] = True
+    before = _flags(client, V2)
+    legacy.fail_flag = True
+    with pytest.raises(IndexWriteError):
+        index.set_version_current(ver, False)
+    assert _flags(client, V2) == before
+
+
+def test_the_recorded_state_is_read_before_any_write() -> None:
+    """If the prior state cannot be read, nothing is written in either collection."""
+    index, client, legacy = make_index()
+    index.ensure_collection()
+    doc, ver = uuid.uuid4(), uuid.uuid4()
+    index.upsert_chunks(meta(uuid.uuid4(), doc, ver), chunks("a"), vecs(1))
+    before = _flags(client, V2)
+    client.fail.add("scroll")
+    with pytest.raises(ConnectionError):
+        index.set_version_current(ver, True)
+    assert _flags(client, V2) == before
+    assert legacy.calls == 0

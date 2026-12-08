@@ -177,3 +177,40 @@ async def test_the_route_is_published_in_the_openapi_schema(make_app) -> None:  
     schema = make_app(FakeStore()).openapi()
     assert "/api/v1/answers" in schema["paths"]
     assert "post" in schema["paths"]["/api/v1/answers"]
+
+
+async def test_a_connectivity_failure_in_the_index_check_returns_503_not_500(  # type: ignore[no-untyped-def]
+    client: AsyncClient, session: AsyncSession, make_app
+) -> None:
+    admin, employee, dept = await org_with_employee(client, session, "api-conn")
+    await add_document(
+        session, admin.org_id, dept, "POL-INDEX"
+    )  # a readable document, so the index is needed
+
+    def unreachable() -> None:
+        raise ConnectionError("qdrant unreachable at 10.0.0.9")
+
+    service = AnswerService(retriever=FakeStore(), llm=FakeLLM([]), collection_check=unreachable)
+    resp = await ask(make_app(service), employee.token)
+    assert resp.status_code == 503
+    assert resp.json()["error"]["code"] == "service_unavailable"
+    assert "10.0.0.9" not in resp.text and "unreachable" not in resp.text
+
+
+async def test_a_configuration_error_in_the_index_check_returns_503(  # type: ignore[no-untyped-def]
+    client: AsyncClient, session: AsyncSession, make_app
+) -> None:
+    from nexusai.rag.hybrid import CollectionConfigError
+
+    admin, employee, dept = await org_with_employee(client, session, "api-cfg")
+    await add_document(
+        session, admin.org_id, dept, "POL-INDEX"
+    )  # a readable document, so the index is needed
+
+    def misconfigured() -> None:
+        raise CollectionConfigError("nexusai_documents_v2 does not exist")
+
+    service = AnswerService(retriever=FakeStore(), llm=FakeLLM([]), collection_check=misconfigured)
+    resp = await ask(make_app(service), employee.token)
+    assert resp.status_code == 503
+    assert resp.json()["error"]["code"] == "service_unavailable"
