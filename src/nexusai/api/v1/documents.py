@@ -1,12 +1,18 @@
 """Document endpoints (Task 5). Metadata only: no route returns file content."""
 
 import uuid
+from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, Form, Query, Request, UploadFile
 
 from nexusai.api.deps import PrincipalDep, SessionDep, SettingsDep
-from nexusai.api.schemas.documents import ClassificationIn, DocumentDetailOut, DocumentSummaryOut
+from nexusai.api.schemas.documents import (
+    ClassificationIn,
+    DocumentDetailOut,
+    DocumentSummaryOut,
+    IngestionStatusOut,
+)
 from nexusai.core.constants import Classification
 from nexusai.core.exceptions import BadRequestError, PermissionDeniedError
 from nexusai.core.pagination import Page, PageParams, page_params
@@ -56,6 +62,11 @@ async def upload_document(
     classification: Annotated[Classification, Form()],
     document_type: Annotated[str, Form(min_length=1, max_length=64)],
     title: Annotated[str | None, Form(max_length=300)] = None,
+    description: Annotated[str | None, Form(max_length=4000)] = None,
+    language: Annotated[str | None, Form(max_length=16)] = None,
+    declared_version: Annotated[str | None, Form(max_length=64)] = None,
+    effective_date: Annotated[date | None, Form()] = None,
+    expiration_date: Annotated[date | None, Form()] = None,
 ) -> DocumentDetailOut:
     limits = limits_from_settings(settings)
     enforce_declared_length(request, limits)
@@ -72,6 +83,11 @@ async def upload_document(
         document_type=document_type,
         title=title,
         max_attempts=settings.ingestion_max_attempts,
+        description=description,
+        language=language,
+        declared_version=declared_version,
+        effective_date=effective_date,
+        expiration_date=expiration_date,
     )
     return DocumentDetailOut.from_view(view)
 
@@ -127,6 +143,62 @@ async def get_document(
 ) -> DocumentDetailOut:
     view = await doc_service.get_document(session, actor, document_id)
     return DocumentDetailOut.from_view(view)
+
+
+@router.get(
+    "/{document_id}/status",
+    response_model=IngestionStatusOut,
+    summary="Get the latest document ingestion status",
+)
+async def get_document_status(
+    document_id: uuid.UUID, actor: ActorDep, session: SessionDep
+) -> IngestionStatusOut:
+    view = await doc_service.get_ingestion_status(session, actor, document_id)
+    return IngestionStatusOut.model_validate(view, from_attributes=True)
+
+
+@router.post(
+    "/{document_id}/retry",
+    response_model=IngestionStatusOut,
+    summary="Retry a failed ingestion job",
+)
+async def retry_document_ingestion(
+    document_id: uuid.UUID, actor: ActorDep, session: SessionDep
+) -> IngestionStatusOut:
+    view = await doc_service.retry_ingestion(session, actor, document_id)
+    return IngestionStatusOut.model_validate(view, from_attributes=True)
+
+
+@router.post(
+    "/{document_id}/reindex",
+    response_model=IngestionStatusOut,
+    summary="Re-index the latest document version",
+)
+async def reindex_document(
+    document_id: uuid.UUID,
+    actor: ActorDep,
+    session: SessionDep,
+    settings: SettingsDep,
+) -> IngestionStatusOut:
+    view = await doc_service.reindex_document(
+        session, actor, document_id, max_attempts=settings.ingestion_max_attempts
+    )
+    return IngestionStatusOut.model_validate(view, from_attributes=True)
+
+
+@router.delete(
+    "/{document_id}", status_code=204, summary="Delete document metadata, file, and vectors"
+)
+async def delete_document(
+    document_id: uuid.UUID,
+    request: Request,
+    actor: ActorDep,
+    session: SessionDep,
+    settings: SettingsDep,
+) -> None:
+    await doc_service.delete_document(
+        session, request.app.state.storage, settings, actor, document_id
+    )
 
 
 @router.post(

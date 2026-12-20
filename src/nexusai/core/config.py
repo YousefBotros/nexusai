@@ -45,6 +45,27 @@ class Settings(BaseSettings):
     max_upload_bytes: int = 25 * 1024 * 1024
     ingestion_lease_seconds: int = 300
     ingestion_max_attempts: int = 5
+    ingestion_retry_base_seconds: int = 30
+    ingestion_retry_max_seconds: int = 900
+    jina_api_key: str = ""
+    jina_embed_model: str = "jina-embeddings-v3"
+    jina_embed_dimensions: int = 1024
+    jina_embed_batch_size: int = 64
+    jina_base_url: str = "https://api.jina.ai"
+    # Generation and reranking (Phase 3). Defaults are inert: nothing calls a provider until set.
+    gemini_api_key: str = ""
+    gemini_model: str = "gemini-2.5-flash"
+    llm_timeout_seconds: float = 20.0
+    # Left empty on purpose: the reranker model name must be confirmed in Jina's documentation.
+    jina_rerank_model: str = ""
+    rerank_candidates: int = 30
+    rerank_top_k: int = 8
+    abstention_min_dense_score: float | None = None
+    abstention_min_evidence_chunks: int = 1
+    qdrant_collection: str = "nexusai_documents"
+    # Hybrid (dense + sparse, IDF) collection. The answer path reads only this collection.
+    qdrant_hybrid_collection: str = "nexusai_documents_v2"
+    chunking_strategy: str = "recursive"
     max_zip_entries: int = 2000
     max_zip_uncompressed_bytes: int = 200 * 1024 * 1024
     max_zip_ratio: int = 100

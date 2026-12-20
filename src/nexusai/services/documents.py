@@ -16,7 +16,7 @@ propagates. A crash between store and commit leaves an orphan; the Task 9 sweep 
 
 import uuid
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import date, datetime
 from typing import BinaryIO
 
 from sqlalchemy import func, select
@@ -40,6 +40,7 @@ from nexusai.core.exceptions import (
 )
 from nexusai.core.logging import request_id_ctx
 from nexusai.core.pagination import Page, PageParams
+from nexusai.db.models.access import DocumentAcl
 from nexusai.db.models.audit import AuditLog
 from nexusai.db.models.document import (
     Document,
@@ -152,6 +153,21 @@ class DocumentView:
     versions: list[VersionView] = field(default_factory=list)
 
 
+@dataclass(frozen=True)
+class IngestionJobView:
+    id: uuid.UUID
+    document_version_id: uuid.UUID
+    status: str
+    stage: str | None
+    attempts: int
+    max_attempts: int
+    last_error: str | None
+    next_retry_at: datetime | None
+    created_at: datetime
+    started_at: datetime | None
+    finished_at: datetime | None
+
+
 def _version_view(version: DocumentVersion) -> VersionView:
     return VersionView(
         id=version.id,
@@ -228,6 +244,7 @@ def _queued_version(
     content_type: str | None,
     stored: StoredObject,
     max_attempts: int,
+    declared_label: str | None = None,
 ) -> tuple[DocumentVersion, IngestionJob]:
     version_id = uuid.uuid4()
     version = DocumentVersion(
@@ -235,6 +252,7 @@ def _queued_version(
         org_id=org_id,
         document_id=document_id,
         version_number=version_number,
+        declared_label=declared_label,
         ingestion_status=IngestionStatus.QUEUED.value,
         is_current=False,
         filename=filename,
@@ -286,6 +304,11 @@ async def create_document(
     document_type: str,
     title: str | None,
     max_attempts: int,
+    description: str | None = None,
+    language: str | None = None,
+    declared_version: str | None = None,
+    effective_date: date | None = None,
+    expiration_date: date | None = None,
 ) -> DocumentView:
     """New document. Defaults: NEEDS_REVIEW access and UNDETERMINED lifecycle, so nothing is
     searchable until an explicit classification and an indexed current version exist."""
@@ -304,6 +327,11 @@ async def create_document(
             external_id=_new_external_id(),
             title=(title or filename.rsplit(".", 1)[0]).strip()[:300],
             document_type=document_type.strip(),
+            description=description.strip() if description else None,
+            language=language.strip() if language else None,
+            declared_version=declared_version.strip() if declared_version else None,
+            effective_date=effective_date,
+            expiration_date=expiration_date,
             classification=classification.value,
             access_level=AccessLevel.NEEDS_REVIEW.value,
             lifecycle_status=LifecycleStatus.UNDETERMINED.value,
@@ -320,6 +348,7 @@ async def create_document(
             content_type,
             stored,
             max_attempts,
+            declared_label=declared_version,
         )
         await DocumentVersionRepository(session, actor.org_id).add(version)
         session.add(job)
@@ -357,6 +386,17 @@ async def add_version(
 
     filename, stored = _store_upload(storage, actor.org_id, source, raw_filename, limits)
     try:
+        unchanged = await session.scalar(
+            select(DocumentVersion).where(
+                DocumentVersion.org_id == actor.org_id,
+                DocumentVersion.document_id == document.id,
+                DocumentVersion.content_sha256 == stored.sha256,
+                DocumentVersion.ingestion_status.in_(ACTIVE_STATUSES),
+            )
+        )
+        if unchanged is not None:
+            storage.delete(stored.key)
+            return await get_document(session, actor, document.id)
         await _reject_active_duplicate(session, actor, stored.sha256)
         latest = await session.scalar(
             select(func.max(DocumentVersion.version_number)).where(
@@ -396,7 +436,10 @@ async def get_document(session: AsyncSession, actor: Actor, document_id: uuid.UU
     versions = (
         await session.scalars(
             select(DocumentVersion)
-            .where(DocumentVersion.document_id == document.id)
+            .where(
+                DocumentVersion.org_id == actor.org_id,
+                DocumentVersion.document_id == document.id,
+            )
             .order_by(DocumentVersion.version_number)
         )
     ).all()
@@ -429,7 +472,10 @@ async def list_documents(
         rows = (
             await session.scalars(
                 select(DocumentVersion)
-                .where(DocumentVersion.document_id.in_(list(versions_by_document)))
+                .where(
+                    DocumentVersion.org_id == actor.org_id,
+                    DocumentVersion.document_id.in_(list(versions_by_document)),
+                )
                 .order_by(DocumentVersion.version_number)
             )
         ).all()
@@ -498,15 +544,263 @@ async def classify_document(
     return await get_document(session, actor, document.id)
 
 
+async def get_ingestion_status(
+    session: AsyncSession, actor: Actor, document_id: uuid.UUID
+) -> IngestionJobView:
+    document = await DocumentRepository(session, actor.org_id).require(document_id)
+    if not may_read_metadata(actor, document):
+        raise NotFoundError("Document not found")
+    version = await session.scalar(
+        select(DocumentVersion)
+        .where(
+            DocumentVersion.org_id == actor.org_id,
+            DocumentVersion.document_id == document.id,
+        )
+        .order_by(DocumentVersion.version_number.desc())
+        .limit(1)
+    )
+    if version is None:
+        raise NotFoundError("Ingestion job not found")
+    job = await session.scalar(
+        select(IngestionJob)
+        .where(
+            IngestionJob.org_id == actor.org_id,
+            IngestionJob.document_version_id == version.id,
+        )
+        .order_by(IngestionJob.created_at.desc())
+        .limit(1)
+    )
+    if job is None:
+        raise NotFoundError("Ingestion job not found")
+    return IngestionJobView(
+        id=job.id,
+        document_version_id=job.document_version_id,
+        status=job.status,
+        stage=job.stage,
+        attempts=job.attempts,
+        max_attempts=job.max_attempts,
+        last_error=job.last_error,
+        next_retry_at=job.next_retry_at,
+        created_at=job.created_at,
+        started_at=job.started_at,
+        finished_at=job.finished_at,
+    )
+
+
+async def retry_ingestion(
+    session: AsyncSession, actor: Actor, document_id: uuid.UUID
+) -> IngestionJobView:
+    document = await DocumentRepository(session, actor.org_id).require(document_id)
+    if not may_read_metadata(actor, document):
+        raise NotFoundError("Document not found")
+    if not may_upload(actor, document.department_id):
+        raise PermissionDeniedError("you may not retry ingestion for this document")
+    version = await session.scalar(
+        select(DocumentVersion)
+        .where(
+            DocumentVersion.org_id == actor.org_id,
+            DocumentVersion.document_id == document.id,
+        )
+        .order_by(DocumentVersion.version_number.desc())
+        .limit(1)
+    )
+    if version is None:
+        raise NotFoundError("Document version not found")
+    job = await session.scalar(
+        select(IngestionJob)
+        .where(
+            IngestionJob.org_id == actor.org_id,
+            IngestionJob.document_version_id == version.id,
+        )
+        .order_by(IngestionJob.created_at.desc())
+        .limit(1)
+        .with_for_update()
+    )
+    if job is None or job.status != JobStatus.FAILED.value:
+        raise ConflictError("only a failed ingestion job can be retried")
+    job.status = JobStatus.QUEUED.value
+    job.attempts = 0  # policy: a manual retry starts a fresh attempt budget
+    # last_error is kept so the previous failure stays visible for diagnosis
+    job.finished_at = None
+    job.lease_owner = None
+    job.lease_expires_at = None
+    if not version.is_current:
+        version.ingestion_status = IngestionStatus.QUEUED.value
+    await session.commit()
+    return await get_ingestion_status(session, actor, document.id)
+
+
+async def reindex_document(
+    session: AsyncSession, actor: Actor, document_id: uuid.UUID, *, max_attempts: int
+) -> IngestionJobView:
+    document = await DocumentRepository(session, actor.org_id).require(document_id)
+    if not may_read_metadata(actor, document):
+        raise NotFoundError("Document not found")
+    if not may_upload(actor, document.department_id):
+        raise PermissionDeniedError("you may not re-index this document")
+    version = await session.scalar(
+        select(DocumentVersion)
+        .where(
+            DocumentVersion.org_id == actor.org_id,
+            DocumentVersion.document_id == document.id,
+        )
+        .order_by(DocumentVersion.version_number.desc())
+        .limit(1)
+        .with_for_update()
+    )
+    if version is None:
+        raise NotFoundError("Document version not found")
+    active = await session.scalar(
+        select(IngestionJob)
+        .where(
+            IngestionJob.org_id == actor.org_id,
+            IngestionJob.document_version_id == version.id,
+            IngestionJob.status.in_([JobStatus.QUEUED.value, JobStatus.RUNNING.value]),
+        )
+        .with_for_update()
+    )
+    if active is not None:
+        raise ConflictError("this document version already has an active ingestion job")
+    job = IngestionJob(
+        org_id=actor.org_id,
+        document_version_id=version.id,
+        status=JobStatus.QUEUED.value,
+        max_attempts=max_attempts,
+        attempts=0,
+    )
+    session.add(job)
+    await session.commit()
+    return await get_ingestion_status(session, actor, document.id)
+
+
+async def delete_document(
+    session: AsyncSession,
+    storage: ObjectStorage,
+    settings: Settings,
+    actor: Actor,
+    document_id: uuid.UUID,
+) -> None:
+    document = await DocumentRepository(session, actor.org_id).require(document_id)
+    if not may_read_metadata(actor, document):
+        raise NotFoundError("Document not found")
+    if not may_upload(actor, document.department_id):
+        raise PermissionDeniedError("you may not delete this document")
+    versions = (
+        await session.scalars(
+            select(DocumentVersion).where(
+                DocumentVersion.org_id == actor.org_id,
+                DocumentVersion.document_id == document.id,
+            )
+        )
+    ).all()
+    version_ids = [version.id for version in versions]
+    jobs = (
+        (
+            await session.scalars(
+                select(IngestionJob)
+                .where(
+                    IngestionJob.org_id == actor.org_id,
+                    IngestionJob.document_version_id.in_(version_ids),
+                )
+                .with_for_update()
+            )
+        ).all()
+        if version_ids
+        else []
+    )
+    if any(job.status == JobStatus.RUNNING.value for job in jobs):
+        raise ConflictError("wait for active ingestion to finish before deleting this document")
+    storage_keys = [version.storage_key for version in versions if version.storage_key]
+
+    # Remove vectors first. If a later DB operation fails, the metadata remains and can be
+    # re-indexed; stale vectors can never remain searchable after a successful deletion.
+    from nexusai.ingestion.hybrid_index import build_hybrid_index
+
+    vectors = build_hybrid_index(settings)
+    try:
+        vectors.delete_document(document.id)
+    finally:
+        vectors.close()
+
+    for job in jobs:
+        await session.delete(job)
+    # Jobs reference versions with a foreign key that SQLAlchemy cannot order without a
+    # relationship, so flush the dependents before the rows they point to are deleted.
+    await session.flush()
+    grants = (
+        await session.scalars(
+            select(DocumentAcl).where(
+                DocumentAcl.org_id == actor.org_id, DocumentAcl.document_id == document.id
+            )
+        )
+    ).all()
+    for grant in grants:
+        await session.delete(grant)
+    edges = (
+        await session.scalars(
+            select(DocumentSupersession).where(
+                DocumentSupersession.org_id == actor.org_id,
+                (DocumentSupersession.older_document_id == document.id)
+                | (DocumentSupersession.newer_document_id == document.id),
+            )
+        )
+    ).all()
+    for edge in edges:
+        await session.delete(edge)
+    await session.flush()
+    for version in versions:
+        await session.delete(version)
+    await session.flush()
+    session.add(
+        AuditLog(
+            org_id=actor.org_id,
+            actor_user_id=actor.user_id,
+            action="document.deleted",
+            resource_type="document",
+            resource_id=str(document.id),
+            detail={"external_id": document.external_id, "version_count": len(versions)},
+            request_id=request_id_ctx.get(),
+        )
+    )
+    await session.delete(document)
+    await session.commit()
+    # The metadata is already gone, so a failed file removal must not be reported as a failed
+    # delete. Record each orphaned key in the audit trail for later cleanup.
+    orphaned: list[str] = []
+    for key in storage_keys:
+        try:
+            storage.delete(key)
+        except OSError:
+            orphaned.append(key)
+    if orphaned:
+        session.add(
+            AuditLog(
+                org_id=actor.org_id,
+                actor_user_id=actor.user_id,
+                action="document.storage_cleanup_pending",
+                resource_type="document",
+                resource_id=str(document.id),
+                detail={"orphaned_object_count": len(orphaned), "keys": orphaned},
+                request_id=request_id_ctx.get(),
+            )
+        )
+        await session.commit()
+
+
 __all__ = [
     "ACTIVE_STATUSES",
     "Actor",
     "DocumentView",
+    "IngestionJobView",
     "VersionView",
     "add_version",
     "classify_document",
     "create_document",
     "get_document",
+    "get_ingestion_status",
+    "retry_ingestion",
+    "reindex_document",
+    "delete_document",
     "limits_from_settings",
     "list_documents",
     "load_actor",

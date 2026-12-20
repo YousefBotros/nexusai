@@ -323,15 +323,22 @@ async def test_add_version_creates_version_two_and_keeps_classification(
     assert body["access_level"] == "NEEDS_REVIEW" and body["classification"] == "CONFIDENTIAL"
 
 
-async def test_add_version_with_content_already_active_is_409(client: AsyncClient, world) -> None:
+async def test_add_version_with_unchanged_content_is_a_noop(
+    client: AsyncClient, world, session: AsyncSession, settings: Settings
+) -> None:
     data = make_pdf(["unchanged"])
     created = await upload(client, world["admin"], name="a.pdf", data=data, department=world["hr"])
+    document_id = created.json()["id"]
     resp = await client.post(
-        f"/api/v1/documents/{created.json()['id']}/versions",
+        f"/api/v1/documents/{document_id}/versions",
         headers=world["admin"].headers,
         files={"file": ("a.pdf", data, "application/octet-stream")},
     )
-    assert resp.status_code == 409
+    assert resp.status_code == 201
+    assert len(resp.json()["versions"]) == 1
+    assert len(stored_files(settings)) == 1
+    jobs = (await session.scalars(select(IngestionJob))).all()
+    assert len(jobs) == 1
 
 
 # ---- permissions and scope -----------------------------------------------------
