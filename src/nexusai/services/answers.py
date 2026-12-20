@@ -8,7 +8,6 @@ from database records.
 from __future__ import annotations
 
 import logging
-import math
 import uuid
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
@@ -31,7 +30,7 @@ from nexusai.rag.compression import compress
 from nexusai.rag.dense import RetrievedChunk
 from nexusai.rag.hybrid import CollectionConfigError, HybridRetriever, verify_collection_v2
 from nexusai.rag.multi_query import MultiQueryRetriever
-from nexusai.rag.rerank import JinaReranker, RerankResult
+from nexusai.rag.rerank import JinaReranker, RerankResult, validated_order
 from nexusai.rag.rewrite import QueryRewriter, Turn
 from nexusai.rag.scope import RetrievalScope, resolve_scope
 
@@ -233,7 +232,7 @@ class AnswerService:
                 [c.text for c in candidates],
                 top_n=expected,
             )
-            order = _validated_order(ranked, count=len(candidates), expected=expected)
+            order = validated_order(ranked, count=len(candidates), expected=expected)
         except Exception as exc:  # documented fallback, see docstring
             logger.warning(
                 "reranker unavailable; answering with hybrid order (%s)", type(exc).__name__
@@ -324,28 +323,6 @@ class AnswerService:
             citations=tuple(citations.values()),
             rewritten_query=rewritten_query,
         )
-
-
-def _validated_order(results: Sequence[RerankResult], *, count: int, expected: int) -> list[int]:
-    """Accept a reranker answer only if it is complete and valid.
-
-    Complete: exactly `expected` results. Valid: each index is an int (not a bool) in range,
-    no index appears twice, and each score is a finite number. Anything else raises ValueError,
-    and the caller falls back to the hybrid order.
-    """
-    if len(results) != expected:
-        raise ValueError(f"reranker returned {len(results)} results, expected {expected}")
-    order: list[int] = []
-    for result in results:
-        index = result.index
-        if isinstance(index, bool) or not isinstance(index, int) or not 0 <= index < count:
-            raise ValueError("reranker returned an index outside the candidate list")
-        if not math.isfinite(result.score):
-            raise ValueError("reranker returned a non-finite score")
-        order.append(index)
-    if len(set(order)) != len(order):
-        raise ValueError("reranker returned a duplicate index")
-    return order
 
 
 def build_answer_service(settings: Settings) -> AnswerService | None:
