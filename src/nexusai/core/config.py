@@ -60,6 +60,9 @@ class Settings(BaseSettings):
     jina_rerank_model: str = ""
     rerank_candidates: int = 30
     rerank_top_k: int = 8
+    # Multi-query retrieval (P3-03). Off by default: retrieval is unchanged until this is enabled.
+    multi_query_enabled: bool = False
+    multi_query_variants: int = 3
     abstention_min_dense_score: float | None = None
     abstention_min_evidence_chunks: int = 1
     qdrant_collection: str = "nexusai_documents"

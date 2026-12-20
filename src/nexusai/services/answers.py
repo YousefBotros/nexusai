@@ -29,6 +29,7 @@ from nexusai.rag.abstention import AbstentionPolicy, decide
 from nexusai.rag.citations import Answer, render_citation, verify_answer
 from nexusai.rag.dense import RetrievedChunk
 from nexusai.rag.hybrid import CollectionConfigError, HybridRetriever, verify_collection_v2
+from nexusai.rag.multi_query import MultiQueryRetriever
 from nexusai.rag.rerank import JinaReranker, RerankResult
 from nexusai.rag.rewrite import QueryRewriter, Turn
 from nexusai.rag.scope import RetrievalScope, resolve_scope
@@ -345,8 +346,17 @@ def build_answer_service(settings: Settings) -> AnswerService | None:
             timeout_s=settings.llm_timeout_seconds,
         )
     llm = GeminiClient(api_key=settings.gemini_api_key, model=settings.gemini_model)
+    search: Retriever = retriever
+    if settings.multi_query_enabled:
+        # Same model client as generation; the scope and top_k pass through unchanged.
+        search = MultiQueryRetriever(
+            retriever,
+            llm,
+            n_variants=settings.multi_query_variants,
+            timeout_s=settings.llm_timeout_seconds,
+        )
     return AnswerService(
-        retriever=retriever,
+        retriever=search,
         llm=llm,
         rewriter=QueryRewriter(llm, timeout_s=settings.llm_timeout_seconds),
         timeout_s=settings.llm_timeout_seconds,
