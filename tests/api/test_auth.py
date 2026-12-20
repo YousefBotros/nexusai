@@ -2,13 +2,14 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 import jwt
+import pytest
 from httpx import AsyncClient
-from sqlalchemy import update
+from sqlalchemy import delete, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from tests.conftest import PASSWORD, Api
 
 from nexusai.core.config import Settings
-from nexusai.db.models.user import User
+from nexusai.db.models.user import User, UserRole
 
 
 async def test_register_login_and_call_protected_endpoint(api: Api, client: AsyncClient) -> None:
@@ -174,3 +175,33 @@ async def test_token_for_unknown_user_rejected(client: AsyncClient, settings: Se
     )
     resp = await client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {token}"})
     assert resp.status_code == 401
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason=(
+        "Roles come from JWT claims, so revocation waits for token expiry. "
+        "Tracked in docs/execution-plan.md (P5 role freshness)."
+    ),
+)
+async def test_removed_role_takes_effect_immediately(
+    api: Api, client: AsyncClient, session: AsyncSession
+) -> None:
+    t = await api.register("Org", "admin@x.com")
+
+    # The user initially has organization admin access.
+    initial = await client.get("/api/v1/users", headers=t.headers)
+    assert initial.status_code == 200
+
+    # Remove the user's role assignment.
+    await session.execute(
+        delete(UserRole).where(
+            UserRole.user_id == t.user_id,
+            UserRole.org_id == t.org_id,
+        )
+    )
+    await session.commit()
+
+    # The same access token must no longer grant admin access.
+    response = await client.get("/api/v1/users", headers=t.headers)
+    assert response.status_code == 403
