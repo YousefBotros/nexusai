@@ -136,7 +136,7 @@ def _compress_text(text: str, terms: frozenset[str], max_sentences: int) -> str:
     return " ".join(sentences[index] for index, _ in sorted(best))
 
 
-def _estimate_tokens(text: str) -> int:
+def estimate_tokens(text: str) -> int:
     return math.ceil(len(text) / CHARS_PER_TOKEN)
 
 
@@ -168,7 +168,7 @@ def compress(
     kept: list[RetrievedChunk] = []
     used = 0
     for chunk in compressed:
-        cost = _estimate_tokens(chunk.text)
+        cost = estimate_tokens(chunk.text)
         if used + cost > token_budget:
             if not kept:
                 limit = token_budget * CHARS_PER_TOKEN
