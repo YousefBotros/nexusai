@@ -58,7 +58,7 @@
 
 | ID | Decision | Recommendation |
 |----|----------|----------------|
-| **D1** | **New dependencies.** Runtime: `langgraph`, `langgraph-checkpoint-postgres`, `psycopg[binary]` (needed by the checkpointer), `streamlit`, `prometheus-client`. Dev: `locust`. Optional Tier 2: `sentry-sdk`; `opentelemetry-sdk` + `-exporter-otlp` + `-instrumentation-fastapi`/`-httpx`. Tooling outside the project: Terraform CLI in `~/.local/bin`. | Approve the runtime and dev list. Approve Sentry. **Skip OpenTelemetry** (6 packages + a trace backend); use request-ID logs + Prometheus. |
+| **D1** | **New dependencies.** Runtime: `langgraph`, `langgraph-checkpoint-postgres`, `psycopg[binary]` (needed by the checkpointer), `jinja2` (UI templates; HTMX is one vendored JS file, no Node), `prometheus-client`. Dev: `locust`. Optional Tier 2: `sentry-sdk`; `opentelemetry-sdk` + `-exporter-otlp` + `-instrumentation-fastapi`/`-httpx`. Tooling outside the project: Terraform CLI in `~/.local/bin`. | Approve the runtime and dev list. Approve Sentry. **Skip OpenTelemetry** (6 packages + a trace backend); use request-ID logs + Prometheus. |
 | **D2** | **Fix role freshness (AUTH):** read roles from Postgres on every request for every endpoint, like the document endpoints already do. Costs one indexed query per request. | Yes, first ticket of Phase 5 (P5-01). |
 | **D3** | **One full re-index**, structure-aware (AMD-022), of all 100 documents into a staging collection, validated, then promoted to `nexusai_documents_v2`. This also finishes the 54 unindexed documents, so the corpus is embedded only once. **LIVE (Jina).** | Yes. Estimated a few cents to under $1 of Jina embeddings (~3k chunks); exact estimate given before running. |
 | **D4** | **Reranker model:** set `JINA_RERANK_MODEL=jina-reranker-v2-base-multilingual` (Jina's general-purpose reranker; the name is confirmed with one live call before use). | Yes. |
@@ -147,7 +147,7 @@ Each ticket lists acceptance criteria (AC). "Tests" always means new tests that 
 | P6-03 | **Structured extraction:** Pydantic `ExpenseRequest`/`Receipt`; from text (LLM JSON mode), CSV, and PDF receipts (existing parser → LLM); missing-field and confidence report. | H | |
 | P6-04 | **Rules engine** (deterministic, never the LLM): category limits loaded from the corpus policy tables, per diem, submission window, receipt required above a threshold, duplicate-claim check. Boundary-value tests. | S | |
 | P6-05 | **Wire into the agent:** extract → validate → (fail: explain what's missing) → approval gate (approver must be a manager of that org/department; approval expiry) → submit with idempotency key and retry/backoff → `submission_retrying`/`failed` with manual resume, never double-submitting → notify → audit. | S | AUTH |
-| P6-06 | **Streamlit UI** (`apps/ui`): login, chat with streaming, approvals inbox, run viewer, document list/upload. | H | DEP |
+| P6-06 | **Web UI** (`apps/ui`, FastAPI + Jinja2 + HTMX, owner decision 2026-12-21): a separate small app that calls the API. Pages: login, chat with streamed stages and citations (SSE), approvals inbox, live run viewer (SSE), document list/upload. Session cookie is HttpOnly + SameSite=Strict with CSRF tokens on every form (Sonnet does this part). | H (+S for auth) | DEP, AUTH |
 | P6-07 | **End-to-end tests** with the mock ERP: happy path, rule rejection, ERP failure + resume, duplicate submission, unauthorized approver. | S | |
 | P6-08 | ADR-0014 ("LLM proposes, code validates, human approves, API executes"). | O | |
 
@@ -234,4 +234,4 @@ Everything else (all unit, API, integration and CI tests) uses the fake LLM and 
 
 ## 8. Honest timing
 
-There are 65 tickets. With delegation and the review gates, expect **3–4 working days of wall time**, not 2. The long poles are review loops on S tickets and waiting for live-run approvals. If time runs short, the cut order is §4 first, then P8-05, P9-06, P9-07, P7-07, P6-06 polish, never the items the master plan marks "never cut".
+There are 65 tickets. With delegation and the review gates, expect **3–4 working days of wall time**, not 2. The long poles are review loops on S tickets and waiting for live-run approvals. If time runs short, the cut order is §4 first, then P8-05, P9-06, P9-07, P7-07, UI polish in P6-06, never the items the master plan marks "never cut".
