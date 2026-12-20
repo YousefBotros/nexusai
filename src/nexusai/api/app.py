@@ -1,6 +1,7 @@
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
 from sqlalchemy.ext.asyncio import AsyncEngine
@@ -15,10 +16,12 @@ from nexusai.core.constants import API_V1_PREFIX
 from nexusai.core.health import ReadinessCheck, build_default_checks
 from nexusai.core.logging import configure_logging
 from nexusai.db.session import create_engine, create_session_factory
+from nexusai.storage import LocalObjectStorage
 
 OPENAPI_TAGS = [
     {"name": "auth", "description": "Registration, login and the current user."},
     {"name": "users", "description": "User management within the caller's organization."},
+    {"name": "documents", "description": "Upload, versions, metadata and classification (Task 5)."},
     {"name": "health", "description": "Liveness and readiness probes."},
 ]
 
@@ -51,6 +54,7 @@ def create_app(
     app.state.settings = settings
     app.state.engine = engine
     app.state.session_factory = create_session_factory(engine)
+    app.state.storage = LocalObjectStorage(Path(settings.storage_root))
     app.state.readiness_checks = (
         readiness_checks if readiness_checks is not None else build_default_checks(settings, engine)
     )

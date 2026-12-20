@@ -4,7 +4,7 @@ Enterprise intelligence and agentic workflow platform: document intelligence,
 advanced RAG with citations, LangGraph agents with human approval, multi-tenant
 security, evaluation, observability, and cloud deployment.
 
-**Status:** Phase 1 (backend foundation). See [docs/project-plan.md](docs/project-plan.md) for the full plan.
+**Status:** Phase 2, Tasks 1-2 (document identity, versions, supersession and access schema). See [docs/project-plan.md](docs/project-plan.md) for the full plan.
 
 ## Repository layout
 
@@ -31,6 +31,28 @@ Demo login (dev only): `org_admin@acmebank.example.com` / `ChangeMe-Demo-1!`
 In Swagger, use **Authorize** with the email as the username.
 
 Run `make help` for all targets. Architecture decisions live in [docs/adr/](docs/adr/).
+
+## Data model (Phase 2, Tasks 1-2)
+
+- `documents` (manifest identity), `document_versions` (ingestion history), `ingestion_jobs`,
+  `document_supersessions` (edges between documents), `document_acl` (explicit grants).
+- Migration `0003` refuses to run if `documents` holds rows or is referenced; its downgrade restores the Phase 1 table exactly.
+- Access rules: [ADR-0012](docs/adr/0012-fail-closed-document-authorization.md). Versioning: [ADR-0006](docs/adr/0006-document-identity-versions-supersession.md).
+- Deviations from the master plan: [docs/plan-amendments.md](docs/plan-amendments.md).
+
+## Documents API (Phase 2, Task 5)
+
+| Endpoint | Who | Purpose |
+|----------|-----|---------|
+| `POST /api/v1/documents` | org_admin; dept_admin (own department) | Upload a new document. Returns 201, or 409 for identical active content. |
+| `POST /api/v1/documents/{id}/versions` | org_admin; dept_admin (own department) | Add a version. Returns 201. |
+| `GET /api/v1/documents` | org_admin (organization); dept_admin (own department) | Metadata list, paginated. |
+| `GET /api/v1/documents/{id}` | same as above | Metadata and version history. Never file content. |
+| `POST /api/v1/documents/{id}/classification` | org_admin only | Change access level and lifecycle. Requires a reason. Audited. |
+
+Defaults for every upload: access `NEEDS_REVIEW`, lifecycle `UNDETERMINED`, nothing searchable.
+Files are stored under `STORAGE_ROOT`. Limits are set with `MAX_UPLOAD_BYTES` and the `MAX_ZIP_*` variables.
+Permissions are temporary until Phase 5 RBAC (AMD-013).
 
 ## API (Phase 1)
 

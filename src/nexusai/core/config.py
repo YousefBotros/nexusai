@@ -40,6 +40,15 @@ class Settings(BaseSettings):
 
     health_check_timeout_seconds: float = 2.0
 
+    # Document ingestion (Phase 2)
+    storage_root: str = "./storage"
+    max_upload_bytes: int = 25 * 1024 * 1024
+    ingestion_lease_seconds: int = 300
+    ingestion_max_attempts: int = 5
+    max_zip_entries: int = 2000
+    max_zip_uncompressed_bytes: int = 200 * 1024 * 1024
+    max_zip_ratio: int = 100
+
     @model_validator(mode="after")
     def _validate_secrets(self) -> "Settings":
         if self.app_env is Environment.PROD:

@@ -1,7 +1,9 @@
 import uuid
 from datetime import datetime
+from enum import StrEnum
+from typing import Any
 
-from sqlalchemy import JSON, DateTime, ForeignKey, MetaData, Uuid, func
+from sqlalchemy import JSON, DateTime, ForeignKey, MetaData, Uuid, func, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -15,6 +17,17 @@ NAMING_CONVENTION = {
 
 # Portable JSON; JSONB on Postgres.
 JSONType = JSON().with_variant(JSONB(), "postgresql")
+
+
+def check_in(column: str, enum_cls: type[StrEnum]) -> str:
+    """SQL `col IN ('A', 'B')` built from an enum, so DB CHECKs follow the code enums."""
+    values = ", ".join(f"'{member.value}'" for member in enum_cls)
+    return f"{column} IN ({values})"
+
+
+def partial(where_sql: str) -> dict[str, Any]:
+    """Partial-index predicate for Postgres (enforced) and SQLite (used in tests)."""
+    return {"postgresql_where": text(where_sql), "sqlite_where": text(where_sql)}
 
 
 class Base(DeclarativeBase):
