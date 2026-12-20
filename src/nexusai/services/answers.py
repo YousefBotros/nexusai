@@ -30,6 +30,7 @@ from nexusai.rag.citations import Answer, render_citation, verify_answer
 from nexusai.rag.dense import RetrievedChunk
 from nexusai.rag.hybrid import CollectionConfigError, HybridRetriever, verify_collection_v2
 from nexusai.rag.rerank import JinaReranker, RerankResult
+from nexusai.rag.rewrite import QueryRewriter, Turn
 from nexusai.rag.scope import RetrievalScope, resolve_scope
 
 DEFAULT_TOP_K = 8
@@ -75,10 +76,13 @@ class AnswerResult:
     answer: str | None
     claims: tuple[AnswerClaim, ...] = ()
     citations: tuple[Citation, ...] = field(default=())
+    rewritten_query: str | None = None
 
 
-def _abstain(reason: str) -> AnswerResult:
-    return AnswerResult(status="abstained", reason=reason, answer=None)
+def _abstain(reason: str, rewritten_query: str | None = None) -> AnswerResult:
+    return AnswerResult(
+        status="abstained", reason=reason, answer=None, rewritten_query=rewritten_query
+    )
 
 
 def _sanitize(text: str) -> str:
@@ -145,6 +149,7 @@ class AnswerService:
         candidates: int = DEFAULT_CANDIDATES,
         reranker: Reranker | None = None,
         collection_check: Callable[[], None] | None = None,
+        rewriter: QueryRewriter | None = None,
     ) -> None:
         if top_k < 1:
             raise ValueError("top_k must be at least 1")
@@ -160,6 +165,7 @@ class AnswerService:
         self._candidates = candidates
         self._reranker = reranker
         self._collection_check = collection_check
+        self._rewriter = rewriter
         self._collection_ready = False
 
     def _retrieve(self, question: str, scope: RetrievalScope) -> list[RetrievedChunk]:
@@ -206,20 +212,35 @@ class AnswerService:
         return [candidates[i] for i in order][: self._top_k]
 
     async def answer(
-        self, session: AsyncSession, *, org_id: uuid.UUID, user_id: uuid.UUID, question: str
+        self,
+        session: AsyncSession,
+        *,
+        org_id: uuid.UUID,
+        user_id: uuid.UUID,
+        question: str,
+        history: Sequence[Turn] = (),
     ) -> AnswerResult:
         scope = await resolve_scope(session, org_id=org_id, user_id=user_id)
         if scope.is_empty:
+            # Checked before rewriting, so a caller who can read nothing never costs a model call.
             return _abstain("no_evidence")
-        chunks = self._retrieve(question, scope)
+        query = question
+        rewritten_query: str | None = None
+        if self._rewriter is not None and history:
+            # The rewrite only yields search/prompt text; the scope above came from the token.
+            rewrite = self._rewriter.rewrite(question, history)
+            query = rewrite.query
+            if rewrite.rewritten:
+                rewritten_query = rewrite.query
+        chunks = self._retrieve(query, scope)
         if decide(self._policy, chunks).abstain:
-            return _abstain("no_evidence")
+            return _abstain("no_evidence", rewritten_query)
 
         titles = await _titles(session, org_id, {c.document_id for c in chunks})
         context, included = render_context(chunks, titles, self._max_context_chars)
         if not included:
-            return _abstain("no_evidence")
-        user_text = self._prompt.render_user(context=context, question=_sanitize(question))
+            return _abstain("no_evidence", rewritten_query)
+        user_text = self._prompt.render_user(context=context, question=_sanitize(query))
         try:
             response = self._llm.complete(
                 system=self._prompt.system, user=user_text, json_mode=True, timeout_s=self._timeout
@@ -230,14 +251,14 @@ class AnswerService:
         try:
             parsed = Answer.model_validate_json(response.text)
         except (ValidationError, ValueError):
-            return _abstain("malformed_model_output")
+            return _abstain("malformed_model_output", rewritten_query)
         if parsed.insufficient:
-            return _abstain("insufficient_evidence")
+            return _abstain("insufficient_evidence", rewritten_query)
 
         by_point = {c.point_id: c for c in included}
         verified = verify_answer(parsed, by_point, titles)
         if not verified.answerable:
-            return _abstain("no_verified_citations")
+            return _abstain("no_verified_citations", rewritten_query)
 
         citations: dict[str, Citation] = {}
         claims: list[AnswerClaim] = []
@@ -264,6 +285,7 @@ class AnswerService:
             answer=" ".join(c.text for c in claims),
             claims=tuple(claims),
             citations=tuple(citations.values()),
+            rewritten_query=rewritten_query,
         )
 
 
@@ -322,9 +344,11 @@ def build_answer_service(settings: Settings) -> AnswerService | None:
             base_url=settings.jina_base_url,
             timeout_s=settings.llm_timeout_seconds,
         )
+    llm = GeminiClient(api_key=settings.gemini_api_key, model=settings.gemini_model)
     return AnswerService(
         retriever=retriever,
-        llm=GeminiClient(api_key=settings.gemini_api_key, model=settings.gemini_model),
+        llm=llm,
+        rewriter=QueryRewriter(llm, timeout_s=settings.llm_timeout_seconds),
         timeout_s=settings.llm_timeout_seconds,
         top_k=settings.rerank_top_k,
         candidates=settings.rerank_candidates,

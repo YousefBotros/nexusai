@@ -93,12 +93,16 @@ async def test_an_unanswerable_question_abstains_through_the_api(  # type: ignor
     llm = FakeLLM([])
     resp = await ask(make_app(AnswerService(retriever=FakeStore(), llm=llm)), employee.token)
     assert resp.status_code == 200
-    assert resp.json() == {
+    body = resp.json()
+    conversation_id = body.pop("conversation_id")
+    assert uuid.UUID(conversation_id)
+    assert body == {
         "status": "abstained",
         "reason": "no_evidence",
         "answer": None,
         "claims": [],
         "citations": [],
+        "rewritten_query": None,
     }
     assert llm.calls == []
 
