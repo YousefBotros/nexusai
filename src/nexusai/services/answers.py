@@ -27,6 +27,7 @@ from nexusai.llm.gemini import GeminiClient
 from nexusai.llm.prompts import PromptTemplate, load_prompt
 from nexusai.rag.abstention import AbstentionPolicy, decide
 from nexusai.rag.citations import Answer, render_citation, verify_answer
+from nexusai.rag.compression import compress
 from nexusai.rag.dense import RetrievedChunk
 from nexusai.rag.hybrid import CollectionConfigError, HybridRetriever, verify_collection_v2
 from nexusai.rag.multi_query import MultiQueryRetriever
@@ -151,9 +152,13 @@ class AnswerService:
         reranker: Reranker | None = None,
         collection_check: Callable[[], None] | None = None,
         rewriter: QueryRewriter | None = None,
+        compress_context: bool = False,
+        context_token_budget: int = 2000,
     ) -> None:
         if top_k < 1:
             raise ValueError("top_k must be at least 1")
+        if context_token_budget < 1:
+            raise ValueError("context_token_budget must be at least 1")
         self._retriever = retriever
         self._llm = llm
         self._prompt = prompt or load_prompt("answer_generate", "v1")
@@ -167,6 +172,8 @@ class AnswerService:
         self._reranker = reranker
         self._collection_check = collection_check
         self._rewriter = rewriter
+        self._compress_context = compress_context
+        self._context_token_budget = context_token_budget
         self._collection_ready = False
 
     def _retrieve(self, question: str, scope: RetrievalScope) -> list[RetrievedChunk]:
@@ -236,6 +243,9 @@ class AnswerService:
         chunks = self._retrieve(query, scope)
         if decide(self._policy, chunks).abstain:
             return _abstain("no_evidence", rewritten_query)
+        if self._compress_context:
+            # Abstention judged the full retrieval above; compression only trims the prompt text.
+            chunks = compress(chunks, query, token_budget=self._context_token_budget)
 
         titles = await _titles(session, org_id, {c.document_id for c in chunks})
         context, included = render_context(chunks, titles, self._max_context_chars)
@@ -364,4 +374,6 @@ def build_answer_service(settings: Settings) -> AnswerService | None:
         candidates=settings.rerank_candidates,
         reranker=reranker,
         collection_check=lambda: verify_collection_v2(qdrant, hybrid, dense_size),
+        compress_context=settings.context_compression_enabled,
+        context_token_budget=settings.context_token_budget,
     )
