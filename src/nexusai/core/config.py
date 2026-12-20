@@ -63,6 +63,9 @@ class Settings(BaseSettings):
     # Multi-query retrieval (P3-03). Off by default: retrieval is unchanged until this is enabled.
     multi_query_enabled: bool = False
     multi_query_variants: int = 3
+    # Context compression (P3-04). Off by default: the prompt holds whole chunks until this is on.
+    context_compression_enabled: bool = False
+    context_token_budget: int = 2000
     abstention_min_dense_score: float | None = None
     abstention_min_evidence_chunks: int = 1
     qdrant_collection: str = "nexusai_documents"
