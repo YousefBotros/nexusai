@@ -64,3 +64,48 @@ Permissions are temporary until Phase 5 RBAC (AMD-013).
 | `GET /api/v1/users` | Paginated users of the caller's org (`org_admin`, `auditor`) |
 | `POST /api/v1/users` | Add a user to the caller's org (`org_admin`) |
 | `GET /health/live`, `GET /health/ready` | Liveness / readiness (Postgres, Redis, Qdrant) |
+
+
+## Phase 2 document ingestion
+
+Uploads are stored locally and create a Postgres `document_versions` row plus an
+`ingestion_jobs` row. Start the API and the Celery worker (with its periodic dispatcher):
+
+```bash
+uv lock
+uv sync
+make up
+make migrate
+make seed
+make seed-docs
+# In one terminal
+make run
+# In another terminal
+make worker
+```
+
+Configure `JINA_API_KEY` before ingesting. The default embedding configuration is
+`jina-embeddings-v3`, 1024 dimensions, using the `retrieval.passage` task. Qdrant creates
+a `nexusai_documents` collection with dense cosine vectors and a reserved sparse vector
+for Phase 3. A collection marker pins the embedding model and dimension; a mismatch is rejected.
+Re-indexing with a different embedding model or dimension requires a new collection and a
+controlled re-index; do not silently change these settings on an existing collection.
+
+`make seed-docs` loads the 100 manifest-backed synthetic files and queues one ingestion job per
+document. It is idempotent by manifest document ID. `eval/datasets/golden_v0.jsonl` contains
+40 source-labelled answerable, unanswerable, version-conflict, authorization, and prompt-injection
+checks. Restricted documents are not granted to roles by guessing from free-text audience
+descriptions; they remain inaccessible until explicit ACL grants are added.
+
+The worker claims jobs with a Postgres lease, writes deterministic Qdrant point IDs, and
+periodically recovers queued or expired-lease jobs. The Make target uses Celery's `solo` pool
+for a simple Windows-compatible local worker; use a production worker pool and a separate Beat
+process when deploying on Linux. Re-uploading identical active content to the same document
+does not create another version. Check `GET /api/v1/documents/{id}/status`,
+retry failed work with `POST /api/v1/documents/{id}/retry`, and re-index with
+`POST /api/v1/documents/{id}/reindex`. `DELETE /api/v1/documents/{id}` removes its vectors,
+metadata, and stored file.
+
+Document access grants remain authoritative in Postgres. Qdrant does not receive ACL role or
+user grants; future retrieval must resolve readable document IDs before querying the vector
+collection (ADR-0012).

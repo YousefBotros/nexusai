@@ -1,4 +1,4 @@
-"""Document ingestion. Task 3 provides parsing only: bytes in, ParsedDocument out."""
+"""Document parsing, cleaning, chunking, and deterministic processing stages."""
 
 from nexusai.ingestion.base import DocumentParser
 from nexusai.ingestion.errors import (
@@ -13,6 +13,7 @@ from nexusai.ingestion.errors import (
     UnsupportedFormatError,
 )
 from nexusai.ingestion.models import Block, ParsedDocument, TableBlock, TextBlock
+from nexusai.ingestion.pipeline import ProcessedDocument, process_document
 from nexusai.ingestion.registry import ParserRegistry, default_registry, parse_document
 
 __all__ = [
@@ -27,10 +28,12 @@ __all__ = [
     "MalformedDocumentError",
     "ParseError",
     "ParsedDocument",
+    "ProcessedDocument",
     "ParserRegistry",
     "TableBlock",
     "TextBlock",
     "UnsupportedFormatError",
     "default_registry",
     "parse_document",
+    "process_document",
 ]

@@ -1,0 +1,29 @@
+"""Celery task entry points.
+
+The database is the only retry scheduler (`ingestion_jobs.next_retry_at`). Celery executes what
+the dispatcher sends; it does not retry on its own, so the two schedulers cannot race.
+`acks_late` and `reject_on_worker_lost` mean a task whose worker dies is redelivered, and the
+database lease decides whether the redelivered run may proceed.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import uuid
+
+from nexusai.ingestion.runner import dispatch_pending_jobs, process_ingestion_job
+from nexusai.workers.celery_app import celery_app
+
+
+@celery_app.task(
+    name="nexusai.process_ingestion_job",
+    acks_late=True,
+    reject_on_worker_lost=True,
+)
+def process_ingestion_job_task(job_id: str) -> str:
+    return asyncio.run(process_ingestion_job(uuid.UUID(job_id)))
+
+
+@celery_app.task(name="nexusai.dispatch_pending_ingestion_jobs")
+def dispatch_pending_ingestion_jobs_task() -> int:
+    return asyncio.run(dispatch_pending_jobs())

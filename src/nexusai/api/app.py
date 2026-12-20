@@ -21,7 +21,10 @@ from nexusai.storage import LocalObjectStorage
 OPENAPI_TAGS = [
     {"name": "auth", "description": "Registration, login and the current user."},
     {"name": "users", "description": "User management within the caller's organization."},
-    {"name": "documents", "description": "Upload, versions, metadata and classification (Task 5)."},
+    {
+        "name": "documents",
+        "description": "Upload, versions, metadata, ingestion status, and classification.",
+    },
     {"name": "health", "description": "Liveness and readiness probes."},
 ]
 
@@ -52,6 +55,7 @@ def create_app(
         lifespan=lifespan,
     )
     app.state.settings = settings
+    app.state.answer_service = None  # built lazily from settings unless a test injects one
     app.state.engine = engine
     app.state.session_factory = create_session_factory(engine)
     app.state.storage = LocalObjectStorage(Path(settings.storage_root))
