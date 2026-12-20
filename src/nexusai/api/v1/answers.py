@@ -7,6 +7,7 @@ contains the question and nothing else that could influence authorization.
 from __future__ import annotations
 
 import logging
+import uuid
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Request
@@ -20,6 +21,7 @@ from nexusai.services.answers import (
     AnswerUnavailableError,
     build_answer_service,
 )
+from nexusai.services.conversations import answer_in_conversation
 
 router = APIRouter(prefix="/answers", tags=["answers"])
 logger = logging.getLogger(__name__)
@@ -28,6 +30,7 @@ logger = logging.getLogger(__name__)
 class AnswerRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     question: str = Field(min_length=1, max_length=1000)
+    conversation_id: uuid.UUID | None = None
 
 
 class CitationOut(BaseModel):
@@ -49,6 +52,8 @@ class AnswerOut(BaseModel):
     answer: str | None
     claims: list[ClaimOut]
     citations: list[CitationOut]
+    conversation_id: str
+    rewritten_query: str | None
 
 
 def get_answer_service(request: Request, settings: SettingsDep) -> AnswerService:
@@ -64,7 +69,7 @@ def get_answer_service(request: Request, settings: SettingsDep) -> AnswerService
 AnswerServiceDep = Annotated[AnswerService, Depends(get_answer_service)]
 
 
-def _to_out(result: AnswerResult) -> AnswerOut:
+def _to_out(result: AnswerResult, conversation_id: uuid.UUID) -> AnswerOut:
     return AnswerOut(
         status=result.status,
         reason=result.reason,
@@ -80,6 +85,8 @@ def _to_out(result: AnswerResult) -> AnswerOut:
             )
             for c in result.citations
         ],
+        conversation_id=str(conversation_id),
+        rewritten_query=result.rewritten_query,
     )
 
 
@@ -91,14 +98,16 @@ async def create_answer(
     service: AnswerServiceDep,
 ) -> AnswerOut:
     try:
-        result = await service.answer(
+        outcome = await answer_in_conversation(
             session,
+            service,
             org_id=principal.org_id,
             user_id=principal.user_id,
             question=body.question,
+            conversation_id=body.conversation_id,
         )
     except AnswerUnavailableError as exc:
         # Log the type only; the message and any provider detail stay out of the response.
         logger.warning("answer pipeline unavailable: %s", type(exc.__cause__).__name__)
         raise ServiceUnavailableError() from exc
-    return _to_out(result)
+    return _to_out(outcome.result, outcome.conversation_id)
