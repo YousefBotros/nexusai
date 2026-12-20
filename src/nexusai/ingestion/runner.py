@@ -500,6 +500,10 @@ async def process_ingestion_job(
             )
             return "failed_permanent" if outcome != "lease_lost" else "lease_lost"
         except Exception as exc:
+            logger.exception(
+                "ingestion stage failed",
+                extra={"job_id": str(job.id), "stage": job.stage},
+            )
             outcome = await _finish_failure(
                 factory, job.id, version.id, owner, exc, permanent=False, settings=settings
             )
