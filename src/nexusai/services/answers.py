@@ -43,6 +43,21 @@ _UNTRUSTED_TAGS = ("<untrusted>", "</untrusted>")
 DEFAULT_CANDIDATES = 30
 logger = logging.getLogger(__name__)
 
+Stage = Literal["rewrite", "retrieve", "rerank", "generate", "verify"]
+# Order in which stages can run; a stage is reported only if it actually runs.
+STAGES: tuple[Stage, ...] = ("rewrite", "retrieve", "rerank", "generate", "verify")
+StageCallback = Callable[[Stage], None]
+
+
+def _notify(on_stage: StageCallback | None, stage: Stage) -> None:
+    """Report progress. A broken observer must never break the answer, so log the type only."""
+    if on_stage is None:
+        return
+    try:
+        on_stage(stage)
+    except Exception as exc:
+        logger.warning("stage callback failed (%s): %s", stage, type(exc).__name__)
+
 
 class Retriever(Protocol):
     def search(self, query: str, scope: RetrievalScope, *, top_k: int) -> list[RetrievedChunk]: ...
@@ -176,7 +191,12 @@ class AnswerService:
         self._context_token_budget = context_token_budget
         self._collection_ready = False
 
-    def _retrieve(self, question: str, scope: RetrievalScope) -> list[RetrievedChunk]:
+    def _retrieve(
+        self,
+        question: str,
+        scope: RetrievalScope,
+        on_stage: StageCallback | None = None,
+    ) -> list[RetrievedChunk]:
         """Hybrid candidates, optionally reranked. Never falls back to another collection.
 
         Fallback policy: if reranking fails, the hybrid order is kept and a warning is logged. The
@@ -197,6 +217,7 @@ class AnswerService:
                 )
                 raise AnswerUnavailableError("search index is temporarily unavailable") from exc
             self._collection_ready = True
+        _notify(on_stage, "retrieve")
         fetch_k = max(self._candidates, self._top_k) if self._reranker is not None else self._top_k
         try:
             candidates = self._retriever.search(question, scope, top_k=fetch_k)
@@ -204,6 +225,7 @@ class AnswerService:
             raise AnswerUnavailableError("retrieval is temporarily unavailable") from exc
         if self._reranker is None or len(candidates) <= 1:
             return candidates[: self._top_k]
+        _notify(on_stage, "rerank")
         try:
             expected = min(self._top_k, len(candidates))
             ranked = self._reranker.rerank(
@@ -227,6 +249,7 @@ class AnswerService:
         user_id: uuid.UUID,
         question: str,
         history: Sequence[Turn] = (),
+        on_stage: StageCallback | None = None,
     ) -> AnswerResult:
         scope = await resolve_scope(session, org_id=org_id, user_id=user_id)
         if scope.is_empty:
@@ -236,11 +259,12 @@ class AnswerService:
         rewritten_query: str | None = None
         if self._rewriter is not None and history:
             # The rewrite only yields search/prompt text; the scope above came from the token.
+            _notify(on_stage, "rewrite")
             rewrite = self._rewriter.rewrite(question, history)
             query = rewrite.query
             if rewrite.rewritten:
                 rewritten_query = rewrite.query
-        chunks = self._retrieve(query, scope)
+        chunks = self._retrieve(query, scope, on_stage)
         if decide(self._policy, chunks).abstain:
             return _abstain("no_evidence", rewritten_query)
         if self._compress_context:
@@ -252,6 +276,7 @@ class AnswerService:
         if not included:
             return _abstain("no_evidence", rewritten_query)
         user_text = self._prompt.render_user(context=context, question=_sanitize(query))
+        _notify(on_stage, "generate")
         try:
             response = self._llm.complete(
                 system=self._prompt.system, user=user_text, json_mode=True, timeout_s=self._timeout
@@ -266,6 +291,7 @@ class AnswerService:
         if parsed.insufficient:
             return _abstain("insufficient_evidence", rewritten_query)
 
+        _notify(on_stage, "verify")
         by_point = {c.point_id: c for c in included}
         verified = verify_answer(parsed, by_point, titles)
         if not verified.answerable:

@@ -17,7 +17,12 @@ from nexusai.core.exceptions import NotFoundError
 from nexusai.db.models.conversation import Conversation, Message
 from nexusai.db.repositories.conversation import ConversationRepository, MessageRepository
 from nexusai.rag.rewrite import MAX_HISTORY_TURNS, Turn
-from nexusai.services.answers import AnswerResult, AnswerService, AnswerUnavailableError
+from nexusai.services.answers import (
+    AnswerResult,
+    AnswerService,
+    AnswerUnavailableError,
+    StageCallback,
+)
 
 TITLE_CHARS = 80
 
@@ -65,6 +70,7 @@ async def answer_in_conversation(
     user_id: uuid.UUID,
     question: str,
     conversation_id: uuid.UUID | None = None,
+    on_stage: StageCallback | None = None,
 ) -> ConversationAnswer:
     conversations = ConversationRepository(session, org_id)
     messages = MessageRepository(session, org_id)
@@ -80,7 +86,12 @@ async def answer_in_conversation(
 
     try:
         result = await service.answer(
-            session, org_id=org_id, user_id=user_id, question=question, history=history
+            session,
+            org_id=org_id,
+            user_id=user_id,
+            question=question,
+            history=history,
+            on_stage=on_stage,
         )
     except AnswerUnavailableError:
         await session.rollback()
