@@ -31,6 +31,10 @@
 
 **Phase end.** Full test suite plus `debate-review --local` (Sonnet main, Opus challenger), fix what's real, update docs and the master-plan checkboxes, then a phase summary for the owner: what was built, checks passed, what's incomplete, interview talking points. "Go" means merge into `main` (no rebase) and push.
 
+### Where tickets live
+
+Every ticket is a GitHub Issue in `YousefBotros/nexusai` (#4–#68). The title starts with the ticket ID, there is one milestone per phase, and labels show the implementer (`impl:haiku`, `impl:sonnet`, `impl:opus`) and the flags (`live-api`, `migration`, `auth`, `dependency`, `owner`). This file stays the overview; the Issues track status. Each commit references its Issue, and the phase pull request closes them (`Closes #N`).
+
 ### Ticket legend
 
 `H` / `S` / `O` = implementer · **LIVE** = calls Gemini/Jina, needs owner approval with a cost estimate first · **MIG** = new Alembic migration · **AUTH** = touches authentication, authorization or tenant scope · **DEP** = adds a dependency from list D1.
