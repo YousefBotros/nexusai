@@ -7,7 +7,9 @@ from typing import Any
 from starlette.datastructures import Headers, MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from nexusai.core.constants import API_V1_PREFIX
 from nexusai.core.logging import request_id_ctx, reset_log_context, restore_log_context
+from nexusai.observability.metrics import observe_request
 from nexusai.observability.usage import UsageEvent, totals, usage_ledger
 
 logger = logging.getLogger("nexusai.request")
@@ -52,6 +54,12 @@ class RequestContextMiddleware:
                 try:
                     await self.app(scope, receive, send_wrapper)
                 finally:
+                    observe_request(
+                        scope["method"],
+                        route_template(scope),
+                        status,
+                        time.perf_counter() - started,
+                    )
                     logger.info(
                         "request",
                         extra={
@@ -65,6 +73,18 @@ class RequestContextMiddleware:
         finally:
             restore_log_context(context_token)
             request_id_ctx.reset(token)
+
+
+def route_template(scope: Scope) -> str:
+    """The matched route's template (`/api/v1/conversations/{conversation_id}`), never the raw
+    path, which would make one metric series per id. FastAPI gives the route's path without the
+    prefix the API router is included under, so that one known prefix is added back."""
+    path = getattr(scope.get("route"), "path", None)
+    if path is None:
+        return "unmatched"
+    if scope["path"].startswith(f"{API_V1_PREFIX}/") and not path.startswith(API_V1_PREFIX):
+        return f"{API_V1_PREFIX}{path}"
+    return str(path)
 
 
 def _usage_fields(events: list[UsageEvent]) -> dict[str, Any]:

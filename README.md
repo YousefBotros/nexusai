@@ -76,6 +76,19 @@ by model and by day; the default range is the last 30 days. Prices live in the v
 version they were priced with. A model missing from the table is counted as unpriced, never as
 free. Gemini thinking tokens are billed as output.
 
+**Metrics.** `GET /metrics` serves the Prometheus format. It covers:
+- request counts and latency by route template and status class;
+- time per answer stage (rewrite, retrieve, rerank, generate, verify) and answer outcomes;
+- agent run time and final status;
+- provider calls, tokens and cost;
+- security events by type and severity;
+- the Celery queue depth and ingestion jobs by status, including failures in the last 15 minutes.
+
+The API reads the worker figures from Redis and Postgres every `WORKER_GAUGES_INTERVAL_SECONDS`.
+Set `METRICS_TOKEN` to require `Authorization: Bearer <token>` on scrapes; without it, keep
+`/metrics` on the internal network. Labels never carry org or user ids. Metrics are per process,
+so run one API process per container.
+
 ## Evaluation (Phase 7)
 
 ```

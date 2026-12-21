@@ -9,7 +9,7 @@ from fastapi import FastAPI
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from nexusai import __version__
-from nexusai.api import health
+from nexusai.api import health, metrics
 from nexusai.api.errors import register_exception_handlers
 from nexusai.api.middleware.body_limit import BodySizeLimitMiddleware
 from nexusai.api.middleware.request_context import RequestContextMiddleware
@@ -19,6 +19,7 @@ from nexusai.core.constants import API_V1_PREFIX
 from nexusai.core.health import ReadinessCheck, build_default_checks
 from nexusai.core.logging import configure_logging
 from nexusai.db.session import create_engine, create_session_factory
+from nexusai.observability.worker_gauges import worker_gauge_refresher
 from nexusai.security.rate_limit import InMemoryRateLimiter, RateLimiter, RedisRateLimiter
 from nexusai.security.revocation import (
     InMemoryRevocationList,
@@ -75,7 +76,12 @@ def create_app(
             )
         )
         try:
-            yield
+            async with worker_gauge_refresher(
+                app.state.session_factory,
+                settings.redis_url,
+                settings.worker_gauges_interval_seconds,
+            ):
+                yield
         finally:
             await app.state.exit_stack.aclose()  # e.g. the agent's checkpointer connection
             await app.state.revocations.aclose()
@@ -108,5 +114,6 @@ def create_app(
     app.add_middleware(RequestContextMiddleware)
     register_exception_handlers(app)
     app.include_router(health.router)
+    app.include_router(metrics.router)
     app.include_router(api_router, prefix=API_V1_PREFIX)
     return app
