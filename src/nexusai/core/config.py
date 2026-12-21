@@ -45,6 +45,10 @@ class Settings(BaseSettings):
     db_echo: bool = False
 
     redis_url: str = "redis://localhost:6379/0"
+    # Connect and read timeout of the API's Redis clients (P9-07): rate limiter, revocation list,
+    # caches. Redis answers in a millisecond; past this it counts as down and the degradation
+    # matrix applies, instead of every request waiting on a hung connection.
+    redis_timeout_seconds: float = Field(default=0.5, gt=0, le=10)
     qdrant_url: str = "http://localhost:6333"
     qdrant_api_key: str = ""
 

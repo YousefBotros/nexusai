@@ -450,12 +450,12 @@ Request → classify → retrieve applicable policy → extract requirements
 **Goal:** Behave sensibly when dependencies are slow, down, or overloaded.
 
 **Tasks**
-- [ ] **Caching (Redis):** embedding cache, retrieval-result cache, frequently used reference data; *(Tier 3)* semantic answer cache. **All cache keys include org + permission scope** so one user's cached answer can never leak to another (ADR-16).
-- [ ] **Timeouts** on every external call (LLM, Jina, Qdrant, ERP, DB).
-- [ ] **Retries:** exponential backoff + jitter (e.g., `tenacity`) only for idempotent/transient failures.
-- [ ] **Circuit breakers** around LLM, Jina, and Qdrant clients.
-- [ ] **LLM provider fallback:** provider abstraction layer; Gemini ↔ OpenAI failover with consistent output schemas.
-- [ ] **Graceful degradation matrix** (documented and tested):
+- [x] **Caching (Redis):** embedding cache, retrieval-result cache, frequently used reference data; *(Tier 3)* semantic answer cache. **All cache keys include org + permission scope** so one user's cached answer can never leak to another (ADR-16). *(embedding and retrieval caches, P9-03, ADR-0016; the semantic answer cache is deferred: AMD-025)*
+- [x] **Timeouts** on every external call (LLM, Jina, Qdrant, ERP, DB). *(P9-01; DB statement timeout P9-05; Redis client timeouts P9-07)*
+- [x] **Retries:** exponential backoff + jitter (e.g., `tenacity`) only for idempotent/transient failures. *(P9-01, in `nexusai.resilience`, no new dependency)*
+- [x] **Circuit breakers** around LLM, Jina, and Qdrant clients. *(P9-01; also the ERP and the Redis cache)*
+- [ ] **LLM provider fallback:** provider abstraction layer; Gemini ↔ OpenAI failover with consistent output schemas. *(not ticketed: the model down gives passages with a notice, P9-02)*
+- [x] **Graceful degradation matrix** (documented and tested): *(P9-02, chaos-tested in P9-07; workers down: uploads stay queued by the Phase 2 design; no fallback LLM, see above)*
 
 | Failure | Degraded behavior |
 |---------|-------------------|
@@ -466,14 +466,14 @@ Request → classify → retrieve applicable policy → extract requirements
 | Celery workers down | Uploads accepted and queued; status shows `queued` |
 | ERP down | Workflow pauses in `submission_retrying`, no data loss |
 
-- [ ] **Idempotent operations:** idempotency keys on mutating endpoints that call external systems.
-- [ ] **Celery hardening:** `acks_late`, visibility timeout, task time limits, retry policies; **dead-letter handling** (Redis/Celery has no native DLQ → route exhausted tasks to a `failed_tasks` table/queue with replay endpoint).
-- [ ] **DB:** tune pool size/overflow, statement timeouts, indexes verified with `EXPLAIN` on hot queries.
-- [ ] **Probes:** meaningful liveness vs. readiness (readiness fails if critical deps are unavailable).
-- [ ] **Backup & recovery:** scheduled Postgres dumps (Cloud SQL backups in cloud), Qdrant snapshots; **perform and document one real restore drill**.
-- [ ] **Horizontal scaling check:** run ≥ 2 API replicas and ≥ 2 workers behind a load balancer locally; confirm no in-process state breaks correctness.
-- [ ] **Chaos tests:** kill/pause Qdrant, Redis, Postgres, the worker, and the LLM (via mock) during a Locust run; verify behavior matches the degradation matrix.
-- [ ] **Performance report:** before/after numbers for caching and tuning.
+- [x] **Idempotent operations:** idempotency keys on mutating endpoints that call external systems. *(ERP submission, P6-02)*
+- [x] **Celery hardening:** `acks_late`, visibility timeout, task time limits, retry policies; **dead-letter handling** (Redis/Celery has no native DLQ → route exhausted tasks to a `failed_tasks` table/queue with replay endpoint). *(`acks_late` since Phase 2; retries scheduled in Postgres; time limits and dead letters with replay, P9-04)*
+- [x] **DB:** tune pool size/overflow, statement timeouts, indexes verified with `EXPLAIN` on hot queries. *(statement timeout and EXPLAIN notes, P9-05: `docs/reports/query-plans.md`)*
+- [x] **Probes:** meaningful liveness vs. readiness (readiness fails if critical deps are unavailable). *(P9-05; Redis reports degraded, not unready)*
+- [x] **Backup & recovery:** scheduled Postgres dumps (Cloud SQL backups in cloud), Qdrant snapshots; **perform and document one real restore drill**. *(P9-06: scripts and a verified drill, `docs/runbooks/backup-restore.md`; scheduling belongs to the deployment)*
+- [ ] **Horizontal scaling check:** run ≥ 2 API replicas and ≥ 2 workers behind a load balancer locally; confirm no in-process state breaks correctness. *(deferred: AMD-025)*
+- [x] **Chaos tests:** kill/pause Qdrant, Redis, Postgres, the worker, and the LLM (via mock) during a Locust run; verify behavior matches the degradation matrix. *(Qdrant, LLM, reranker, Redis, ERP; refused and black-holed, P9-07; Postgres, worker and under-Locust runs cut by AMD-025)*
+- [ ] **Performance report:** before/after numbers for caching and tuning. *(covered by the P7-07 load report and the P9-05 query plans; no separate report)*
 
 **Initial performance targets (calibrate):** non-LLM API p95 < 300 ms at 50 concurrent users · chat time-to-first-token p95 < 3 s · error rate < 1% during chaos scenarios excluding the deliberately failed dependency.
 
@@ -760,7 +760,7 @@ Cut in this order — each cut still leaves a coherent, defensible project:
 - [x] Phase 6 — Business Workflow Automation
 - [x] Phase 7 — AI Evaluation & Testing
 - [x] Phase 8 — Observability & Monitoring
-- [ ] Phase 9 — Reliability & Scalability
+- [x] Phase 9 — Reliability & Scalability
 - [ ] Phase 10 — Docker, CI/CD & Cloud Deployment
 - [ ] Phase 11 — Finalization & Interview Prep
 

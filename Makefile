@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help install up down logs ps test test-all lint fmt typecheck migrate migration seed seed-docs smoke run worker erp backup restore-drill
+.PHONY: help install up down logs ps test test-all lint fmt typecheck migrate migration seed seed-docs smoke run worker erp backup restore-drill chaos
 
 help: ## Show targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  %-10s %s\n",$$1,$$2}'
@@ -62,6 +62,9 @@ migrate: ## Apply database migrations (alembic upgrade head)
 
 migration: ## Autogenerate a migration: make migration m="add foo"
 	uv run alembic revision --autogenerate -m "$(m)"
+
+chaos: ## Chaos scenarios: Qdrant, LLM, reranker, Redis and ERP unreachable at the socket (P9-07)
+	.venv/bin/pytest -q -p no:cacheprovider -m chaos
 
 backup: ## Back up Postgres and the Qdrant collections to ./backups (P9-06; stop the worker first)
 	scripts/backup.sh ./backups
