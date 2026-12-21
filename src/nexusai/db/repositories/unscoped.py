@@ -3,7 +3,8 @@
 Everything here is a deliberate, documented exception to tenant scoping:
   * organizations are the tenant itself,
   * roles are global reference data,
-  * login must find a user by email before the tenant is known.
+  * login must find a user by email before the tenant is known,
+  * a refresh token is presented before the tenant is known.
 Keep this file small. Anything tenant-owned belongs in a `TenantRepository`.
 """
 
@@ -13,6 +14,7 @@ from collections.abc import Sequence
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from nexusai.db.models.auth import RefreshToken
 from nexusai.db.models.organization import Organization
 from nexusai.db.models.user import Role, User
 
@@ -66,3 +68,14 @@ class LoginLookupRepository:
             )
         )
         return (await self._session.execute(stmt)).scalar_one_or_none()
+
+
+class RefreshTokenLookupRepository:
+    """Finds a refresh token by its hash; everything after that goes through the token's org."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        self._session = session
+
+    async def find_by_hash(self, token_hash: str) -> RefreshToken | None:
+        stmt = select(RefreshToken).where(RefreshToken.token_hash == token_hash)
+        return (await self._session.scalars(stmt)).one_or_none()

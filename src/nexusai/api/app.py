@@ -17,6 +17,11 @@ from nexusai.core.constants import API_V1_PREFIX
 from nexusai.core.health import ReadinessCheck, build_default_checks
 from nexusai.core.logging import configure_logging
 from nexusai.db.session import create_engine, create_session_factory
+from nexusai.security.revocation import (
+    InMemoryRevocationList,
+    RedisRevocationList,
+    RevocationList,
+)
 from nexusai.storage import LocalObjectStorage
 
 OPENAPI_TAGS = [
@@ -29,6 +34,12 @@ OPENAPI_TAGS = [
     {"name": "agent", "description": "Agent runs, their step events, and approvals."},
     {"name": "health", "description": "Liveness and readiness probes."},
 ]
+
+
+def _revocation_list(settings: Settings) -> RevocationList:
+    if settings.revocation_backend == "memory":
+        return InMemoryRevocationList()
+    return RedisRevocationList.from_url(settings.redis_url)
 
 
 def create_app(
@@ -50,6 +61,7 @@ def create_app(
             yield
         finally:
             await app.state.exit_stack.aclose()  # e.g. the agent's checkpointer connection
+            await app.state.revocations.aclose()
             await engine.dispose()
 
     app = FastAPI(
@@ -60,6 +72,7 @@ def create_app(
         lifespan=lifespan,
     )
     app.state.settings = settings
+    app.state.revocations = _revocation_list(settings)
     app.state.answer_service = None  # built lazily from settings unless a test injects one
     app.state.agent_runs = None  # likewise; see api/v1/agent.py
     app.state.agent_lock = asyncio.Lock()

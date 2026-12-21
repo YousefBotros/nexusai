@@ -50,6 +50,7 @@ def settings(tmp_path: Path) -> Settings:
         jwt_secret_key="test-secret-key-0123456789-0123456789",
         log_level="WARNING",
         storage_root=str(tmp_path / "storage"),  # uploads never touch the repository
+        revocation_backend="memory",  # no Redis in unit tests; tests/integration covers Redis
     )
 
 
