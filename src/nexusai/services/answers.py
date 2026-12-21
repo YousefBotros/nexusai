@@ -27,7 +27,7 @@ from nexusai.ingestion.embeddings import EmbeddingSettings, JinaEmbeddingClient
 from nexusai.llm.base import LLMClient, LLMError
 from nexusai.llm.gemini import GeminiClient
 from nexusai.llm.prompts import PromptTemplate, load_prompt
-from nexusai.observability.metrics import ANSWERS, StageClock
+from nexusai.observability.metrics import ANSWERS, DEGRADED, StageClock
 from nexusai.rag.abstention import AbstentionPolicy, decide
 from nexusai.rag.citations import Answer, render_citation, verify_answer
 from nexusai.rag.compression import compress
@@ -114,14 +114,65 @@ ABSTAIN_MESSAGE = (
 )
 
 
+# Shown with passages when the model could not be reached (P9-02 degradation matrix).
+PASSAGES_MESSAGE = (
+    "The answer service is temporarily unavailable, so I can't write an answer right now. "
+    "These are the passages most relevant to your question from documents you can access."
+)
+MAX_PASSAGES = 3
+PASSAGE_CHARS = 600
+
+
+@dataclass(frozen=True)
+class Passage:
+    """A retrieved excerpt returned verbatim when generation is down. It comes from the same
+    scope-checked retrieval as an answer, so it is text the user may read."""
+
+    chunk_id: str
+    document_id: uuid.UUID
+    title: str
+    page: int | None
+    excerpt: str
+
+
+def _excerpt(text: str, limit: int = PASSAGE_CHARS) -> str:
+    text = " ".join(text.split())
+    if len(text) <= limit:
+        return text
+    cut = text[:limit].rsplit(" ", 1)[0]
+    return f"{cut} …"
+
+
+def _passages(
+    included: Sequence[RetrievedChunk],
+    titles: dict[uuid.UUID, str],
+    flags: dict[str, list[str]],
+) -> tuple[Passage, ...]:
+    """The top excerpts in rank order. Chunks flagged as possible prompt injection are left out:
+    with no model to treat them as quotation, they would be shown as plain text."""
+    return tuple(
+        Passage(
+            chunk_id=c.point_id,
+            document_id=c.document_id,
+            title=titles[c.document_id],
+            page=c.page,
+            excerpt=_excerpt(c.text),
+        )
+        for c in included
+        if c.point_id not in flags
+    )[:MAX_PASSAGES]
+
+
 @dataclass(frozen=True)
 class AnswerResult:
-    status: Literal["answered", "abstained"]
+    # "passages": the model was unreachable; `passages` holds the evidence instead (P9-02).
+    status: Literal["answered", "abstained", "passages"]
     reason: str | None
     answer: str | None
     claims: tuple[AnswerClaim, ...] = ()
     citations: tuple[Citation, ...] = field(default=())
     rewritten_query: str | None = None
+    passages: tuple[Passage, ...] = ()
     # The ranked evidence the answer was built from (after rerank, before compression). Internal:
     # the API never returns it; the evaluation scores retrieval from it.
     retrieved: tuple[RetrievedChunk, ...] = field(default=(), repr=False)
@@ -350,6 +401,7 @@ class AnswerService:
             logger.warning(
                 "reranker unavailable; answering with hybrid order (%s)", type(exc).__name__
             )
+            DEGRADED.labels("rerank").inc()
             return candidates[: self._top_k]
         return [candidates[i] for i in order][: self._top_k]
 
@@ -380,7 +432,7 @@ class AnswerService:
             raise
         finally:
             clock.stop()
-        ANSWERS.labels(result.reason if result.status == "abstained" else "answered").inc()
+        ANSWERS.labels(result.reason if result.status == "abstained" else result.status).inc()
         return result
 
     async def _answer(
@@ -438,7 +490,22 @@ class AnswerService:
                 timeout_s=self._timeout,
             )
         except LLMError as exc:
-            raise AnswerUnavailableError("answer generation is temporarily unavailable") from exc
+            # Degradation matrix (P9-02): show the evidence instead of an error.
+            passages = _passages(included, titles, flags)
+            if not passages:
+                raise AnswerUnavailableError(
+                    "answer generation is temporarily unavailable"
+                ) from exc
+            logger.warning("generation unavailable; returning passages (%s)", type(exc).__name__)
+            DEGRADED.labels("generation").inc()
+            return AnswerResult(
+                status="passages",
+                reason="generation_unavailable",
+                answer=None,
+                passages=passages,
+                rewritten_query=rewritten_query,
+                retrieved=ranked,
+            )
 
         try:
             parsed = Answer.model_validate_json(response.text)

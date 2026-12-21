@@ -76,6 +76,20 @@ durably (`submission_retrying`, attempts counted in Postgres). So each ERP call 
 While the ERP breaker is open, the workflow waits for the next probe instead of using up its
 attempts.
 
+**Degradation matrix.** What a user gets when a dependency is down:
+
+| Down | Behaviour |
+|---|---|
+| Reranker | The answer uses plain hybrid order. |
+| Sparse search | Retrieval uses dense vectors alone. Not when Qdrant itself is unreachable, and never after a scope violation. |
+| Model (Gemini) | `status: "passages"`: up to three of the most relevant excerpts, with a notice. Excerpts pass the same output screen as answers; chunks flagged as prompt injection are left out. |
+| Redis | The rate limiter follows D9 (reads and chat go on; uploads and submissions get 503); caches are bypassed. |
+| ERP | The claim waits in `submission_retrying`. |
+
+Each fallback increments `nexusai_degraded_total{component}` (RAG dashboard). Agents treat
+`passages` as "temporarily unavailable", since they need the model anyway. The evaluation
+scores it as an error.
+
 On the answer path the question embedding uses the request timeout (`LLM_TIMEOUT_SECONDS`),
 not ingestion's 45 s and four retries, and Qdrant queries time out after
 `QDRANT_TIMEOUT_SECONDS` (default 5).
@@ -134,8 +148,9 @@ dashboards, and stopping the API fired `NexusApiDown` after a minute.
 **Daily token caps.** To keep free-tier credit from draining, each provider has a daily token cap:
 `GEMINI_DAILY_TOKEN_CAP` and `JINA_DAILY_TOKEN_CAP`, default 500,000 each, counted per UTC day
 in Redis and shared by the API, the workers and the evaluation CLIs (0 = no cap). Once a cap is
-reached, questions get the usual "temporarily unavailable" and ingestion jobs fail without
-retrying, until 00:00 UTC; the provider is not called.
+reached, the provider is not called until 00:00 UTC: past the Gemini cap questions get the
+relevant passages instead of an answer (see the degradation matrix), past the Jina cap they get
+"temporarily unavailable", and ingestion jobs fail without retrying.
 
 Measured on the dev corpus (2,983 chunks), a full re-index is about 160k Jina tokens. A question
 is about 2k Jina tokens (query embedding plus reranking 30 short chunks) and 2–3k Gemini tokens,

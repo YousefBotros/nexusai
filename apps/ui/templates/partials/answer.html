@@ -6,6 +6,13 @@
     {% for c in answer.citations %}<li>{{ c.title }}{% if c.page %}, p. {{ c.page }}{% endif %}</li>{% endfor %}
   </ol>
   {% endif %}
+{% elif answer.status == "passages" %}
+  <p class="text muted">{{ answer.message }}</p>
+  <ol class="passages" aria-label="Relevant passages">
+    {% for p in answer.passages %}
+    <li><blockquote>{{ p.excerpt }}</blockquote><p class="muted">{{ p.title }}{% if p.page %}, p. {{ p.page }}{% endif %}</p></li>
+    {% endfor %}
+  </ol>
 {% else %}
   <p class="text muted">{{ answer.message or "The documents you can access don't answer this." }}</p>
 {% endif %}

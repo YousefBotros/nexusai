@@ -18,6 +18,7 @@ from sqlalchemy import select
 
 from nexusai.core.constants import AccessLevel
 from nexusai.db.models.organization import Department
+from nexusai.llm.base import LLMUnavailable
 from nexusai.llm.fake import FakeLLM
 from nexusai.services.answers import AnswerService
 from tests.api.test_reimbursements import (
@@ -262,6 +263,24 @@ async def test_an_unanswerable_question_tells_the_user_who_to_ask(ui: Ui) -> Non
     stream = await ui.http.get(f"/chat/stream/{ticket.group(1)}")
 
     assert "check with your manager, HR, or the team responsible" in stream.text
+
+
+async def test_with_the_model_down_the_passages_are_shown_with_a_notice(ui: Ui) -> None:
+    await _answer_with_source(ui.api, "The hotel limit is 5000 EGP per night.")
+    service = ui.api.app.state.answer_service
+    ui.api.app.state.answer_service = AnswerService(
+        retriever=service._retriever, llm=FakeLLM([LLMUnavailable("down")])
+    )
+    await ui.sign_in("employee")
+
+    asked = await ui.post("/chat/ask", question="What is the hotel limit?")
+    ticket = re.search(r'sse-connect="/chat/stream/([^"]+)"', asked.text)
+    assert ticket is not None
+    stream = await ui.http.get(f"/chat/stream/{ticket.group(1)}")
+
+    assert "temporarily unavailable" in stream.text
+    assert "<blockquote>The hotel limit is 5000 EGP per night.</blockquote>" in stream.text
+    assert "TRAVEL-POL-7, p. 3" in stream.text
 
 
 async def test_question_text_is_escaped(ui: Ui) -> None:

@@ -184,7 +184,8 @@ async def answer_item(
     evidence = [c.text for c in result.retrieved if c.point_id in cited_chunks]
     return ItemOutcome(
         item=item,
-        status=result.status,
+        # Passages mean the model failed (P9-02 fallback): an error for the run, not an answer.
+        status="error" if result.status == "passages" else result.status,
         reason=result.reason,
         answer=result.answer,
         retrieved=retrieved,

@@ -11,16 +11,22 @@ restricted before fusion, never removed afterwards.
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Literal
 
 from qdrant_client import QdrantClient, models
+from qdrant_client.http.exceptions import UnexpectedResponse
 
+from nexusai.observability.metrics import DEGRADED
 from nexusai.rag.dense import QueryEmbedder, RetrievedChunk, chunk_from_payload, enforce_scope
 from nexusai.rag.scope import RetrievalFilters, RetrievalScope, RetrievalScopeError
 from nexusai.rag.sparse import SparseEncoding, encode
-from nexusai.resilience.qdrant import qdrant_call
+from nexusai.resilience import CircuitOpenError
+from nexusai.resilience.qdrant import qdrant_call, qdrant_transient
+
+logger = logging.getLogger(__name__)
 
 DENSE = "dense"
 SPARSE = "sparse"
@@ -138,7 +144,31 @@ class HybridRetriever:
             return []
         flt = scope.qdrant_filter(filters)
         dense_vector = self._embedder.embed_query(query)
-        sparse = encode(query)
+        if mode == "hybrid":
+            try:
+                return self._search(query, dense_vector, flt, scope, top_k, "hybrid")
+            except Exception as exc:
+                if isinstance(exc, RetrievalScopeError):
+                    raise  # an authorization failure is never retried another way
+                if isinstance(exc, CircuitOpenError) or _unreachable(exc):
+                    raise  # Qdrant itself is down: a dense query would fail the same way
+                # Degradation matrix (P9-02): the sparse side failed, answer from dense alone.
+                logger.warning("sparse search unavailable; using dense (%s)", type(exc).__name__)
+                DEGRADED.labels("sparse").inc()
+                mode = "dense"
+        return self._search(query, dense_vector, flt, scope, top_k, mode)
+
+    def _search(
+        self,
+        query: str,
+        dense_vector: list[float],
+        flt: models.Filter,
+        scope: RetrievalScope,
+        top_k: int,
+        mode: Mode,
+    ) -> list[RetrievedChunk]:
+        # Encoded inside the guarded call, so an encoder failure also falls back to dense.
+        sparse = encode(query) if mode != "dense" else SparseEncoding((), ())
 
         if mode == "dense" or (mode == "hybrid" and sparse.is_empty()):
             result = qdrant_call(
@@ -199,6 +229,11 @@ class HybridRetriever:
             for point in result.points
         ]
         return enforce_scope(chunks, scope)
+
+
+def _unreachable(exc: BaseException) -> bool:
+    """Connection or timeout failures: Qdrant as a whole, not its sparse index."""
+    return qdrant_transient(exc) and not isinstance(exc, UnexpectedResponse)
 
 
 __all__ = [
