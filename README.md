@@ -4,7 +4,7 @@ Enterprise intelligence and agentic workflow platform: document intelligence,
 advanced RAG with citations, LangGraph agents with human approval, multi-tenant
 security, evaluation, observability, and cloud deployment.
 
-**Status:** Phases 0–7 complete (advanced RAG; a LangGraph agent with validated intent routing, audited tools, planned workflows, human approval of sensitive steps, Postgres checkpoints and conversation memory). Phase 5 (token lifecycle, permissions, rate limits, audit, guardrails and security test suites) is complete; see [docs/reports/security-report.md](docs/reports/security-report.md). Phase 6 (expense reimbursements from a chat message to the ERP, with deterministic policy rules, tiered human approval and idempotent submission; plus the web UI) is complete; see [ADR-0014](docs/adr/0014-llm-proposes-code-validates-human-approves.md). Phase 7 (golden set, LLM judge, agent evaluation, CI regression gate, coverage floors, load tests) is complete; see [docs/reports/evaluation-report.md](docs/reports/evaluation-report.md) and [docs/reports/load-report.md](docs/reports/load-report.md). Phase 8 is next. See [docs/execution-plan.md](docs/execution-plan.md) and [docs/project-plan.md](docs/project-plan.md).
+**Status:** Phases 0–8 complete (advanced RAG; a LangGraph agent with validated intent routing, audited tools, planned workflows, human approval of sensitive steps, Postgres checkpoints and conversation memory). Phase 5 (token lifecycle, permissions, rate limits, audit, guardrails and security test suites) is complete; see [docs/reports/security-report.md](docs/reports/security-report.md). Phase 6 (expense reimbursements from a chat message to the ERP, with deterministic policy rules, tiered human approval and idempotent submission; plus the web UI) is complete; see [ADR-0014](docs/adr/0014-llm-proposes-code-validates-human-approves.md). Phase 7 (golden set, LLM judge, agent evaluation, CI regression gate, coverage floors, load tests) is complete; see [docs/reports/evaluation-report.md](docs/reports/evaluation-report.md) and [docs/reports/load-report.md](docs/reports/load-report.md). Phase 8 (request-correlated, redacted logs; provider cost per request and per organization; Prometheus metrics with Grafana dashboards and alerts; optional Sentry) is complete; see the Observability section below. Phase 9 is next. See [docs/execution-plan.md](docs/execution-plan.md) and [docs/project-plan.md](docs/project-plan.md).
 
 ## Repository layout
 
@@ -56,6 +56,66 @@ Who can call which endpoint comes from the role → permission matrix (AMD-033).
 `documents:write` (org_admin, dept_admin), and classification needs `documents:classify`
 (org_admin). The table also shows each role's data scope. Request bodies other than uploads are
 capped by `MAX_JSON_BODY_BYTES` (64 KiB; 413 `payload_too_large`).
+
+## Observability (Phase 8)
+
+**Logs.** One JSON line per event (`LOG_JSON=false` for plain text), from the API and the Celery
+workers alike. Every line has `request_id` (also returned as `X-Request-ID`), `org_id`, `user_id`,
+`conversation_id` and `run_id`, null until known, so a chat request or agent run can be followed
+with one filter. A redaction filter on the handler rewrites secrets (credentials in URLs, bearer
+tokens, JWTs, API keys, `password=` pairs) and PII (the guardrail patterns: emails, cards, IBANs,
+national ids, phones) in messages, extras and tracebacks before anything is written.
+
+**Cost.** Every Gemini completion and Jina embedding or rerank call is stored in `llm_usage` with
+its tokens, cost and the ids of the request, conversation and run that caused it. That covers
+HTTP requests and ingestion jobs; scripts and the evaluation CLI record nothing. The request's
+log line also carries `provider_calls`, `input_tokens`, `output_tokens` and `cost_usd`.
+`GET /api/v1/usage/cost?since=&until=` (org admins, `usage:read`) sums the organization's cost
+by model and by day; the default range is the last 30 days. Prices live in the versioned table
+`src/nexusai/observability/prices.py`: a price change adds a version, and stored rows keep the
+version they were priced with. A model missing from the table is counted as unpriced, never as
+free. Gemini thinking tokens are billed as output.
+
+**Metrics.** `GET /metrics` serves the Prometheus format. It covers:
+- request counts and latency by route template and status class;
+- time per answer stage (rewrite, retrieve, rerank, generate, verify) and answer outcomes;
+- agent run time and final status;
+- provider calls, tokens and cost;
+- security events by type and severity;
+- the Celery queue depth and ingestion jobs by status, including failures in the last 15 minutes.
+
+The API reads the worker figures from Redis and Postgres every `WORKER_GAUGES_INTERVAL_SECONDS`.
+Set `METRICS_TOKEN` to require `Authorization: Bearer <token>` on scrapes; without it, keep
+`/metrics` on the internal network. Labels never carry org or user ids. Metrics are per process,
+so run one API process per container.
+
+**Dashboards and alerts.** `make obs-up` starts Prometheus (http://localhost:9090) and Grafana
+(http://localhost:3000, user `admin`, password `GRAFANA_ADMIN_PASSWORD`, default
+`nexus-dev-only`). This is the compose profile `observability`; both UIs are bound to localhost.
+Prometheus runs in Docker and scrapes the API on the host, so start the API with
+`make run HOST=0.0.0.0`. It also scrapes the load-test stack on :8300.
+
+Everything is provisioned from `infra/observability/`: the datasource and four dashboards (API
+health, RAG, agents and cost, workers and security) under `grafana/`, and nine alert rules in
+`prometheus/alerts.yml`:
+- API down, p95 above 5 s, 5xx above 5%;
+- queue backlog or unreadable queue, ingestion failures, stale worker gauges;
+- cost spike, repeated high-severity security events.
+
+Firing alerts show on Prometheus's Alerts page; no Alertmanager is configured. A unit test checks
+that every dashboard query and alert uses a metric the application exports.
+
+Checked on 2026-12-21 with the load stack on :8000: a Locust run filled every panel of the four
+dashboards, and stopping the API fired `NexusApiDown` after a minute.
+
+**Error tracking.** Set `SENTRY_DSN` to send unhandled errors from the API and the Celery
+workers to Sentry. Without it, nothing is started. Events carry the environment, the release
+(`SENTRY_RELEASE`, default `nexusai@<version>`) and the component, plus the request, org, user,
+conversation and run ids as tags, which lead to the matching log lines.
+
+The SDK's own collection of user info, cookies, request bodies, query strings, model inputs and
+outputs, query values and local variables is turned off. Every event then passes the same
+redaction as the logs. There is no tracing; latency is in Prometheus.
 
 ## Evaluation (Phase 7)
 

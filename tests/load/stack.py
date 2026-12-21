@@ -30,8 +30,10 @@ from nexusai.agents.factory import build_agent_deps
 from nexusai.agents.graph import build_agent_graph
 from nexusai.api.app import create_app
 from nexusai.core.config import get_settings
+from nexusai.db.models.usage import UsageOperation
 from nexusai.evaluation.agent_eval import EvaluationErp
 from nexusai.llm.base import LLMResponse
+from nexusai.observability.usage import record_usage
 from nexusai.rag.dense import RetrievedChunk
 from nexusai.rag.scope import RetrievalScope
 from nexusai.services.agent_runs import AgentRunService
@@ -49,6 +51,9 @@ def _fields(**values: str) -> str:
     return json.dumps({"fields": {k: {"value": v, "confidence": 0.95} for k, v in values.items()}})
 
 
+PRICED_AS = "gemini-3.5-flash-lite"
+
+
 class ScriptedModel:
     """Answers by prompt. Keeps no record of calls, so memory stays flat under load."""
 
@@ -60,7 +65,17 @@ class ScriptedModel:
     def complete(self, *, system: str, user: str, json_mode: bool, timeout_s: float) -> LLMResponse:
         if self._latency:
             time.sleep(self._latency)  # blocking, like the production provider clients
-        return LLMResponse(text=self._reply(system, user), model=self.model)
+        text = self._reply(system, user)
+        # Report usage the way the real client does, priced as the default generator, so the cost
+        # metrics and llm_usage rows fill under load (P8-04). Tokens are estimated at 4 chars each.
+        record_usage(
+            "gemini",
+            PRICED_AS,
+            UsageOperation.GENERATE,
+            input_tokens=(len(system) + len(user)) // 4,
+            output_tokens=len(text) // 4,
+        )
+        return LLMResponse(text=text, model=self.model)
 
     def _reply(self, system: str, user: str) -> str:
         if "You classify one message" in system:

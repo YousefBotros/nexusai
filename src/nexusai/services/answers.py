@@ -27,6 +27,7 @@ from nexusai.ingestion.embeddings import EmbeddingSettings, JinaEmbeddingClient
 from nexusai.llm.base import LLMClient, LLMError
 from nexusai.llm.gemini import GeminiClient
 from nexusai.llm.prompts import PromptTemplate, load_prompt
+from nexusai.observability.metrics import ANSWERS, StageClock
 from nexusai.rag.abstention import AbstentionPolicy, decide
 from nexusai.rag.citations import Answer, render_citation, verify_answer
 from nexusai.rag.compression import compress
@@ -361,6 +362,36 @@ class AnswerService:
         question: str,
         history: Sequence[Turn] = (),
         on_stage: StageCallback | None = None,
+    ) -> AnswerResult:
+        """Answer from the documents the user may read, or abstain (see the class docstring).
+        Stage durations and the outcome go to the metrics (P8-03)."""
+        clock = StageClock(on_stage)
+        try:
+            result = await self._answer(
+                session,
+                org_id=org_id,
+                user_id=user_id,
+                question=question,
+                history=history,
+                on_stage=clock,
+            )
+        except AnswerUnavailableError:
+            ANSWERS.labels("unavailable").inc()
+            raise
+        finally:
+            clock.stop()
+        ANSWERS.labels(result.reason if result.status == "abstained" else "answered").inc()
+        return result
+
+    async def _answer(
+        self,
+        session: AsyncSession,
+        *,
+        org_id: uuid.UUID,
+        user_id: uuid.UUID,
+        question: str,
+        history: Sequence[Turn],
+        on_stage: StageCallback,
     ) -> AnswerResult:
         scope = await resolve_scope(session, org_id=org_id, user_id=user_id)
         if scope.is_empty:

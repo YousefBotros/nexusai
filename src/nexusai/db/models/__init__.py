@@ -15,6 +15,7 @@ from nexusai.db.models.evaluation import EvalResult, EvalRun
 from nexusai.db.models.organization import Department, Organization
 from nexusai.db.models.reimbursement import ReimbursementRequest
 from nexusai.db.models.security import SecurityEvent
+from nexusai.db.models.usage import LlmUsage
 from nexusai.db.models.user import Permission, Role, RolePermission, User, UserRole
 
 __all__ = [
@@ -29,6 +30,7 @@ __all__ = [
     "EvalResult",
     "EvalRun",
     "IngestionJob",
+    "LlmUsage",
     "Message",
     "Organization",
     "Permission",

@@ -431,15 +431,15 @@ Request → classify → retrieve applicable policy → extract requirements
 **Goal:** See what the system and the AI are doing, what it costs, and when it breaks.
 
 **Tasks**
-- [ ] **Structured logging:** JSON logs with `trace_id`, `request_id`, `org_id`, `user_id`, `conversation_id`, `run_id`; never log raw secrets or unredacted PII.
-- [ ] **OpenTelemetry:** instrument FastAPI, SQLAlchemy, Redis, HTTPX, Celery; propagate trace context from API → Celery task; add **custom spans** for each RAG stage (rewrite, retrieve, rerank, compress, generate) and each tool call.
-- [ ] **Prometheus metrics:** request latency histograms (p50/p95/p99), throughput, error rate, retrieval latency, agent duration, cache hit ratio, Celery queue depth + task failure rate, LLM tokens in/out, **cost per request**, resource utilization.
-- [ ] **Cost tracking:** `llm_usage` table (request, model, prompt/completion tokens, computed cost from a maintained price table); per-org cost reporting endpoint.
-- [ ] **LangSmith:** trace every LLM/agent run with tags (`org`, `prompt_version`, `env`); link evaluation experiments to traces.
-- [ ] **Sentry:** error tracking with release tags, environment, and PII scrubbing.
-- [ ] **Grafana dashboards (provisioned as code):** (1) API health, (2) RAG performance, (3) Agent execution, (4) Cost & tokens, (5) Workers/queues, (6) Security events.
-- [ ] **Alerting rules:** p95 latency, 5xx rate, queue backlog, task failure rate, cost spike, ingestion failures, repeated security events.
-- [ ] **Compose profile** `observability`: OTel collector, Prometheus, Grafana, and a trace backend (Tempo or Jaeger).
+- [x] **Structured logging:** JSON logs with `trace_id`, `request_id`, `org_id`, `user_id`, `conversation_id`, `run_id`; never log raw secrets or unredacted PII. *(all but `trace_id`: no tracing (D1); a redaction filter on every line)*
+- [ ] **OpenTelemetry:** instrument FastAPI, SQLAlchemy, Redis, HTTPX, Celery; propagate trace context from API → Celery task; add **custom spans** for each RAG stage (rewrite, retrieve, rerank, compress, generate) and each tool call. *(deferred by D1: request ids in logs plus per-stage Prometheus histograms instead)*
+- [x] **Prometheus metrics:** request latency histograms (p50/p95/p99), throughput, error rate, retrieval latency, agent duration, cache hit ratio, Celery queue depth + task failure rate, LLM tokens in/out, **cost per request**, resource utilization. *(no cache hit ratio: there is no cache (AMD-053); no resource utilisation: that is the container runtime's; cost per request is on the request log line and in `llm_usage`)*
+- [x] **Cost tracking:** `llm_usage` table (request, model, prompt/completion tokens, computed cost from a maintained price table); per-org cost reporting endpoint.
+- [ ] **LangSmith:** trace every LLM/agent run with tags (`org`, `prompt_version`, `env`); link evaluation experiments to traces. *(deferred: AMD-025)*
+- [x] **Sentry:** error tracking with release tags, environment, and PII scrubbing.
+- [x] **Grafana dashboards (provisioned as code):** (1) API health, (2) RAG performance, (3) Agent execution, (4) Cost & tokens, (5) Workers/queues, (6) Security events. *(as four dashboards, per P8-04: agents with cost, workers with security events)*
+- [x] **Alerting rules:** p95 latency, 5xx rate, queue backlog, task failure rate, cost spike, ingestion failures, repeated security events. *(plus API down and stale worker gauges; Prometheus rules, no Alertmanager)*
+- [x] **Compose profile** `observability`: OTel collector, Prometheus, Grafana, and a trace backend (Tempo or Jaeger). *(Prometheus and Grafana; no collector or trace backend, by D1)*
 
 **Exit criteria:** a single chat request can be followed from API log → trace → retrieval spans → LLM call → cost record; dashboards populate under a Locust run; an induced failure triggers an alert and a Sentry event.
 
@@ -759,7 +759,7 @@ Cut in this order — each cut still leaves a coherent, defensible project:
 - [x] Phase 5 — Enterprise Auth & AI Security
 - [x] Phase 6 — Business Workflow Automation
 - [x] Phase 7 — AI Evaluation & Testing
-- [ ] Phase 8 — Observability & Monitoring
+- [x] Phase 8 — Observability & Monitoring
 - [ ] Phase 9 — Reliability & Scalability
 - [ ] Phase 10 — Docker, CI/CD & Cloud Deployment
 - [ ] Phase 11 — Finalization & Interview Prep

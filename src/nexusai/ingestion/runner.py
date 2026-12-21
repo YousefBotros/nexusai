@@ -33,6 +33,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from nexusai.core.config import Settings, get_settings
 from nexusai.core.constants import IngestionStatus, JobStatus
+from nexusai.core.logging import bind_log_context, log_context
 from nexusai.db.models.document import Document, DocumentVersion, IngestionJob
 from nexusai.db.session import create_engine, create_session_factory
 from nexusai.ingestion.chunking import DocumentChunk
@@ -45,6 +46,7 @@ from nexusai.ingestion.errors import ParseError
 from nexusai.ingestion.hybrid_index import build_hybrid_index
 from nexusai.ingestion.metadata import DocumentMetadata, detect_language
 from nexusai.ingestion.pipeline import process_document
+from nexusai.observability.usage import save_usage, usage_ledger
 from nexusai.security.guardrails.injection import find_injection
 from nexusai.storage import LocalObjectStorage
 
@@ -394,8 +396,36 @@ async def process_ingestion_job(
     index_factory: IndexFactory | None = None,
 ) -> str:
     """Run one job. Returns a short outcome string: succeeded, retry_scheduled, failed,
-    failed_permanent, lease_lost, not_claimed."""
+    failed_permanent, lease_lost, not_claimed.
+
+    The embedding calls of the job are stored as usage of the document's organization (P8-02),
+    whatever the outcome: a failed attempt spent its tokens too.
+    """
     settings = settings or get_settings()
+    with log_context():  # the job's org id stays inside this job
+        async with usage_ledger(None) as usage:
+            outcome = await _process_ingestion_job(
+                job_id,
+                settings=settings,
+                embedder_factory=embedder_factory,
+                index_factory=index_factory,
+            )
+    if usage:
+        engine = create_engine(settings)
+        try:
+            await save_usage(create_session_factory(engine), usage)
+        finally:
+            await engine.dispose()
+    return outcome
+
+
+async def _process_ingestion_job(
+    job_id: uuid.UUID,
+    *,
+    settings: Settings,
+    embedder_factory: EmbedderFactory | None,
+    index_factory: IndexFactory | None,
+) -> str:
     owner = f"worker-{uuid.uuid4().hex[:12]}"
     engine = create_engine(settings)
     factory = create_session_factory(engine)
@@ -413,6 +443,7 @@ async def process_ingestion_job(
         if claim is None:
             return "not_claimed"
         job, version, document = claim.job, claim.version, claim.document
+        bind_log_context(org_id=document.org_id)
         version_was_current = version.is_current
         context = {
             "job_id": job.id,
