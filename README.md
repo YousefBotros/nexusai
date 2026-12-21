@@ -101,6 +101,11 @@ reranker is not cached. Answers themselves are never cached. With Redis down, th
 bypassed. Settings: `CACHE_ENABLED`, `EMBEDDING_CACHE_TTL_SECONDS`,
 `RETRIEVAL_CACHE_TTL_SECONDS`. The hit ratio is on the RAG dashboard.
 
+**Backups.** `make backup` writes a Postgres dump and Qdrant snapshots with a verified manifest.
+`make restore-drill` restores them into scratch names, checks every table count, point count and
+that every current version is searchable, then cleans up. Restores never overwrite: see
+`docs/runbooks/backup-restore.md` for the recovery steps and the drill record.
+
 **Readiness.** `/health/ready` gives 503 only when a critical dependency fails: Postgres or
 Qdrant. With Redis down it returns 200 with `"status": "degraded"`, because the degradation
 matrix covers Redis. Failing readiness on Redis would take every instance out of rotation at once.
