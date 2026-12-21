@@ -264,6 +264,12 @@ async def _run_live(
 ) -> int:
     engine = create_engine(settings)
     sessions = create_session_factory(engine)
+    statuses: list[str] = []
+
+    def on_item(outcome: ItemOutcome) -> None:
+        statuses.append(outcome.status)
+        _progress(outcome)
+
     try:
         run_id = await run_evaluation(
             sessions,
@@ -272,13 +278,26 @@ async def _run_live(
             spec,
             judge=judge,
             judge_prompts=judge.prompt_hashes() if judge else None,
-            on_item=_progress,
+            on_item=on_item,
         )
         files = await build_reports(sessions, run_id, compare_to=args.compare_to)
     finally:
         await engine.dispose()
     for path in write_files(args.out_dir, files):
         print(f"wrote {path}")
+    return incomplete_exit_code(statuses)
+
+
+def incomplete_exit_code(statuses: Sequence[str]) -> int:
+    """1 when any item errored, so a run with gaps does not pass as a measurement.
+
+    An error is a failure of the stack (a provider or Qdrant unreachable), not a wrong answer:
+    the metrics then describe fewer items than the golden set. The report is still written.
+    """
+    errors = statuses.count("error")
+    if errors:
+        print(f"{errors} of {len(statuses)} items errored; the run is incomplete", file=sys.stderr)
+        return 1
     return 0
 
 

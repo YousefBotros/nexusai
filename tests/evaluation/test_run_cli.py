@@ -10,7 +10,7 @@ import pytest
 from nexusai.core.config import get_settings
 from nexusai.evaluation import cli
 from nexusai.evaluation.answer_eval import run_evaluation
-from nexusai.evaluation.run_cli import build_reports, write_files
+from nexusai.evaluation.run_cli import build_reports, incomplete_exit_code, write_files
 from tests.evaluation.test_answer_eval import ITEMS, World, service, spec
 from tests.evaluation.test_answer_eval import world as world  # noqa: F401  (fixture)
 
@@ -75,3 +75,12 @@ async def test_the_report_and_the_comparison_are_written_from_the_stored_runs(
     assert names[0].startswith("compare-") and names[1].startswith("run-")
     assert all("-second-" in n for n in names)
     assert "compared with `baseline`" in (tmp_path / "reports" / names[0]).read_text()
+
+
+def test_a_run_with_errored_items_exits_non_zero(capsys: pytest.CaptureFixture[str]) -> None:
+    assert incomplete_exit_code(["answered", "error", "abstained"]) == 1
+    assert "1 of 3 items errored" in capsys.readouterr().err
+
+
+def test_a_run_without_errors_exits_zero() -> None:
+    assert incomplete_exit_code(["answered", "abstained"]) == 0
