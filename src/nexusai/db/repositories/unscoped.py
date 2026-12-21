@@ -6,7 +6,8 @@ Everything here is a deliberate, documented exception to tenant scoping:
   * login must find a user by email before the tenant is known,
   * a refresh token is presented before the tenant is known,
   * the approval expiry sweep looks across organizations, then handles each approval through a
-    repository scoped to that approval's own org_id.
+    repository scoped to that approval's own org_id,
+  * the stalled-submission sweep does the same for reimbursements (ids and status only).
 Keep this file small. Anything tenant-owned belongs in a `TenantRepository`.
 """
 
@@ -20,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from nexusai.db.models.agent import Approval, ApprovalStatus
 from nexusai.db.models.auth import RefreshToken
 from nexusai.db.models.organization import Organization
+from nexusai.db.models.reimbursement import ReimbursementRequest, ReimbursementStatus
 from nexusai.db.models.user import Role, User
 
 
@@ -98,3 +100,36 @@ class ExpiredApprovalLookup:
             .limit(limit)
         )
         return (await self._session.scalars(stmt)).all()
+
+
+class StalledSubmissionLookup:
+    """Submissions whose worker stopped (P6-05 recovery sweep), in every organization. Returns
+    only ids and status: the sweep then works on each row through a scoped repository."""
+
+    IN_FLIGHT = (
+        ReimbursementStatus.APPROVED,
+        ReimbursementStatus.SUBMISSION_RETRYING,
+        ReimbursementStatus.SUBMITTED,
+    )
+
+    def __init__(self, session: AsyncSession) -> None:
+        self._session = session
+
+    async def due(
+        self, untouched_since: datetime, *, limit: int
+    ) -> Sequence[tuple[uuid.UUID, uuid.UUID, str]]:
+        stmt = (
+            select(
+                ReimbursementRequest.org_id,
+                ReimbursementRequest.id,
+                ReimbursementRequest.status,
+            )
+            .where(
+                ReimbursementRequest.status.in_(self.IN_FLIGHT),
+                ReimbursementRequest.updated_at <= untouched_since,
+            )
+            .order_by(ReimbursementRequest.updated_at)
+            .limit(limit)
+        )
+        rows = (await self._session.execute(stmt)).all()
+        return [(r[0], r[1], r[2]) for r in rows]

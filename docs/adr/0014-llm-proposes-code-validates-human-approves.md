@@ -64,7 +64,9 @@ What makes each stage hold:
    count, and committed before the ERP call. A lost reply is retried with the same key, and the
    ERP returns the first record. After `ERP_MAX_ATTEMPTS`, or on a 4xx, the request is `failed`.
    `POST /reimbursements/{id}/resume` puts it back in the loop with the same key, so no path
-   creates a second ERP record (P6-05, P6-07).
+   creates a second ERP record (P6-05, P6-07). If a worker dies mid-submission, a beat sweep
+   picks up in-flight rows untouched for `ERP_STALLED_AFTER_MINUTES` and carries them on the
+   same way.
 6. **Every transition is audited.** The state machine (`workflows/reimbursement.py`) allows only
    listed transitions. Each one writes an audit row with `from`, `to`, `reason` and the actor.
    Approval requests and decisions write their own rows.

@@ -35,3 +35,10 @@ def expire_stale_approvals_task() -> int:
     from nexusai.agents.factory import expire_stale_approvals
 
     return asyncio.run(expire_stale_approvals())
+
+
+@celery_app.task(name="nexusai.recover_stalled_submissions")
+def recover_stalled_submissions_task() -> int:
+    from nexusai.agents.factory import recover_stalled_submissions
+
+    return asyncio.run(recover_stalled_submissions())
