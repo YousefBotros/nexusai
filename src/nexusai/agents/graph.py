@@ -1,7 +1,10 @@
 """The agent graph (ADR-0010 decision 1).
 
-guard_input -> classify_intent -> {rag_answer | workflow | chit_chat | refuse | clarify}
-            -> validate_output -> respond
+guard_input -> contextualize -> classify_intent
+            -> {rag_answer | workflow | chit_chat | refuse | clarify} -> validate_output -> respond
+
+`contextualize` (P4-08) turns a follow-up into a standalone `query` using the conversation
+history; every later node works on that query, and the original `message` is kept for storage.
 
 Only two kinds of text reach the user: fixed replies written here, and answers that came through
 the citation-verified Phase 3 pipeline (via the audited `search_knowledge_base` tool). Every
@@ -20,11 +23,13 @@ from langgraph.types import Checkpointer
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from nexusai.agents.intent import IntentClassifier
+from nexusai.agents.memory import turns_from_state
 from nexusai.agents.planner import WorkflowPlanner
 from nexusai.agents.state import FINAL_STATUSES, AgentState
 from nexusai.agents.tools.errors import ToolError
 from nexusai.agents.tools.registry import ToolContext, ToolRegistry
 from nexusai.db.models.agent import StepStatus, WorkflowStep
+from nexusai.rag.rewrite import QueryRewriter
 from nexusai.services.documents import find_actor
 
 DEFAULT_MAX_STEPS = 25
@@ -60,6 +65,8 @@ class AgentDeps:
     classifier: IntentClassifier
     planner: WorkflowPlanner
     session_factory: async_sessionmaker[AsyncSession]
+    # Resolves follow-ups against history; None means messages are used as they are.
+    rewriter: QueryRewriter | None = None
     max_steps: int = DEFAULT_MAX_STEPS
     # A recoverable tool error is retried; the backoff grows linearly with the attempt number.
     tool_attempts: int = 2
@@ -84,7 +91,7 @@ async def tool_context(deps: AgentDeps, state: AgentState) -> ToolContext:
 
 
 # Update keys copied into a step's summary: routing decisions and outcomes, never content.
-_SUMMARY_KEYS = ("route", "intent", "status")
+_SUMMARY_KEYS = ("route", "intent", "status", "rewritten")
 
 
 def _step_summary(name: str, state: AgentState, update: dict[str, Any]) -> dict[str, Any]:
@@ -164,7 +171,7 @@ def _rag_answer(deps: AgentDeps) -> Node:
         try:
             ctx = await tool_context(deps, state)
             out = await deps.registry.invoke(
-                "search_knowledge_base", {"question": state["message"]}, ctx
+                "search_knowledge_base", {"question": query_of(state)}, ctx
             )
         except LostAccess:
             return {"reply": LOST_ACCESS_REPLY, "status": "failed", "citations": []}
@@ -180,7 +187,7 @@ def _rag_answer(deps: AgentDeps) -> Node:
 
 def _classify_intent(deps: AgentDeps) -> Node:
     async def classify_intent(state: AgentState) -> dict[str, Any]:
-        c = deps.classifier.classify(state["message"])
+        c = deps.classifier.classify(query_of(state))
         return {
             "route": c.route,
             "intent": c.intent,
@@ -189,6 +196,22 @@ def _classify_intent(deps: AgentDeps) -> Node:
         }
 
     return classify_intent
+
+
+def query_of(state: AgentState) -> str:
+    return state.get("query") or state["message"]
+
+
+def _contextualize(deps: AgentDeps) -> Node:
+    async def contextualize(state: AgentState) -> dict[str, Any]:
+        history = state.get("history") or []
+        if deps.rewriter is None or not history:
+            return {"query": state["message"], "rewritten": False}
+        result = deps.rewriter.rewrite(state["message"], turns_from_state(history))
+        # The rewriter falls back to the original message on any failure.
+        return {"query": result.query or state["message"], "rewritten": result.rewritten}
+
+    return contextualize
 
 
 async def guard_input(state: AgentState) -> dict[str, Any]:
@@ -223,6 +246,7 @@ def build_agent_graph(
 
     g = StateGraph(AgentState)
     add_node(g, deps, "guard_input", guard_input)
+    add_node(g, deps, "contextualize", _contextualize(deps))
     add_node(g, deps, "classify_intent", _classify_intent(deps))
     add_node(g, deps, "rag_answer", _rag_answer(deps))
     g.add_node("workflow", build_workflow_subgraph(deps))
@@ -233,7 +257,8 @@ def build_agent_graph(
     g.add_node("respond", respond)
 
     g.add_edge(START, "guard_input")
-    g.add_edge("guard_input", "classify_intent")
+    g.add_edge("guard_input", "contextualize")
+    g.add_edge("contextualize", "classify_intent")
     g.add_conditional_edges(
         "classify_intent",
         _route,

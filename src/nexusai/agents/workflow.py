@@ -26,6 +26,7 @@ from nexusai.agents.graph import (
     LostAccess,
     Node,
     add_node,
+    query_of,
     tool_context,
 )
 from nexusai.agents.state import AgentState
@@ -105,7 +106,7 @@ def _citations(state: AgentState) -> list[dict[str, Any]]:
 
 def _plan_workflow(deps: AgentDeps) -> Node:
     async def plan_workflow(state: AgentState) -> dict[str, Any]:
-        result = deps.planner.plan(state["message"], deps.registry)
+        result = deps.planner.plan(query_of(state), deps.registry)
         usage = {"prompt": result.prompt_tokens, "completion": result.completion_tokens}
         if not result.accepted:
             return {**_failed(PLAN_REJECTED_REPLY), "usage": usage}
