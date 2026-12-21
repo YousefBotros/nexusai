@@ -52,6 +52,14 @@ class ConflictError(AppError):
     default_message = "Resource already exists"
 
 
+class InputRejectedError(AppError):
+    """The input failed screening (P5-06). The reason stays in the security event, not here."""
+
+    status_code = 400
+    code = "input_rejected"
+    default_message = "This request can't be processed. Please rephrase it."
+
+
 class RateLimitedError(AppError):
     status_code = 429
     code = "rate_limited"

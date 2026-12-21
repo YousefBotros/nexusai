@@ -12,6 +12,7 @@ from nexusai.db.models.document import (
     IngestionJob,
 )
 from nexusai.db.models.organization import Department, Organization
+from nexusai.db.models.security import SecurityEvent
 from nexusai.db.models.user import Permission, Role, RolePermission, User, UserRole
 
 __all__ = [
@@ -30,6 +31,7 @@ __all__ = [
     "RefreshToken",
     "Role",
     "RolePermission",
+    "SecurityEvent",
     "User",
     "UserRole",
     "WorkflowRun",

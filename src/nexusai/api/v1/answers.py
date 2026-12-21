@@ -23,6 +23,7 @@ from nexusai.api.deps import SessionDep, SettingsDep, require
 from nexusai.core.constants import Permission
 from nexusai.core.exceptions import NotFoundError, ServiceUnavailableError
 from nexusai.db.repositories.conversation import ConversationRepository
+from nexusai.security.guardrails.screen import screen_input
 from nexusai.security.principal import Principal
 from nexusai.services.answers import (
     AnswerResult,
@@ -31,6 +32,7 @@ from nexusai.services.answers import (
     build_answer_service,
 )
 from nexusai.services.conversations import answer_in_conversation
+from nexusai.services.guardrails import Guardrails
 
 router = APIRouter(prefix="/answers", tags=["answers"])
 ChatUser = Annotated[Principal, Depends(require(Permission.CHAT_USE))]
@@ -215,6 +217,14 @@ async def stream_answer(
         )
         if found is None:
             raise NotFoundError("Conversation not found")
+    if not screen_input(body.question).allowed:
+        # Refuse with a real status code before the stream starts (and record why).
+        await Guardrails.for_session(session).check_input(
+            body.question,
+            org_id=principal.org_id,
+            user_id=principal.user_id,
+            source="answers.input",
+        )
     return StreamingResponse(
         _event_stream(
             request.app.state.session_factory,

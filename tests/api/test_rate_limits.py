@@ -212,3 +212,24 @@ async def test_every_v1_operation_passes_through_the_limiter(
         await client.request(method, path)
 
     assert recorder.calls == len(operations)
+
+
+async def test_a_fail_open_is_recorded_as_a_security_event(
+    app: FastAPI, client: AsyncClient, acme: tuple[Tenant, Tenant]
+) -> None:
+    admin, employee = acme
+    working = (app.state.rate_limiter, app.state.revocations)
+    app.state.rate_limiter = app.state.revocations = DownStore()
+    await client.get("/api/v1/auth/me", headers=employee.headers)
+    app.state.rate_limiter, app.state.revocations = working
+
+    resp = await client.get(
+        "/api/v1/security-events",
+        headers=admin.headers,
+        params={"event_type": "store_unavailable"},
+    )
+
+    events = resp.json()["items"]
+    assert sorted(e["source"] for e in events) == ["rate_limit", "revocation"]
+    assert all(e["user_id"] == str(employee.user_id) for e in events)
+    assert all(e["detail"] == {"route_class": "read", "policy": "fail_open"} for e in events)

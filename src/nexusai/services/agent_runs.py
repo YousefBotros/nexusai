@@ -31,6 +31,7 @@ from nexusai.db.models.user import User
 from nexusai.db.repositories.agent import ApprovalRepository, WorkflowRunRepository
 from nexusai.db.repositories.conversation import ConversationRepository, MessageRepository
 from nexusai.db.repositories.user import UserRepository
+from nexusai.security.guardrails.pii import redact
 from nexusai.services.audit import audit_entry
 from nexusai.services.documents import Actor
 
@@ -88,12 +89,17 @@ class AgentRunService:
         conversation_id: uuid.UUID | None = None,
     ) -> WorkflowRun:
         """Start a run in one of the caller's conversations (a new one when none is given).
-        Another user's conversation is reported as missing."""
+        Another user's conversation is reported as missing.
+
+        Only a PII-redacted copy of the message is stored (run, conversation title, and the
+        history later runs send to the model). The graph gets the original, so `guard_input`
+        makes the screening decision and records it (P5-06)."""
+        stored = redact(message).text
         async with self._sessions() as session:
             conversations = ConversationRepository(session, actor.org_id)
             if conversation_id is None:
                 conversation = await conversations.add(
-                    Conversation(user_id=actor.user_id, title=message.strip()[:TITLE_CHARS])
+                    Conversation(user_id=actor.user_id, title=stored.strip()[:TITLE_CHARS])
                 )
             else:
                 found = await conversations.get_for_user(conversation_id, actor.user_id)
@@ -105,7 +111,7 @@ class AgentRunService:
                 user_id=actor.user_id,
                 conversation_id=conversation.id,
                 status=RunStatus.RUNNING,
-                message=message,
+                message=stored,
                 request_id=request_id,
             )
             session.add(run)

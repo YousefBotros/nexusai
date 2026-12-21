@@ -287,3 +287,13 @@ async def test_continuing_someone_elses_conversation_is_a_404(
     )
 
     assert resp.status_code == 404
+
+
+async def test_only_a_redacted_copy_of_the_message_is_stored(
+    http: AsyncClient, people: People
+) -> None:
+    run = await start(http, people.requester, "hello, my card is 4111 1111 1111 1111")
+
+    stored = await http.get(f"/api/v1/agent/runs/{run['id']}", headers=people.requester.headers)
+
+    assert stored.json()["message"] == "hello, my card is [REDACTED:card_number]"

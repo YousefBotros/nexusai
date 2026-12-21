@@ -24,8 +24,9 @@ class AgentState(TypedDict, total=False):
     org_id: str
     user_id: str
     request_id: str | None
-    # Input.
+    # Input. `message` is the screened text (PII redacted) once guard_input has run.
     message: str
+    input_blocked: bool
     history: list[dict[str, str]]
     # Standalone form of `message` after contextualize (equal to it without history).
     query: str
