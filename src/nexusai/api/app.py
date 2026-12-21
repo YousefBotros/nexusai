@@ -19,6 +19,7 @@ from nexusai.core.constants import API_V1_PREFIX
 from nexusai.core.health import ReadinessCheck, build_default_checks
 from nexusai.core.logging import configure_logging
 from nexusai.db.session import create_engine, create_session_factory
+from nexusai.observability.errors import init_error_tracking
 from nexusai.observability.worker_gauges import worker_gauge_refresher
 from nexusai.security.rate_limit import InMemoryRateLimiter, RateLimiter, RedisRateLimiter
 from nexusai.security.revocation import (
@@ -62,6 +63,7 @@ def create_app(
     """App factory. `engine` / `readiness_checks` can be injected (used by tests)."""
     settings = settings or get_settings()
     configure_logging(settings.log_level, json_logs=settings.log_json)
+    init_error_tracking(settings, component="api")
 
     engine = engine or create_engine(settings)
 

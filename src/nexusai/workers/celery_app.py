@@ -4,10 +4,11 @@ from typing import Any
 
 from celery import Celery
 from celery.schedules import schedule
-from celery.signals import setup_logging
+from celery.signals import setup_logging, worker_process_init
 
 from nexusai.core.config import get_settings
 from nexusai.core.logging import configure_logging
+from nexusai.observability.errors import init_error_tracking
 
 settings = get_settings()
 celery_app = Celery(
@@ -53,3 +54,9 @@ def _use_application_logging(**_: Any) -> None:
     """Workers write the same JSON lines, through the same redaction, as the API (P8-01).
     Connecting this signal also stops Celery from installing its own handlers."""
     configure_logging(settings.log_level, json_logs=settings.log_json)
+
+
+@worker_process_init.connect
+def _start_error_tracking(**_: Any) -> None:
+    """Each worker process starts Sentry itself (P8-05); a no-op without SENTRY_DSN."""
+    init_error_tracking(settings, component="worker")

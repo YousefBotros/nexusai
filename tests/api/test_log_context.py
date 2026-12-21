@@ -19,6 +19,7 @@ from tests.integration.test_answer_service import FakeStore, answer_json
 
 from nexusai.agents.graph import build_agent_graph
 from nexusai.api.app import create_app
+from nexusai.api.deps import PrincipalDep
 from nexusai.core.config import Settings
 from nexusai.core.logging import JsonFormatter
 from nexusai.llm.fake import FakeLLM
@@ -42,7 +43,9 @@ class Lines(logging.Handler):
 @pytest.fixture
 def lines() -> Iterator[Lines]:
     handler = Lines()
-    loggers = [logging.getLogger("nexusai.request"), logging.getLogger("tests.trace")]
+    loggers = [
+        logging.getLogger(name) for name in ("nexusai.request", "nexusai.errors", "tests.trace")
+    ]
     saved = [lg.level for lg in loggers]
     for lg in loggers:
         lg.addHandler(handler)
@@ -102,3 +105,26 @@ async def test_lines_written_during_an_agent_run_carry_its_run_id(
     assert traced["run_id"] == resp.json()["id"]
     assert traced["org_id"] == str(admin.org_id)
     assert traced["user_id"] == str(admin.user_id)
+
+
+async def test_the_unhandled_error_line_carries_its_requests_ids(
+    settings: Settings, engine: AsyncEngine, client: AsyncClient, lines: Lines
+) -> None:
+    """Starlette logs unhandled errors outside the request middleware; the ids travel with the
+    exception (P8-05 review)."""
+    app = create_app(settings, engine=engine, readiness_checks={})
+    admin = await Api(client).register("logboom", "admin@logboom.example.com")
+
+    @app.get("/api/v1/boom")
+    async def boom(principal: PrincipalDep) -> None:
+        raise RuntimeError("programming error")
+
+    async with AsyncClient(
+        transport=ASGITransport(app=app, raise_app_exceptions=False), base_url="http://test"
+    ) as http:
+        resp = await http.get("/api/v1/boom", headers=admin.headers)
+    assert resp.status_code == 500
+
+    line = next(x for x in lines.lines if x["message"] == "unhandled exception")
+    assert line["request_id"] == resp.headers["X-Request-ID"]
+    assert (line["org_id"], line["user_id"]) == (str(admin.org_id), str(admin.user_id))
