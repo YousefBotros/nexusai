@@ -19,6 +19,14 @@ from qdrant_client import QdrantClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from nexusai.cache import (
+    Cache,
+    CachedQueryEmbedder,
+    cache_from_settings,
+    decode_chunks,
+    encode_chunks,
+    retrieval_key,
+)
 from nexusai.core.config import Settings
 from nexusai.db.models.document import Document, DocumentVersion
 from nexusai.db.models.security import SecurityEventType, Severity
@@ -31,7 +39,7 @@ from nexusai.observability.metrics import ANSWERS, DEGRADED, StageClock
 from nexusai.rag.abstention import AbstentionPolicy, decide
 from nexusai.rag.citations import Answer, render_citation, verify_answer
 from nexusai.rag.compression import compress
-from nexusai.rag.dense import RetrievedChunk
+from nexusai.rag.dense import QueryEmbedder, RetrievedChunk, enforce_scope
 from nexusai.rag.hybrid import CollectionConfigError, HybridRetriever, verify_collection_v2
 from nexusai.rag.multi_query import MultiQueryRetriever
 from nexusai.rag.rerank import JinaReranker, RerankResult, validated_order
@@ -322,6 +330,8 @@ class AnswerService:
         rewriter: QueryRewriter | None = None,
         compress_context: bool = False,
         context_token_budget: int = 2000,
+        cache: Cache | None = None,
+        retrieval_cache_ttl_seconds: int = 300,
     ) -> None:
         if top_k < 1:
             raise ValueError("top_k must be at least 1")
@@ -343,6 +353,8 @@ class AnswerService:
         self._compress_context = compress_context
         self._context_token_budget = context_token_budget
         self._collection_ready = False
+        self._cache = cache
+        self._cache_ttl = retrieval_cache_ttl_seconds
 
     def prompt_hashes(self) -> dict[str, str]:
         """`name/version` -> sha256 of every prompt this service can send, for run records."""
@@ -381,13 +393,46 @@ class AnswerService:
                 raise AnswerUnavailableError("search index is temporarily unavailable") from exc
             self._collection_ready = True
         _notify(on_stage, "retrieve")
+        key = self._cache_key(question, scope)
+        if key is not None and self._cache is not None:
+            raw = self._cache.get("retrieval", key)
+            cached = decode_chunks(raw) if raw is not None else None
+            if cached is not None:
+                return enforce_scope(cached, scope)  # defence in depth, as for a live search
+        chunks, complete = self._search_and_rank(question, scope, on_stage)
+        if key is not None and self._cache is not None and complete:
+            self._cache.set("retrieval", key, encode_chunks(chunks), self._cache_ttl)
+        return chunks
+
+    def _cache_key(self, question: str, scope: RetrievalScope) -> str | None:
+        """None when there is no cache or its generation cannot be read: then nothing is cached,
+        since a result stored without a generation could not be invalidated."""
+        if self._cache is None:
+            return None
+        generation = self._cache.generation()
+        if generation is None:
+            return None
+        pipeline = [
+            self._top_k,
+            self._candidates,
+            type(self._retriever).__name__,
+            getattr(self._retriever, "_collection", None),
+            getattr(self._reranker, "model", None),
+        ]
+        return retrieval_key(generation, scope, question, pipeline)
+
+    def _search_and_rank(
+        self, question: str, scope: RetrievalScope, on_stage: StageCallback | None
+    ) -> tuple[list[RetrievedChunk], bool]:
+        """The chunks, and whether they are the full pipeline's result (False after a rerank
+        fallback: such a result is not cached, so a recovered reranker is used again)."""
         fetch_k = max(self._candidates, self._top_k) if self._reranker is not None else self._top_k
         try:
             candidates = self._retriever.search(question, scope, top_k=fetch_k)
         except Exception as exc:  # the vector store is outside the service's control
             raise AnswerUnavailableError("retrieval is temporarily unavailable") from exc
         if self._reranker is None or len(candidates) <= 1:
-            return candidates[: self._top_k]
+            return candidates[: self._top_k], True
         _notify(on_stage, "rerank")
         try:
             expected = min(self._top_k, len(candidates))
@@ -402,8 +447,8 @@ class AnswerService:
                 "reranker unavailable; answering with hybrid order (%s)", type(exc).__name__
             )
             DEGRADED.labels("rerank").inc()
-            return candidates[: self._top_k]
-        return [candidates[i] for i in order][: self._top_k]
+            return candidates[: self._top_k], False
+        return [candidates[i] for i in order][: self._top_k], True
 
     async def answer(
         self,
@@ -561,7 +606,8 @@ def build_answer_service(
     """
     if not settings.jina_api_key or not settings.gemini_api_key:
         return None
-    embedder = JinaEmbeddingClient(
+    cache = cache_from_settings(settings)
+    embedder: QueryEmbedder = JinaEmbeddingClient(
         EmbeddingSettings(
             api_key=settings.jina_api_key,
             model=settings.jina_embed_model,
@@ -574,6 +620,14 @@ def build_answer_service(
             max_retries=settings.dependency_retry_attempts - 1,
         )
     )
+    if cache is not None:
+        embedder = CachedQueryEmbedder(
+            embedder,
+            cache,
+            model=settings.jina_embed_model,
+            dimensions=settings.jina_embed_dimensions,
+            ttl_seconds=settings.embedding_cache_ttl_seconds,
+        )
     qdrant = QdrantClient(
         url=settings.qdrant_url,
         api_key=settings.qdrant_api_key or None,
@@ -616,4 +670,6 @@ def build_answer_service(
         collection_check=lambda: verify_collection_v2(qdrant, hybrid, dense_size),
         compress_context=settings.context_compression_enabled,
         context_token_budget=settings.context_token_budget,
+        cache=cache,
+        retrieval_cache_ttl_seconds=settings.retrieval_cache_ttl_seconds,
     )
