@@ -10,6 +10,7 @@ from typing import Any, Protocol
 from qdrant_client import QdrantClient
 
 from nexusai.rag.scope import RetrievalFilters, RetrievalScope, RetrievalScopeError
+from nexusai.resilience.qdrant import qdrant_call
 
 
 class QueryEmbedder(Protocol):
@@ -28,6 +29,13 @@ class RetrievedChunk:
     text: str
     score: float
     retriever: str = "dense"
+
+
+class FallbackResults(list[RetrievedChunk]):
+    """Chunks from a degraded search (P9-02: dense alone because the sparse side failed). The
+    type is the signal: callers must not cache them as the full pipeline's result (P9-03), or
+    the degraded ranking would outlive the outage. A chunk's `retriever` label cannot tell,
+    since a query with no sparse terms is also answered by dense alone, without any failure."""
 
 
 def chunk_from_payload(
@@ -86,14 +94,16 @@ class DenseRetriever:
         if scope.is_empty:
             return []  # no readable documents: answer from nothing, never query broadly
         vector = self._embedder.embed_query(query)
-        response = self._client.query_points(
-            collection_name=self._collection,
-            query=vector,
-            using=self._vector_name,
-            query_filter=scope.qdrant_filter(filters),
-            limit=top_k,
-            with_payload=True,
-            with_vectors=False,
+        response = qdrant_call(
+            lambda: self._client.query_points(
+                collection_name=self._collection,
+                query=vector,
+                using=self._vector_name,
+                query_filter=scope.qdrant_filter(filters),
+                limit=top_k,
+                with_payload=True,
+                with_vectors=False,
+            )
         )
         chunks = [
             chunk_from_payload(str(point.id), point.score, point.payload or {}, "dense")

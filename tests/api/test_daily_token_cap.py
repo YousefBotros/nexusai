@@ -1,5 +1,6 @@
-"""Past the daily Gemini cap, a question gets the usual "temporarily unavailable" and the provider
-is not called at all. The model is the real Gemini client over a mock transport."""
+"""Past the daily Gemini cap the provider is not called at all; the user gets the relevant
+passages, as for any model outage (P9-02). The model is the real Gemini client over a mock
+transport."""
 
 from __future__ import annotations
 
@@ -42,5 +43,6 @@ async def test_questions_past_the_daily_cap_do_not_reach_the_provider(  # type: 
     second = await ask(app, employee.token)
 
     assert first.status_code == 200
-    assert second.status_code == 503
+    assert second.status_code == 200
+    assert second.json()["status"] == "passages"
     assert len(calls) == 1

@@ -32,8 +32,11 @@ class RedisRevocationList:
         self._client = client
 
     @classmethod
-    def from_url(cls, url: str) -> "RedisRevocationList":
-        return cls(aioredis.from_url(url))
+    def from_url(cls, url: str, *, timeout_s: float = 0.5) -> "RedisRevocationList":
+        # Bounded like the rate limiter's (P9-07); past it the store counts as down.
+        return cls(
+            aioredis.from_url(url, socket_timeout=timeout_s, socket_connect_timeout=timeout_s)
+        )
 
     async def revoke(self, jti: str, ttl_seconds: int) -> None:
         if ttl_seconds <= 0:  # already expired: nothing left to revoke

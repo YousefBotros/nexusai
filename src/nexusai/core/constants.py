@@ -33,6 +33,7 @@ class Permission(StrEnum):
     AUDIT_READ = "audit:read"
     EVAL_RUN = "eval:run"
     USAGE_READ = "usage:read"
+    TASKS_MANAGE = "tasks:manage"
 
 
 PERMISSION_DESCRIPTIONS: dict[Permission, str] = {
@@ -47,6 +48,7 @@ PERMISSION_DESCRIPTIONS: dict[Permission, str] = {
     Permission.AUDIT_READ: "Read the audit log and security events",
     Permission.EVAL_RUN: "Run evaluations",
     Permission.USAGE_READ: "Read provider usage and cost",
+    Permission.TASKS_MANAGE: "List and replay background tasks that used up their retries",
 }
 
 _MEMBER = frozenset(

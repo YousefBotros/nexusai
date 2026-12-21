@@ -75,6 +75,11 @@ def _search_handler(
             raise ToolExecutionError(
                 "search_knowledge_base is temporarily unavailable", recoverable=True
             ) from exc
+        if result.status == "passages":
+            # The model is down (P9-02 fallback); for an agent that is the same as unavailable.
+            raise ToolExecutionError(
+                "search_knowledge_base is temporarily unavailable", recoverable=True
+            )
         return SearchKnowledgeBaseOut(
             status=result.status,
             answer=result.answer,

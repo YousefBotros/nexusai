@@ -9,6 +9,7 @@ from nexusai.api.v1 import (
     conversations,
     departments,
     documents,
+    failed_tasks,
     reimbursements,
     security_events,
     usage,
@@ -28,3 +29,4 @@ api_router.include_router(reimbursements.router)
 api_router.include_router(audit.router)
 api_router.include_router(security_events.router)
 api_router.include_router(usage.router)
+api_router.include_router(failed_tasks.router)

@@ -39,9 +39,16 @@ class Settings(BaseSettings):
     sentry_dsn: str = ""
     sentry_release: str = ""
     db_pool_recycle_seconds: int = 1800
+    # Server-side cap on one statement (P9-05), set per connection on Postgres. A runaway query
+    # is cancelled instead of holding a pooled connection and its locks. 0 turns it off.
+    db_statement_timeout_ms: int = Field(default=15_000, ge=0)
     db_echo: bool = False
 
     redis_url: str = "redis://localhost:6379/0"
+    # Connect and read timeout of the API's Redis clients (P9-07): rate limiter, revocation list,
+    # caches. Redis answers in a millisecond; past this it counts as down and the degradation
+    # matrix applies, instead of every request waiting on a hung connection.
+    redis_timeout_seconds: float = Field(default=0.5, gt=0, le=10)
     qdrant_url: str = "http://localhost:6333"
     qdrant_api_key: str = ""
 
@@ -67,6 +74,10 @@ class Settings(BaseSettings):
     ingestion_max_attempts: int = 5
     ingestion_retry_base_seconds: int = 30
     ingestion_retry_max_seconds: int = 900
+    # Celery time limits (P9-04). One ingestion attempt may run this long (the lease is renewed
+    # by a heartbeat meanwhile); the hard kill follows 60 s after the soft limit. A killed
+    # attempt stops heartbeating, its lease expires and Postgres schedules the next attempt.
+    ingestion_task_soft_time_limit_seconds: int = Field(default=900, ge=60)
     jina_api_key: str = ""
     jina_embed_model: str = "jina-embeddings-v3"
     jina_embed_dimensions: int = 1024
@@ -78,6 +89,17 @@ class Settings(BaseSettings):
     # Evaluation judge (D6, AMD-027): the strongest flash model the free tier's daily quota allows.
     eval_judge_model: str = "gemini-3.5-flash-lite"
     llm_timeout_seconds: float = 20.0
+    # Resilience (P9-01): tries per call (1 = no retry), and per-dependency circuit breakers that
+    # open after this many consecutive transient failures and probe again after the reset time.
+    dependency_retry_attempts: int = Field(default=2, ge=1, le=5)
+    circuit_failure_threshold: int = Field(default=5, ge=1)
+    circuit_reset_seconds: float = Field(default=30.0, gt=0)
+    qdrant_timeout_seconds: int = Field(default=5, ge=1)
+    # Caches (P9-03, ADR-0016) in Redis. Query embeddings depend only on the text, so they keep
+    # long; retrieval results are also invalidated on every index write, the TTL is a backstop.
+    cache_enabled: bool = True
+    embedding_cache_ttl_seconds: int = Field(default=7 * 24 * 3600, ge=1)
+    retrieval_cache_ttl_seconds: int = Field(default=300, ge=1)
     # Daily token caps per provider (UTC day), shared by the API and workers through Redis, so
     # free-tier credit cannot drain. Past the cap calls fail as "provider unavailable". 0 = no cap.
     gemini_daily_token_cap: int = Field(default=500_000, ge=0)

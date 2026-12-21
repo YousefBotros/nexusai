@@ -22,6 +22,7 @@ from nexusai.db.session import create_engine, create_session_factory
 from nexusai.observability.budget import configure_provider_budget
 from nexusai.observability.errors import init_error_tracking
 from nexusai.observability.worker_gauges import worker_gauge_refresher
+from nexusai.resilience import configure_resilience
 from nexusai.security.rate_limit import InMemoryRateLimiter, RateLimiter, RedisRateLimiter
 from nexusai.security.revocation import (
     InMemoryRevocationList,
@@ -46,13 +47,15 @@ OPENAPI_TAGS = [
 def _revocation_list(settings: Settings) -> RevocationList:
     if settings.security_state_backend == "memory":
         return InMemoryRevocationList()
-    return RedisRevocationList.from_url(settings.redis_url)
+    return RedisRevocationList.from_url(
+        settings.redis_url, timeout_s=settings.redis_timeout_seconds
+    )
 
 
 def _rate_limiter(settings: Settings) -> RateLimiter:
     if settings.security_state_backend == "memory":
         return InMemoryRateLimiter()
-    return RedisRateLimiter.from_url(settings.redis_url)
+    return RedisRateLimiter.from_url(settings.redis_url, timeout_s=settings.redis_timeout_seconds)
 
 
 def create_app(
@@ -66,6 +69,7 @@ def create_app(
     configure_logging(settings.log_level, json_logs=settings.log_json)
     init_error_tracking(settings, component="api")
     configure_provider_budget(settings)
+    configure_resilience(settings)
 
     engine = engine or create_engine(settings)
 

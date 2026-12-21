@@ -327,6 +327,13 @@ def _reimbursement_submit(deps: AgentDeps) -> Node:
                 "You will be reimbursed in the next payment run."
             )
             return {"reply": reply, "status": "completed", "citations": []}
+        if result.outcome == "deferred":
+            reply = (
+                "Your request was approved. The ERP is temporarily unavailable, so the "
+                "submission will be retried automatically; it is saved and will never be "
+                "submitted twice."
+            )
+            return {"reply": reply, "status": "completed", "citations": []}
         if result.outcome == "failed":
             reply = (
                 "Your request was approved, but the ERP did not accept the submission "

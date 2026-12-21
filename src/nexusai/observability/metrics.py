@@ -74,6 +74,26 @@ SECURITY_EVENTS = Counter(
     "Security events recorded (refused input, redactions, blocked output, ...).",
     ["event_type", "severity"],
 )
+FAILED_TASKS_DEAD = Gauge(
+    "nexusai_failed_tasks_dead",
+    "Dead letters not yet replayed, all organizations (read from Postgres by the API).",
+)
+CACHE_REQUESTS = Counter(
+    "nexusai_cache_requests_total",
+    "Cache lookups (P9-03) by cache (embedding, retrieval) and result (hit, miss, error).",
+    ["cache", "result"],
+)
+DEGRADED = Counter(
+    "nexusai_degraded_total",
+    "Requests served by a fallback (P9-02): rerank (hybrid order), sparse (dense only), "
+    "generation (passages), cache (bypassed).",
+    ["component"],
+)
+CIRCUIT_STATE = Gauge(
+    "nexusai_circuit_state",
+    "Circuit breaker per dependency: 0 closed, 1 half-open (probing), 2 open (failing fast).",
+    ["dependency"],
+)
 CELERY_QUEUE_DEPTH = Gauge(
     "nexusai_celery_queue_depth", "Tasks waiting in the Celery broker queue."
 )

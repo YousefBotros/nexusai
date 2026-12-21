@@ -20,7 +20,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from nexusai.core.constants import JobStatus
 from nexusai.db.models.document import IngestionJob
-from nexusai.observability.metrics import set_worker_gauges
+from nexusai.db.models.failed_task import FailedTask, FailedTaskStatus
+from nexusai.observability.metrics import FAILED_TASKS_DEAD, set_worker_gauges
 
 logger = logging.getLogger(__name__)
 
@@ -53,6 +54,12 @@ async def read_worker_gauges(
                 )
             )
         ).scalar_one()
+        dead = (
+            await session.execute(
+                select(func.count()).where(FailedTask.status == FailedTaskStatus.DEAD.value)
+            )
+        ).scalar_one()
+    FAILED_TASKS_DEAD.set(int(dead))
     set_worker_gauges(
         queue_depth=queue_depth,
         jobs_by_status={s.value: int(counts.get(s.value, 0)) for s in JobStatus},

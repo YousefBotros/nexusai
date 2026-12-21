@@ -12,13 +12,17 @@ import asyncio
 import uuid
 
 from nexusai.ingestion.runner import dispatch_pending_jobs, process_ingestion_job
-from nexusai.workers.celery_app import celery_app
+from nexusai.workers.celery_app import celery_app, settings
+
+_INGESTION_SOFT_LIMIT = settings.ingestion_task_soft_time_limit_seconds
 
 
 @celery_app.task(
     name="nexusai.process_ingestion_job",
     acks_late=True,
     reject_on_worker_lost=True,
+    soft_time_limit=_INGESTION_SOFT_LIMIT,
+    time_limit=_INGESTION_SOFT_LIMIT + 60,
 )
 def process_ingestion_job_task(job_id: str) -> str:
     return asyncio.run(process_ingestion_job(uuid.UUID(job_id)))

@@ -31,3 +31,6 @@ uploads/
 .vscode/
 celerybeat-schedule*
 coverage.json
+
+# P9-06: backup archives hold every tenant's data
+/backups/

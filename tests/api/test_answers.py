@@ -104,6 +104,7 @@ async def test_an_unanswerable_question_abstains_through_the_api(  # type: ignor
         "message": ABSTAIN_MESSAGE,
         "claims": [],
         "citations": [],
+        "passages": [],
         "rewritten_query": None,
     }
     assert llm.calls == []
@@ -164,7 +165,7 @@ async def test_a_vector_store_outage_returns_a_generic_503(  # type: ignore[no-u
     assert "vector store down" not in resp.text
 
 
-async def test_a_model_outage_returns_a_generic_503(  # type: ignore[no-untyped-def]
+async def test_a_model_outage_returns_the_passages_without_provider_detail(  # type: ignore[no-untyped-def]
     client: AsyncClient, session: AsyncSession, make_app
 ) -> None:
     from nexusai.llm.base import LLMUnavailable
@@ -177,7 +178,9 @@ async def test_a_model_outage_returns_a_generic_503(  # type: ignore[no-untyped-
         make_app(AnswerService(retriever=store, llm=FakeLLM([LLMUnavailable("upstream 500")]))),
         employee.token,
     )
-    assert resp.status_code == 503
+    # P9-02: the evidence instead of a 503; still no provider detail in the response.
+    assert resp.status_code == 200
+    assert resp.json()["status"] == "passages"
     assert "upstream 500" not in resp.text
 
 

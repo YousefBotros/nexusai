@@ -21,7 +21,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from nexusai.llm.base import LLMClient
 from nexusai.llm.prompts import PromptTemplate, load_prompt
-from nexusai.rag.dense import RetrievedChunk
+from nexusai.rag.dense import FallbackResults, RetrievedChunk
 from nexusai.rag.scope import RetrievalScope
 
 MAX_VARIANT_CHARS = 300
@@ -131,4 +131,8 @@ class MultiQueryRetriever:
         queries = [query, *self._variants(query)]
         # The original query always runs first. Scope and top_k are identical for every call.
         ranked = [self._base.search(q, scope, top_k=top_k) for q in queries]
-        return fuse_rrf(ranked, rrf_k=self._rrf_k, top_k=top_k)
+        fused = fuse_rrf(ranked, rrf_k=self._rrf_k, top_k=top_k)
+        # One degraded sub-search makes the fused result degraded too (P9-03: not cached).
+        if any(isinstance(results, FallbackResults) for results in ranked):
+            return FallbackResults(fused)
+        return fused

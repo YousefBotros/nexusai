@@ -1,4 +1,11 @@
-"""Readiness probes for critical dependencies. Each check raises on failure."""
+"""Readiness probes. Each check raises on failure.
+
+Postgres and Qdrant are critical: without them no request can be served, so the instance reports
+503 and is taken out of rotation. Redis is not (P9-05): the degradation matrix covers it (caches
+bypassed, the limiter per D9, uploads refused), and failing readiness on it would take every
+instance out at once for an outage the instances can ride through. It is reported as "degraded".
+A check whose name is not listed here is critical: unknown means fail safe.
+"""
 
 from collections.abc import Awaitable, Callable
 
@@ -10,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from nexusai.core.config import Settings
 
 ReadinessCheck = Callable[[], Awaitable[None]]
+NON_CRITICAL_CHECKS = frozenset({"redis"})
 
 
 def build_default_checks(settings: Settings, engine: AsyncEngine) -> dict[str, ReadinessCheck]:

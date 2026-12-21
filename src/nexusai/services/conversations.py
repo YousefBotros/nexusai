@@ -37,8 +37,8 @@ class ConversationAnswer:
 
 
 def _assistant_content(result: AnswerResult) -> str:
-    if result.status == "abstained":
-        return f"[abstained: {result.reason}]"
+    if result.status in ("abstained", "passages"):
+        return f"[{result.status}: {result.reason}]"
     return result.answer or ""
 
 
@@ -143,6 +143,8 @@ async def _screened(
 ) -> AnswerResult:
     """Screen the answer before it is stored or returned: withhold it if it carries prompt
     delimiters or injection text, otherwise redact high-risk identifiers in it and its claims."""
+    if result.status == "passages":
+        return await _screened_passages(guard, result, org_id=org_id, user_id=user_id)
     if result.answer is None:
         return result
     checked = await guard.check_output(
@@ -159,3 +161,24 @@ async def _screened(
         return result
     claims = tuple(replace(c, text=clean_output(c.text)) for c in result.claims)
     return replace(result, answer=checked, claims=claims)
+
+
+async def _screened_passages(
+    guard: Guardrails, result: AnswerResult, *, org_id: uuid.UUID, user_id: uuid.UUID
+) -> AnswerResult:
+    """The same output screen per excerpt: a blocked one is dropped, the rest are redacted."""
+    kept = []
+    for passage in result.passages:
+        checked = await guard.check_output(
+            passage.excerpt, org_id=org_id, user_id=user_id, source="answers.passages"
+        )
+        if checked is not None:
+            kept.append(replace(passage, excerpt=checked))
+    if not kept:
+        return AnswerResult(
+            status="abstained",
+            reason="output_blocked",
+            answer=None,
+            rewritten_query=result.rewritten_query,
+        )
+    return replace(result, passages=tuple(kept))

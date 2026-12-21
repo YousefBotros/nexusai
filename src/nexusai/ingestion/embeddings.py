@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import math
-import random
 import time
 from dataclasses import dataclass
 from typing import Any
@@ -13,6 +12,10 @@ import httpx
 from nexusai.db.models.usage import UsageOperation
 from nexusai.observability.budget import ProviderBudgetExceeded, check_provider_budget
 from nexusai.observability.usage import jina_tokens, record_usage
+from nexusai.resilience import CircuitOpenError, RetryPolicy, breaker, call
+
+# Retried: transport errors, 429/5xx (raise_for_status), and a malformed body.
+_TRANSIENT = (httpx.HTTPError, KeyError, TypeError, ValueError)
 
 
 class EmbeddingError(RuntimeError):
@@ -21,6 +24,14 @@ class EmbeddingError(RuntimeError):
 
 class PermanentEmbeddingError(EmbeddingError):
     """The provider rejected the request for a non-retryable reason."""
+
+
+def _transient(exc: BaseException) -> bool:
+    """Network and parse errors, and a malformed response (wrong shape, non-finite values):
+    a one-off bad reply is retried. Authentication and configuration errors are not."""
+    if isinstance(exc, PermanentEmbeddingError):
+        return False
+    return isinstance(exc, (*_TRANSIENT, EmbeddingError))
 
 
 @dataclass(frozen=True, slots=True)
@@ -70,46 +81,56 @@ class JinaEmbeddingClient:
             check_provider_budget("jina")
         except ProviderBudgetExceeded as exc:  # not retried: the cap resets at 00:00 UTC
             raise PermanentEmbeddingError(str(exc)) from exc
-        for attempt in range(self.settings.max_retries + 1):
-            try:
-                response = self.client.post(
-                    self.endpoint,
-                    headers={"Authorization": f"Bearer {self.settings.api_key}"},
-                    json=payload,
+
+        def attempt() -> list[list[float]]:
+            response = self.client.post(
+                self.endpoint,
+                headers={"Authorization": f"Bearer {self.settings.api_key}"},
+                json=payload,
+            )
+            if (
+                response.status_code >= 400
+                and response.status_code != 429
+                and response.status_code < 500
+            ):
+                raise PermanentEmbeddingError(
+                    f"Jina rejected the embedding request ({response.status_code})"
                 )
-                if (
-                    response.status_code >= 400
-                    and response.status_code != 429
-                    and response.status_code < 500
-                ):
-                    raise PermanentEmbeddingError(
-                        f"Jina rejected the embedding request ({response.status_code})"
-                    )
-                response.raise_for_status()
-                body = response.json()
-                # Billed even if the shape checks below fail and the batch is retried.
-                record_usage(
-                    "jina",
-                    self.settings.model,
-                    UsageOperation.EMBED,
-                    input_tokens=jina_tokens(body),
-                )
-                data = body.get("data", [])
-                ordered = _embedding_response_for_test(data)
-                vectors = [item["embedding"] for item in ordered]
-                if len(vectors) != len(texts) or any(
-                    len(vector) != self.settings.dimensions for vector in vectors
-                ):
-                    raise EmbeddingError("Jina returned an unexpected embedding shape")
-                if any(not math.isfinite(value) for vector in vectors for value in vector):
-                    # A malformed provider response is treated as transient and retried.
-                    raise EmbeddingError("Jina returned non-finite embedding values")
-                return vectors
-            except (httpx.HTTPError, KeyError, TypeError, ValueError) as exc:
-                if attempt >= self.settings.max_retries:
-                    raise EmbeddingError("Jina embedding request failed") from exc
-                time.sleep(min(2**attempt + random.random(), 20))
-        raise EmbeddingError("Jina embedding request failed")
+            response.raise_for_status()
+            body = response.json()
+            # Billed even if the shape checks below fail and the batch is retried.
+            record_usage(
+                "jina",
+                self.settings.model,
+                UsageOperation.EMBED,
+                input_tokens=jina_tokens(body),
+            )
+            data = body.get("data", [])
+            ordered = _embedding_response_for_test(data)
+            vectors = [item["embedding"] for item in ordered]
+            if len(vectors) != len(texts) or any(
+                len(vector) != self.settings.dimensions for vector in vectors
+            ):
+                raise EmbeddingError("Jina returned an unexpected embedding shape")
+            if any(not math.isfinite(value) for vector in vectors for value in vector):
+                # A malformed provider response is treated as transient and retried.
+                raise EmbeddingError("Jina returned non-finite embedding values")
+            return vectors
+
+        try:  # P9-01: jittered backoff behind the jina_embed circuit breaker
+            return call(
+                attempt,
+                breaker=breaker("jina_embed"),
+                policy=RetryPolicy(
+                    attempts=self.settings.max_retries + 1, base_delay=1.0, max_delay=20.0
+                ),
+                is_transient=_transient,
+                sleep=lambda seconds: time.sleep(seconds),  # looked up per call: tests patch it
+            )
+        except CircuitOpenError as exc:
+            raise EmbeddingError("Jina embedding circuit is open") from exc
+        except _TRANSIENT as exc:
+            raise EmbeddingError("Jina embedding request failed") from exc
 
     def close(self) -> None:
         if self._owns_client:
