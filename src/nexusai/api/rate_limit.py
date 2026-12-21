@@ -11,9 +11,11 @@ from fastapi import Request
 
 from nexusai.core.config import Settings
 from nexusai.core.exceptions import AppError, RateLimitedError, ServiceUnavailableError
+from nexusai.db.models.security import SecurityEventType, Severity
 from nexusai.security.jwt import decode_access_token
 from nexusai.security.rate_limit import Limit, RateLimiter
 from nexusai.security.route_policy import BUDGETS, FAILS_CLOSED, RouteClass, classify
+from nexusai.services.security_events import record_security_event
 
 log = logging.getLogger(__name__)
 
@@ -37,6 +39,16 @@ async def enforce_rate_limit(request: Request) -> None:
             raise
         # D9: reads, chat and sign-in stay up while the limiter's store is down.
         log.warning("rate_limit_skipped", extra={"route_class": cls.value})
+        claims = _claims(request, settings)
+        await record_security_event(
+            request.app.state.session_factory,
+            event_type=SecurityEventType.STORE_UNAVAILABLE,
+            severity=Severity.MEDIUM,
+            source="rate_limit",
+            org_id=claims[0] if claims else None,
+            user_id=claims[1] if claims else None,
+            detail={"route_class": cls.value, "policy": "fail_open"},
+        )
         return
     if not decision.allowed:
         log.info("rate_limited", extra={"route_class": cls.value})

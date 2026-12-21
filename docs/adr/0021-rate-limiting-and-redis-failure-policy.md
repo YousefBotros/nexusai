@@ -58,5 +58,5 @@ up (fail open, log a security event) and upload and workflow submission are refu
   `auth` until the proxy's forwarded header is trusted; that is configured with the deployment
   (Phase 10), not here.
 - The limiter adds one Redis round trip per request; the revocation check adds another.
-- Until P5-06 adds `security_events`, a fail-open is a warning log (`rate_limit_skipped`,
-  `revocation_check_skipped`), not a stored event.
+- Each fail-open is recorded as a `store_unavailable` security event (P5-06) and logged
+  (`rate_limit_skipped`, `revocation_check_skipped`).

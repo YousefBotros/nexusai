@@ -14,12 +14,14 @@ from nexusai.core.exceptions import (
     PermissionDeniedError,
     ServiceUnavailableError,
 )
+from nexusai.db.models.security import SecurityEventType, Severity
 from nexusai.db.repositories.unscoped import LoginLookupRepository
 from nexusai.db.repositories.user import UserRepository
 from nexusai.security.jwt import TokenClaims, decode_access_token
 from nexusai.security.principal import Principal
 from nexusai.security.revocation import RevocationList
 from nexusai.security.route_policy import FAILS_CLOSED
+from nexusai.services.security_events import record_security_event
 
 # auto_error=False so we raise our own consistently-shaped 401.
 log = logging.getLogger(__name__)
@@ -70,6 +72,15 @@ async def get_token_claims(
         if cls in FAILS_CLOSED:
             raise
         log.warning("revocation_check_skipped", extra={"route_class": cls.value})
+        await record_security_event(
+            request.app.state.session_factory,
+            event_type=SecurityEventType.STORE_UNAVAILABLE,
+            severity=Severity.MEDIUM,
+            source="revocation",
+            org_id=claims.org_id,
+            user_id=claims.user_id,
+            detail={"route_class": cls.value, "policy": "fail_open"},
+        )
         revoked = False
     if revoked:
         raise AuthenticationError("Invalid or expired token")

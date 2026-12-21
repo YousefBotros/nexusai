@@ -28,9 +28,11 @@ from nexusai.agents.planner import WorkflowPlanner
 from nexusai.agents.state import FINAL_STATUSES, AgentState
 from nexusai.agents.tools.errors import ToolError
 from nexusai.agents.tools.registry import ToolContext, ToolRegistry
+from nexusai.core.exceptions import InputRejectedError
 from nexusai.db.models.agent import StepStatus, WorkflowStep
 from nexusai.rag.rewrite import QueryRewriter
 from nexusai.services.documents import find_actor
+from nexusai.services.guardrails import Guardrails
 
 DEFAULT_MAX_STEPS = 25
 MAX_REPLY_CHARS = 8000
@@ -48,6 +50,8 @@ CLARIFY_REPLY = (
     "or ask me to check or submit an expense."
 )
 ABSTAIN_REPLY = "I couldn't find an answer to that in the documents you can access."
+INPUT_REFUSAL_REPLY = "I can't process that request. Please rephrase it as a question or task."
+OUTPUT_BLOCKED_REPLY = "I can't share that response. Please rephrase your request."
 FAILURE_REPLY = "Something went wrong while handling your request. Please try again later."
 STEP_LIMIT_REPLY = "Your request needed more steps than allowed, so I stopped. Please simplify it."
 LOST_ACCESS_REPLY = "Your account can no longer use the assistant."
@@ -214,20 +218,57 @@ def _contextualize(deps: AgentDeps) -> Node:
     return contextualize
 
 
-async def guard_input(state: AgentState) -> dict[str, Any]:
-    """Pass-through until P5-06 adds input guardrails."""
-    return {}
+def _guard_input(deps: AgentDeps) -> Node:
+    async def guard_input(state: AgentState) -> dict[str, Any]:
+        """P5-06: refuse malformed or injection-like messages; redact PII from the rest, so it
+        never reaches the model, the planner or the conversation memory."""
+        try:
+            message = await Guardrails(deps.session_factory).check_input(
+                state.get("message", ""), **_who(state), source="agent.input"
+            )
+        except InputRejectedError:
+            return {
+                "input_blocked": True,
+                "reply": INPUT_REFUSAL_REPLY,
+                "status": "refused",
+                "citations": [],
+            }
+        return {"input_blocked": False, "message": message}
+
+    return guard_input
 
 
-async def validate_output(state: AgentState) -> dict[str, Any]:
-    """Last line of defence: a malformed final state becomes a plain failure message."""
-    reply = state.get("reply")
-    status = state.get("status")
-    if not isinstance(reply, str) or not reply.strip() or status not in FINAL_STATUSES:
-        return {"reply": FAILURE_REPLY, "status": "failed", "citations": []}
-    if len(reply) > MAX_REPLY_CHARS:
-        return {"reply": reply[:MAX_REPLY_CHARS]}
-    return {}
+def _after_guard(state: AgentState) -> str:
+    return "validate_output" if state.get("input_blocked") else "contextualize"
+
+
+def make_validate_output(deps: AgentDeps) -> Node:
+    async def validate_output(state: AgentState) -> dict[str, Any]:
+        """Last line of defence: a malformed final state becomes a plain failure message; a
+        reply that carries prompt delimiters or injection text is withheld (P5-06); high-risk
+        identifiers are redacted."""
+        reply = state.get("reply")
+        status = state.get("status")
+        if not isinstance(reply, str) or not reply.strip() or status not in FINAL_STATUSES:
+            return {"reply": FAILURE_REPLY, "status": "failed", "citations": []}
+        checked = await Guardrails(deps.session_factory).check_output(
+            reply, **_who(state), source="agent.output"
+        )
+        if checked is None:
+            return {"reply": OUTPUT_BLOCKED_REPLY, "status": "refused", "citations": []}
+        if len(checked) > MAX_REPLY_CHARS:
+            checked = checked[:MAX_REPLY_CHARS]
+        return {"reply": checked} if checked != reply else {}
+
+    return validate_output
+
+
+def _who(state: AgentState) -> dict[str, Any]:
+    return {
+        "org_id": state["org_id"],
+        "user_id": state["user_id"],
+        "request_id": state.get("request_id"),
+    }
 
 
 async def respond(state: AgentState) -> dict[str, Any]:
@@ -245,7 +286,7 @@ def build_agent_graph(
     from nexusai.agents.workflow import build_workflow_subgraph
 
     g = StateGraph(AgentState)
-    add_node(g, deps, "guard_input", guard_input)
+    add_node(g, deps, "guard_input", _guard_input(deps))
     add_node(g, deps, "contextualize", _contextualize(deps))
     add_node(g, deps, "classify_intent", _classify_intent(deps))
     add_node(g, deps, "rag_answer", _rag_answer(deps))
@@ -253,11 +294,11 @@ def build_agent_graph(
     add_node(g, deps, "chit_chat", fixed(CHIT_CHAT_REPLY, "completed"))
     add_node(g, deps, "refuse", fixed(REFUSAL_REPLY, "refused"))
     add_node(g, deps, "clarify", fixed(CLARIFY_REPLY, "clarification_needed"))
-    add_node(g, deps, "validate_output", validate_output)
+    add_node(g, deps, "validate_output", make_validate_output(deps))
     g.add_node("respond", respond)
 
     g.add_edge(START, "guard_input")
-    g.add_edge("guard_input", "contextualize")
+    g.add_conditional_edges("guard_input", _after_guard, ["contextualize", "validate_output"])
     g.add_edge("contextualize", "classify_intent")
     g.add_conditional_edges(
         "classify_intent",

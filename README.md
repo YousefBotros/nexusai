@@ -79,6 +79,7 @@ the LangGraph Postgres checkpointer and survive restarts. Design: ADR-0010, ADR-
 | `GET /api/v1/users` | Paginated users of the caller's org (`users:read`: `org_admin`, `auditor`) |
 | `POST /api/v1/users` | Add a user to the caller's org (`users:manage`: `org_admin`) |
 | `GET /api/v1/audit-logs` | The org's append-only audit log, newest first, filterable (`audit:read`: `org_admin`, `auditor`) |
+| `GET /api/v1/security-events` | Refused inputs, PII redactions, withheld replies and limiter outages for the org (`audit:read`) |
 | `GET /health/live`, `GET /health/ready` | Liveness / readiness (Postgres, Redis, Qdrant) |
 
 

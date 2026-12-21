@@ -5,6 +5,8 @@ from nexusai.db.base import Base, TenantModel
 
 # Not tenant-owned by design: the tenant itself, and global reference data.
 NOT_TENANT_SCOPED = {"organizations", "roles", "permissions", "role_permissions"}
+# Nullable org_id like audit_logs: some events have no known tenant.
+NULLABLE_ORG_ID = {"audit_logs", "security_events"}
 
 
 def test_every_table_has_org_id_except_allowlisted() -> None:
@@ -20,10 +22,10 @@ def test_tenant_models_have_non_nullable_org_id() -> None:
         assert not model.__table__.columns["org_id"].nullable, model.__name__
 
 
-def test_audit_org_id_is_the_only_nullable_org_id() -> None:
+def test_only_the_append_only_logs_have_a_nullable_org_id() -> None:
     nullable = {
         n
         for n, t in Base.metadata.tables.items()
         if "org_id" in t.columns and t.columns["org_id"].nullable
     }
-    assert nullable == {"audit_logs"}
+    assert nullable == NULLABLE_ORG_ID

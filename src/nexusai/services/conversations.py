@@ -7,7 +7,7 @@ conversation or a dangling question behind.
 from __future__ import annotations
 
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -17,12 +17,15 @@ from nexusai.core.exceptions import NotFoundError
 from nexusai.db.models.conversation import Conversation, Message
 from nexusai.db.repositories.conversation import ConversationRepository, MessageRepository
 from nexusai.rag.rewrite import MAX_HISTORY_TURNS, Turn
+from nexusai.security.guardrails.pii import redact
+from nexusai.security.guardrails.screen import OUTPUT_REDACTED_TYPES
 from nexusai.services.answers import (
     AnswerResult,
     AnswerService,
     AnswerUnavailableError,
     StageCallback,
 )
+from nexusai.services.guardrails import Guardrails
 
 TITLE_CHARS = 80
 
@@ -74,6 +77,12 @@ async def answer_in_conversation(
 ) -> ConversationAnswer:
     conversations = ConversationRepository(session, org_id)
     messages = MessageRepository(session, org_id)
+    guard = Guardrails.for_session(session)
+    # P5-06: a refused question raises InputRejectedError (400); an allowed one continues with
+    # PII redacted, and only the redacted form is sent to the model or stored.
+    question = await guard.check_input(
+        question, org_id=org_id, user_id=user_id, source="answers.input"
+    )
 
     conversation: Conversation | None = None
     history: list[Turn] = []
@@ -96,6 +105,7 @@ async def answer_in_conversation(
     except AnswerUnavailableError:
         await session.rollback()
         raise
+    result = await _screened(guard, result, org_id=org_id, user_id=user_id)
 
     if conversation is None:
         conversation = await conversations.add(
@@ -118,3 +128,28 @@ async def answer_in_conversation(
     )
     await session.commit()
     return ConversationAnswer(conversation_id=conversation.id, result=result)
+
+
+async def _screened(
+    guard: Guardrails, result: AnswerResult, *, org_id: uuid.UUID, user_id: uuid.UUID
+) -> AnswerResult:
+    """Screen the answer before it is stored or returned: withhold it if it carries prompt
+    delimiters or injection text, otherwise redact high-risk identifiers in it and its claims."""
+    if result.answer is None:
+        return result
+    checked = await guard.check_output(
+        result.answer, org_id=org_id, user_id=user_id, source="answers.output"
+    )
+    if checked is None:
+        return AnswerResult(
+            status="abstained",
+            reason="output_blocked",
+            answer=None,
+            rewritten_query=result.rewritten_query,
+        )
+    if checked == result.answer:
+        return result
+    claims = tuple(
+        replace(c, text=redact(c.text, OUTPUT_REDACTED_TYPES).text) for c in result.claims
+    )
+    return replace(result, answer=checked, claims=claims)
