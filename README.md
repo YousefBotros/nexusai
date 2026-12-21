@@ -57,6 +57,15 @@ Who can call which endpoint comes from the role → permission matrix (AMD-033).
 (org_admin). The table also shows each role's data scope. Request bodies other than uploads are
 capped by `MAX_JSON_BODY_BYTES` (64 KiB; 413 `payload_too_large`).
 
+## Observability (Phase 8)
+
+**Logs.** One JSON line per event (`LOG_JSON=false` for plain text), from the API and the Celery
+workers alike. Every line has `request_id` (also returned as `X-Request-ID`), `org_id`, `user_id`,
+`conversation_id` and `run_id`, null until known, so a chat request or agent run can be followed
+with one filter. A redaction filter on the handler rewrites secrets (credentials in URLs, bearer
+tokens, JWTs, API keys, `password=` pairs) and PII (the guardrail patterns: emails, cards, IBANs,
+national ids, phones) in messages, extras and tracebacks before anything is written.
+
 ## Evaluation (Phase 7)
 
 ```

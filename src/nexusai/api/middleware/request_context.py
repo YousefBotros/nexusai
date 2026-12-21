@@ -6,7 +6,7 @@ import uuid
 from starlette.datastructures import Headers, MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from nexusai.core.logging import request_id_ctx
+from nexusai.core.logging import request_id_ctx, reset_log_context, restore_log_context
 
 logger = logging.getLogger("nexusai.request")
 _VALID_REQUEST_ID = re.compile(r"^[A-Za-z0-9._-]{1,128}$")
@@ -30,6 +30,7 @@ class RequestContextMiddleware:
             incoming if incoming and _VALID_REQUEST_ID.match(incoming) else uuid.uuid4().hex
         )
         token = request_id_ctx.set(request_id)
+        context_token = reset_log_context()  # ids are bound later, once known (P8-01)
         scope.setdefault("state", {})["request_id"] = request_id
         status = 500
         started = time.perf_counter()
@@ -53,4 +54,5 @@ class RequestContextMiddleware:
                     "duration_ms": round((time.perf_counter() - started) * 1000, 2),
                 },
             )
+            restore_log_context(context_token)
             request_id_ctx.reset(token)

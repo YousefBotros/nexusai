@@ -14,6 +14,7 @@ from nexusai.core.exceptions import (
     PermissionDeniedError,
     ServiceUnavailableError,
 )
+from nexusai.core.logging import bind_log_context
 from nexusai.db.models.security import SecurityEventType, Severity
 from nexusai.db.repositories.unscoped import LoginLookupRepository
 from nexusai.db.repositories.user import UserRepository
@@ -107,6 +108,7 @@ async def get_current_principal(claims: ClaimsDep, session: SessionDep) -> Princ
         roles=frozenset(roles),
         permissions=await users.permissions_of(user.id),
     )
+    bind_log_context(org_id=user.org_id, user_id=user.id)
     # Identity is read; do not hold a pooled connection through the rest of the request.
     await release_connection(session)
     return principal
