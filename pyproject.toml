@@ -57,7 +57,7 @@ select = ["E", "F", "I", "UP", "B", "SIM", "ASYNC"]
 [tool.mypy]
 python_version = "3.11"
 strict = true
-files = ["src", "scripts"]
+files = ["src", "scripts", "apps"]
 exclude = ["src/nexusai/db/migrations/"]
 ignore_missing_imports = true
 
