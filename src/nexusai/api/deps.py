@@ -9,6 +9,7 @@ from nexusai.core.config import Settings
 from nexusai.core.constants import API_V1_PREFIX, RoleName
 from nexusai.core.exceptions import AuthenticationError, PermissionDeniedError
 from nexusai.db.repositories.unscoped import LoginLookupRepository
+from nexusai.db.repositories.user import UserRepository
 from nexusai.security.jwt import decode_access_token
 from nexusai.security.principal import Principal
 
@@ -43,9 +44,12 @@ async def get_current_principal(
     user = await LoginLookupRepository(session).get_active_user(claims.user_id, claims.org_id)
     if user is None:
         raise AuthenticationError("Invalid or expired token")
-    return Principal(
-        user_id=user.id, org_id=user.org_id, email=user.email, roles=frozenset(claims.roles)
+    # Roles come from PostgreSQL on every request (D2), not from the token: a revoked role stops
+    # working at once instead of when the token expires. The token's roles claim is informational.
+    roles = (await UserRepository(session, user.org_id).roles_by_user_ids([user.id])).get(
+        user.id, []
     )
+    return Principal(user_id=user.id, org_id=user.org_id, email=user.email, roles=frozenset(roles))
 
 
 PrincipalDep = Annotated[Principal, Depends(get_current_principal)]

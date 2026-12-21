@@ -4,7 +4,11 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class Principal:
-    """The authenticated caller. Built only from verified token claims."""
+    """The authenticated caller.
+
+    Identity (user and org) comes from a verified token; roles are re-read from PostgreSQL on
+    every request (P5-01), so they are never older than the request.
+    """
 
     user_id: uuid.UUID
     org_id: uuid.UUID
