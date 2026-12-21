@@ -74,6 +74,11 @@ SECURITY_EVENTS = Counter(
     "Security events recorded (refused input, redactions, blocked output, ...).",
     ["event_type", "severity"],
 )
+CACHE_REQUESTS = Counter(
+    "nexusai_cache_requests_total",
+    "Cache lookups (P9-03) by cache (embedding, retrieval) and result (hit, miss, error).",
+    ["cache", "result"],
+)
 DEGRADED = Counter(
     "nexusai_degraded_total",
     "Requests served by a fallback (P9-02): rerank (hybrid order), sparse (dense only), "

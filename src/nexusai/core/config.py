@@ -84,6 +84,11 @@ class Settings(BaseSettings):
     circuit_failure_threshold: int = Field(default=5, ge=1)
     circuit_reset_seconds: float = Field(default=30.0, gt=0)
     qdrant_timeout_seconds: int = Field(default=5, ge=1)
+    # Caches (P9-03, ADR-0016) in Redis. Query embeddings depend only on the text, so they keep
+    # long; retrieval results are also invalidated on every index write, the TTL is a backstop.
+    cache_enabled: bool = True
+    embedding_cache_ttl_seconds: int = Field(default=7 * 24 * 3600, ge=1)
+    retrieval_cache_ttl_seconds: int = Field(default=300, ge=1)
     # Daily token caps per provider (UTC day), shared by the API and workers through Redis, so
     # free-tier credit cannot drain. Past the cap calls fail as "provider unavailable". 0 = no cap.
     gemini_daily_token_cap: int = Field(default=500_000, ge=0)

@@ -90,6 +90,17 @@ Each fallback increments `nexusai_degraded_total{component}` (RAG dashboard). Ag
 `passages` as "temporarily unavailable", since they need the model anyway. The evaluation
 scores it as an error.
 
+**Caches** (ADR-0016). Both live in Redis, so every API process shares them:
+- Query embeddings, keyed by a hash of the content: 7 days.
+- Retrieval results, keyed by organization, a hash of the readable document set, the query and
+  the pipeline settings: 5 minutes. Colleagues with identical permissions share entries; a
+  different scope never does.
+
+Every write to the search index invalidates cached retrievals. A result ranked without the
+reranker is not cached. Answers themselves are never cached. With Redis down, the caches are
+bypassed. Settings: `CACHE_ENABLED`, `EMBEDDING_CACHE_TTL_SECONDS`,
+`RETRIEVAL_CACHE_TTL_SECONDS`. The hit ratio is on the RAG dashboard.
+
 On the answer path the question embedding uses the request timeout (`LLM_TIMEOUT_SECONDS`),
 not ingestion's 45 s and four retries, and Qdrant queries time out after
 `QDRANT_TIMEOUT_SECONDS` (default 5).

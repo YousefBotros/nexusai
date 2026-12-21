@@ -38,12 +38,14 @@ def _storage_never_touches_the_repository(tmp_path: Path, monkeypatch: pytest.Mo
 def _no_process_state_between_tests() -> Iterator[None]:
     """create_app installs process-wide token caps and breakers; never let one test's state
     reach another."""
+    from nexusai.cache import reset_memory_cache
     from nexusai.observability.budget import reset_provider_budget
     from nexusai.resilience import reset_breakers
 
     yield
     reset_provider_budget()
     reset_breakers()  # a breaker one test opened must not fail the next test fast
+    reset_memory_cache()
 
 
 @pytest.fixture(autouse=True)
