@@ -419,8 +419,12 @@ class AnswerService:
         )
 
 
-def build_answer_service(settings: Settings) -> AnswerService | None:
+def build_answer_service(
+    settings: Settings, *, llm: LLMClient | None = None
+) -> AnswerService | None:
     """Build the production service from configuration. Returns None when a provider is not set.
+
+    `llm` replaces the Gemini client (the evaluation wraps it with free-tier pacing).
 
     Reranking is enabled only when JINA_RERANK_MODEL is explicitly configured.
     """
@@ -452,7 +456,7 @@ def build_answer_service(settings: Settings) -> AnswerService | None:
             base_url=settings.jina_base_url,
             timeout_s=settings.llm_timeout_seconds,
         )
-    llm = GeminiClient(api_key=settings.gemini_api_key, model=settings.gemini_model)
+    llm = llm or GeminiClient(api_key=settings.gemini_api_key, model=settings.gemini_model)
     search: Retriever = retriever
     if settings.multi_query_enabled:
         # Same model client as generation; the scope and top_k pass through unchanged.

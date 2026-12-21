@@ -28,7 +28,7 @@ EXIT_NOT_CONFIGURED = 2
 EXIT_REFUSED = 3
 
 
-SUBCOMMANDS = ("run", "report", "compare")
+SUBCOMMANDS = ("run", "report", "compare", "calibrate-judge")
 
 
 def main(argv: list[str] | None = None) -> int:
