@@ -57,6 +57,36 @@ Who can call which endpoint comes from the role → permission matrix (AMD-033).
 (org_admin). The table also shows each role's data scope. Request bodies other than uploads are
 capped by `MAX_JSON_BODY_BYTES` (64 KiB; 413 `payload_too_large`).
 
+## Production images (Phase 10)
+
+One multi-stage Dockerfile, `infra/docker/Dockerfile`, builds four targets from the lockfile:
+`api`, `worker`, `ui` and `mock-erp`. Each target runs as an unprivileged user (uid 10001) with
+the code read-only; only the upload store (`/data/storage`) and `/tmp` are writable. Each has a
+health check. The build context is an allowlist (`.dockerignore`), so `.env` files, data and
+the venv cannot reach an image.
+
+```
+docker build -f infra/docker/Dockerfile --target api -t nexusai-api .
+```
+
+`docker-compose.prod.yml` runs the whole stack from those images on one host:
+
+- the application containers have read-only filesystems, no Linux capabilities, and
+  no-new-privileges;
+- Postgres, Redis and Qdrant sit on an internal network with no published ports, and Redis
+  and Qdrant need a password;
+- migrations run once, and the API and worker start only after they succeed;
+- the API and UI are published on 127.0.0.1 only.
+
+```
+cp .env.prod.example .env.prod   # fill in the required secrets
+docker compose -f docker-compose.prod.yml --env-file .env.prod --profile demo up -d --build
+```
+
+Behind a reverse proxy or Cloud Run, set `TRUSTED_PROXY_HOPS` to the number of proxies that
+append to `X-Forwarded-For`. The per-address sign-in limit is then counted per real caller;
+forged entries further left are ignored. With 0, the default, the socket peer is used.
+
 ## Reliability (Phase 9)
 
 **Retries and circuit breakers.** Calls to Gemini, Jina (embeddings and reranker), Qdrant and the

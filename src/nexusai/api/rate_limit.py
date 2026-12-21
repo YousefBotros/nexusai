@@ -9,6 +9,7 @@ import logging
 
 from fastapi import Request
 
+from nexusai.api.client_address import client_address
 from nexusai.core.config import Settings
 from nexusai.core.exceptions import AppError, RateLimitedError, ServiceUnavailableError
 from nexusai.db.models.security import SecurityEventType, Severity
@@ -60,7 +61,7 @@ def _limits(request: Request, settings: Settings, cls: RouteClass) -> list[Limit
     window = budget.window_seconds
     claims = _claims(request, settings) if cls is not RouteClass.AUTH else None
     if claims is None:
-        client = request.client.host if request.client else "unknown"
+        client = client_address(request, trusted_hops=settings.trusted_proxy_hops)
         return [Limit(f"{cls.value}:ip:{client}", budget.per_user, window)]
     return [
         Limit(f"{cls.value}:user:{claims[1]}", budget.per_user, window),

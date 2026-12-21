@@ -233,3 +233,44 @@ async def test_a_fail_open_is_recorded_as_a_security_event(
     assert sorted(e["source"] for e in events) == ["rate_limit", "revocation"]
     assert all(e["user_id"] == str(employee.user_id) for e in events)
     assert all(e["detail"] == {"route_class": "read", "policy": "fail_open"} for e in events)
+
+
+async def _sign_in_failures(c: AsyncClient, forwarded: list[str]) -> list[int]:
+    codes = []
+    for value in forwarded:
+        resp = await c.post(
+            "/api/v1/auth/token",
+            data={"username": "nobody@example.com", "password": "nope"},
+            headers={"X-Forwarded-For": value},
+        )
+        codes.append(resp.status_code)
+    return codes
+
+
+async def test_behind_a_proxy_forged_forwarded_entries_do_not_escape_the_sign_in_limit(
+    settings: Settings, engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """P10-01: the attacker varies the part of X-Forwarded-For it controls; the proxy's own
+    entry (the last one) stays the same, and so does the bucket."""
+    budget(monkeypatch, RouteClass.AUTH, user=3, org=100)
+    app = create_app(
+        settings.model_copy(update={"trusted_proxy_hops": 1}), engine=engine, readiness_checks={}
+    )
+    forged = [f"198.51.100.{i}, 203.0.113.7" for i in range(5)]
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://t") as c:
+        codes = await _sign_in_failures(c, forged)
+
+    assert codes == [401, 401, 401, 429, 429]
+
+
+async def test_behind_a_proxy_different_callers_get_their_own_sign_in_budget(
+    settings: Settings, engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    budget(monkeypatch, RouteClass.AUTH, user=1, org=100)
+    app = create_app(
+        settings.model_copy(update={"trusted_proxy_hops": 1}), engine=engine, readiness_checks={}
+    )
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://t") as c:
+        codes = await _sign_in_failures(c, ["203.0.113.7", "203.0.113.8"])
+
+    assert codes == [401, 401]  # without the hop setting, both would share one budget

@@ -45,6 +45,10 @@ class Settings(BaseSettings):
     db_echo: bool = False
 
     redis_url: str = "redis://localhost:6379/0"
+    # Proxies in front of the API that append to X-Forwarded-For (P10-01): 0 when clients
+    # connect directly (local, Compose); 1 behind Cloud Run's front end. Decides the address
+    # the sign-in limit is counted per; see nexusai.api.client_address.
+    trusted_proxy_hops: int = Field(default=0, ge=0, le=5)
     # Connect and read timeout of the API's Redis clients (P9-07): rate limiter, revocation list,
     # caches. Redis answers in a millisecond; past this it counts as down and the degradation
     # matrix applies, instead of every request waiting on a hung connection.
