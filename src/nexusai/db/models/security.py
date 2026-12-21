@@ -25,6 +25,7 @@ class Severity(StrEnum):
 class SecurityEventType(StrEnum):
     INPUT_REFUSED = "input_refused"  # malformed input or an injection heuristic matched
     PII_REDACTED = "pii_redacted"  # personal data removed from input or output
+    CONTENT_REMOVED = "content_removed"  # images removed from a reply (exfiltration by URL)
     OUTPUT_BLOCKED = "output_blocked"  # a reply carried prompt delimiters or injection text
     RETRIEVAL_INJECTION = "retrieval_injection"  # retrieved text is flagged (P5-07)
     STORE_UNAVAILABLE = "store_unavailable"  # limiter or revocation list skipped (D9 fail-open)
