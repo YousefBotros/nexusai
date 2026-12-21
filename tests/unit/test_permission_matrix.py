@@ -19,10 +19,14 @@ def _seeded() -> tuple[dict[str, set[str]], dict[str, str]]:
     base = _load("0007_permissions")
     matrix = {role: set(perms) for role, perms in base.MATRIX.items()}
     descriptions = dict(base.PERMISSIONS)
-    usage = _load("0012_llm_usage_and_the_usage_read_permission")  # adds usage:read (P8-02)
-    for role, perms in usage.GRANTS.items():
-        matrix[role] |= set(perms)
-    descriptions |= dict(usage.PERMISSIONS)
+    for later in (
+        "0012_llm_usage_and_the_usage_read_permission",  # usage:read (P8-02)
+        "0013_failed_tasks_and_the_tasks_manage_permission",  # tasks:manage (P9-04)
+    ):
+        seeded = _load(later)
+        for role, perms in seeded.GRANTS.items():
+            matrix[role] |= set(perms)
+        descriptions |= dict(seeded.PERMISSIONS)
     return matrix, descriptions
 
 

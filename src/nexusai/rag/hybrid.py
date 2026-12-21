@@ -11,15 +11,28 @@ restricted before fusion, never removed afterwards.
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Literal
 
 from qdrant_client import QdrantClient, models
+from qdrant_client.http.exceptions import UnexpectedResponse
 
-from nexusai.rag.dense import QueryEmbedder, RetrievedChunk, chunk_from_payload, enforce_scope
+from nexusai.observability.metrics import DEGRADED
+from nexusai.rag.dense import (
+    FallbackResults,
+    QueryEmbedder,
+    RetrievedChunk,
+    chunk_from_payload,
+    enforce_scope,
+)
 from nexusai.rag.scope import RetrievalFilters, RetrievalScope, RetrievalScopeError
 from nexusai.rag.sparse import SparseEncoding, encode
+from nexusai.resilience import CircuitOpenError
+from nexusai.resilience.qdrant import qdrant_call, qdrant_transient
+
+logger = logging.getLogger(__name__)
 
 DENSE = "dense"
 SPARSE = "sparse"
@@ -137,51 +150,83 @@ class HybridRetriever:
             return []
         flt = scope.qdrant_filter(filters)
         dense_vector = self._embedder.embed_query(query)
-        sparse = encode(query)
+        if mode == "hybrid":
+            try:
+                return self._search(query, dense_vector, flt, scope, top_k, "hybrid")
+            except Exception as exc:
+                if isinstance(exc, RetrievalScopeError):
+                    raise  # an authorization failure is never retried another way
+                if isinstance(exc, CircuitOpenError) or _unreachable(exc):
+                    raise  # Qdrant itself is down: a dense query would fail the same way
+                # Degradation matrix (P9-02): the sparse side failed, answer from dense alone.
+                logger.warning("sparse search unavailable; using dense (%s)", type(exc).__name__)
+                DEGRADED.labels("sparse").inc()
+                return FallbackResults(
+                    self._search(query, dense_vector, flt, scope, top_k, "dense")
+                )
+        return self._search(query, dense_vector, flt, scope, top_k, mode)
+
+    def _search(
+        self,
+        query: str,
+        dense_vector: list[float],
+        flt: models.Filter,
+        scope: RetrievalScope,
+        top_k: int,
+        mode: Mode,
+    ) -> list[RetrievedChunk]:
+        # Encoded inside the guarded call, so an encoder failure also falls back to dense.
+        sparse = encode(query) if mode != "dense" else SparseEncoding((), ())
 
         if mode == "dense" or (mode == "hybrid" and sparse.is_empty()):
-            result = self._client.query_points(
-                collection_name=self._collection,
-                query=dense_vector,
-                using=DENSE,
-                query_filter=flt,
-                limit=top_k,
-                with_payload=True,
-                with_vectors=False,
+            result = qdrant_call(
+                lambda: self._client.query_points(
+                    collection_name=self._collection,
+                    query=dense_vector,
+                    using=DENSE,
+                    query_filter=flt,
+                    limit=top_k,
+                    with_payload=True,
+                    with_vectors=False,
+                )
             )
             label = "dense"
         elif mode == "sparse":
             if sparse.is_empty():
                 return []  # a stop-word-only query has no lexical signal
-            result = self._client.query_points(
-                collection_name=self._collection,
-                query=sparse_to_query(sparse),
-                using=SPARSE,
-                query_filter=flt,
-                limit=top_k,
-                with_payload=True,
-                with_vectors=False,
+            result = qdrant_call(
+                lambda: self._client.query_points(
+                    collection_name=self._collection,
+                    query=sparse_to_query(sparse),
+                    using=SPARSE,
+                    query_filter=flt,
+                    limit=top_k,
+                    with_payload=True,
+                    with_vectors=False,
+                )
             )
             label = "sparse"
         elif mode == "hybrid":
-            result = self._client.query_points(
-                collection_name=self._collection,
-                prefetch=[
-                    models.Prefetch(
-                        query=dense_vector, using=DENSE, filter=flt, limit=self._candidates
-                    ),
-                    models.Prefetch(
-                        query=sparse_to_query(sparse),
-                        using=SPARSE,
-                        filter=flt,
-                        limit=self._candidates,
-                    ),
-                ],
-                query=models.FusionQuery(fusion=models.Fusion.RRF),
-                query_filter=flt,
-                limit=top_k,
-                with_payload=True,
-                with_vectors=False,
+            result = qdrant_call(
+                lambda: self._client.query_points(
+                    collection_name=self._collection,
+                    prefetch=[
+                        models.Prefetch(
+                            query=dense_vector, using=DENSE, filter=flt, limit=self._candidates
+                        ),
+                        models.Prefetch(
+                            query=sparse_to_query(sparse),
+                            using=SPARSE,
+                            filter=flt,
+                            limit=self._candidates,
+                        ),
+                    ],
+                    query=models.FusionQuery(fusion=models.Fusion.RRF),
+                    query_filter=flt,
+                    limit=top_k,
+                    with_payload=True,
+                    with_vectors=False,
+                )
             )
             label = "hybrid"
         else:
@@ -192,6 +237,11 @@ class HybridRetriever:
             for point in result.points
         ]
         return enforce_scope(chunks, scope)
+
+
+def _unreachable(exc: BaseException) -> bool:
+    """Connection or timeout failures: Qdrant as a whole, not its sparse index."""
+    return qdrant_transient(exc) and not isinstance(exc, UnexpectedResponse)
 
 
 __all__ = [

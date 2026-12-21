@@ -26,10 +26,11 @@ from nexusai.core.config import Environment, Settings
 from nexusai.core.constants import Classification, JobStatus
 from nexusai.db.base import Base
 from nexusai.db.models.document import Document, DocumentVersion, IngestionJob
+from nexusai.db.models.failed_task import FailedTask
 from nexusai.db.models.organization import Department, Organization
 from nexusai.db.session import create_engine, create_session_factory
 from nexusai.ingestion import runner
-from nexusai.ingestion.embeddings import PermanentEmbeddingError
+from nexusai.ingestion.embeddings import EmbeddingError, PermanentEmbeddingError
 from nexusai.ingestion.hybrid_index import HybridIndex
 from nexusai.ingestion.runner import (
     LeaseLost,
@@ -234,6 +235,19 @@ def test_celery_task_does_not_retry_on_its_own() -> None:
 
     assert not getattr(process_ingestion_job_task, "autoretry_for", None)
     assert process_ingestion_job_task.acks_late is True
+
+
+def test_no_celery_task_runs_unbounded() -> None:
+    """P9-04: ingestion attempts get a configurable limit, every other task the defaults."""
+    from nexusai.workers.celery_app import celery_app, settings
+    from nexusai.workers.tasks import process_ingestion_job_task
+
+    soft = settings.ingestion_task_soft_time_limit_seconds
+    assert (process_ingestion_job_task.soft_time_limit, process_ingestion_job_task.time_limit) == (
+        soft,
+        soft + 60,
+    )
+    assert (celery_app.conf.task_soft_time_limit, celery_app.conf.task_time_limit) == (120, 150)
 
 
 # ---- claiming -----------------------------------------------------------------
@@ -818,3 +832,50 @@ async def test_a_persistent_failure_on_the_previous_version_is_repaired_by_retry
     assert _version_flags(client, V1, new.id) == {True}
     assert _version_flags(client, V2, old.id) == {False}
     assert _version_flags(client, V1, old.id) == {False}
+
+
+# ---- dead letters (P9-04) -------------------------------------------------------
+async def _dead_letters(world: World) -> list[FailedTask]:
+    async with world.factory() as session:
+        return list((await session.scalars(select(FailedTask))).all())
+
+
+async def test_an_exhausted_job_is_dead_lettered_once(world: World) -> None:
+    v = await world.version(1, status="QUEUED", current=False)
+    job = await world.job(v, attempts=3, max_attempts=3)
+    async with world.factory() as session:
+        await _claim_job(session, job.id, world.settings, "w1")
+
+    [dead] = await _dead_letters(world)
+    assert (dead.kind, dead.status, dead.reference_id) == ("ingestion", "dead", job.id)
+    assert (dead.org_id, dead.document_id, dead.attempts) == (world.org_id, world.doc_id, 3)
+    assert dead.error == "maximum attempts exhausted"
+
+
+async def test_a_permanent_failure_is_dead_lettered(world: World) -> None:
+    v = await world.version(1, status="QUEUED", current=False)
+    job = await world.job(v)
+    await process_ingestion_job(
+        job.id,
+        settings=world.settings,
+        embedder_factory=lambda s: FakeEmbedder(error=PermanentEmbeddingError("401")),
+        index_factory=lambda s: FakeIndex(),
+    )
+
+    [dead] = await _dead_letters(world)
+    assert dead.reference_id == job.id
+    assert dead.error.startswith("PermanentEmbeddingError")
+
+
+async def test_a_failure_that_will_be_retried_is_not_dead_lettered(world: World) -> None:
+    v = await world.version(1, status="QUEUED", current=False)
+    job = await world.job(v)
+    await process_ingestion_job(
+        job.id,
+        settings=world.settings,
+        embedder_factory=lambda s: FakeEmbedder(error=EmbeddingError("503")),
+        index_factory=lambda s: FakeIndex(),
+    )
+
+    assert (await world.reload_job(job.id)).status == "QUEUED"
+    assert await _dead_letters(world) == []

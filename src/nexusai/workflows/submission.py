@@ -40,7 +40,9 @@ from nexusai.workflows.reimbursement import StaleTransitionError, transition
 
 logger = logging.getLogger(__name__)
 
-Outcome = Literal["completed", "failed", "superseded"]
+# deferred: the ERP circuit is open. The request waits in `submission_retrying` and the
+# recovery sweep carries it on; nobody is kept waiting for the circuit (P9-07 review).
+Outcome = Literal["completed", "failed", "superseded", "deferred"]
 Sleep = Callable[[float], Awaitable[None]]
 
 
@@ -120,6 +122,12 @@ async def submit(
         except ErpError as exc:
             final = not exc.retryable or attempt_index == policy.max_attempts - 1
             delay = policy.retry_base_s * (2**attempt_index)
+            # An open circuit says when the ERP will be probed again (P9-01). That can be most
+            # of `circuit_reset_seconds`, and `submit` runs inside requests (approval, resume,
+            # the agent), so it does not wait here: the request is parked and the sweep resumes it.
+            circuit_wait = getattr(exc, "retry_after", None)
+            if circuit_wait:
+                delay = max(delay, circuit_wait)
             result = await _record_failure(
                 sessions,
                 org_id,
@@ -131,6 +139,10 @@ async def submit(
             )
             if result is not None:
                 return result
+            if circuit_wait:
+                async with sessions() as session:
+                    parked = await ReimbursementRepository(session, org_id).require(request_id)
+                    return _result("deferred", parked)
             await sleep(delay)
             continue
 

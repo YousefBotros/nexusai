@@ -19,6 +19,14 @@ from qdrant_client import QdrantClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from nexusai.cache import (
+    Cache,
+    CachedQueryEmbedder,
+    cache_from_settings,
+    decode_chunks,
+    encode_chunks,
+    retrieval_key,
+)
 from nexusai.core.config import Settings
 from nexusai.db.models.document import Document, DocumentVersion
 from nexusai.db.models.security import SecurityEventType, Severity
@@ -27,11 +35,11 @@ from nexusai.ingestion.embeddings import EmbeddingSettings, JinaEmbeddingClient
 from nexusai.llm.base import LLMClient, LLMError
 from nexusai.llm.gemini import GeminiClient
 from nexusai.llm.prompts import PromptTemplate, load_prompt
-from nexusai.observability.metrics import ANSWERS, StageClock
+from nexusai.observability.metrics import ANSWERS, DEGRADED, StageClock
 from nexusai.rag.abstention import AbstentionPolicy, decide
 from nexusai.rag.citations import Answer, render_citation, verify_answer
 from nexusai.rag.compression import compress
-from nexusai.rag.dense import RetrievedChunk
+from nexusai.rag.dense import FallbackResults, QueryEmbedder, RetrievedChunk, enforce_scope
 from nexusai.rag.hybrid import CollectionConfigError, HybridRetriever, verify_collection_v2
 from nexusai.rag.multi_query import MultiQueryRetriever
 from nexusai.rag.rerank import JinaReranker, RerankResult, validated_order
@@ -114,14 +122,65 @@ ABSTAIN_MESSAGE = (
 )
 
 
+# Shown with passages when the model could not be reached (P9-02 degradation matrix).
+PASSAGES_MESSAGE = (
+    "The answer service is temporarily unavailable, so I can't write an answer right now. "
+    "These are the passages most relevant to your question from documents you can access."
+)
+MAX_PASSAGES = 3
+PASSAGE_CHARS = 600
+
+
+@dataclass(frozen=True)
+class Passage:
+    """A retrieved excerpt returned verbatim when generation is down. It comes from the same
+    scope-checked retrieval as an answer, so it is text the user may read."""
+
+    chunk_id: str
+    document_id: uuid.UUID
+    title: str
+    page: int | None
+    excerpt: str
+
+
+def _excerpt(text: str, limit: int = PASSAGE_CHARS) -> str:
+    text = " ".join(text.split())
+    if len(text) <= limit:
+        return text
+    cut = text[:limit].rsplit(" ", 1)[0]
+    return f"{cut} …"
+
+
+def _passages(
+    included: Sequence[RetrievedChunk],
+    titles: dict[uuid.UUID, str],
+    flags: dict[str, list[str]],
+) -> tuple[Passage, ...]:
+    """The top excerpts in rank order. Chunks flagged as possible prompt injection are left out:
+    with no model to treat them as quotation, they would be shown as plain text."""
+    return tuple(
+        Passage(
+            chunk_id=c.point_id,
+            document_id=c.document_id,
+            title=titles[c.document_id],
+            page=c.page,
+            excerpt=_excerpt(c.text),
+        )
+        for c in included
+        if c.point_id not in flags
+    )[:MAX_PASSAGES]
+
+
 @dataclass(frozen=True)
 class AnswerResult:
-    status: Literal["answered", "abstained"]
+    # "passages": the model was unreachable; `passages` holds the evidence instead (P9-02).
+    status: Literal["answered", "abstained", "passages"]
     reason: str | None
     answer: str | None
     claims: tuple[AnswerClaim, ...] = ()
     citations: tuple[Citation, ...] = field(default=())
     rewritten_query: str | None = None
+    passages: tuple[Passage, ...] = ()
     # The ranked evidence the answer was built from (after rerank, before compression). Internal:
     # the API never returns it; the evaluation scores retrieval from it.
     retrieved: tuple[RetrievedChunk, ...] = field(default=(), repr=False)
@@ -271,6 +330,8 @@ class AnswerService:
         rewriter: QueryRewriter | None = None,
         compress_context: bool = False,
         context_token_budget: int = 2000,
+        cache: Cache | None = None,
+        retrieval_cache_ttl_seconds: int = 300,
     ) -> None:
         if top_k < 1:
             raise ValueError("top_k must be at least 1")
@@ -292,6 +353,8 @@ class AnswerService:
         self._compress_context = compress_context
         self._context_token_budget = context_token_budget
         self._collection_ready = False
+        self._cache = cache
+        self._cache_ttl = retrieval_cache_ttl_seconds
 
     def prompt_hashes(self) -> dict[str, str]:
         """`name/version` -> sha256 of every prompt this service can send, for run records."""
@@ -330,13 +393,48 @@ class AnswerService:
                 raise AnswerUnavailableError("search index is temporarily unavailable") from exc
             self._collection_ready = True
         _notify(on_stage, "retrieve")
+        key = self._cache_key(question, scope)
+        if key is not None and self._cache is not None:
+            raw = self._cache.get("retrieval", key)
+            cached = decode_chunks(raw) if raw is not None else None
+            if cached is not None:
+                return enforce_scope(cached, scope)  # defence in depth, as for a live search
+        chunks, complete = self._search_and_rank(question, scope, on_stage)
+        if key is not None and self._cache is not None and complete:
+            self._cache.set("retrieval", key, encode_chunks(chunks), self._cache_ttl)
+        return chunks
+
+    def _cache_key(self, question: str, scope: RetrievalScope) -> str | None:
+        """None when there is no cache or its generation cannot be read: then nothing is cached,
+        since a result stored without a generation could not be invalidated."""
+        if self._cache is None:
+            return None
+        generation = self._cache.generation()
+        if generation is None:
+            return None
+        pipeline = [
+            self._top_k,
+            self._candidates,
+            type(self._retriever).__name__,
+            getattr(self._retriever, "_collection", None),
+            getattr(self._reranker, "model", None),
+        ]
+        return retrieval_key(generation, scope, question, pipeline)
+
+    def _search_and_rank(
+        self, question: str, scope: RetrievalScope, on_stage: StageCallback | None
+    ) -> tuple[list[RetrievedChunk], bool]:
+        """The chunks, and whether they are the full pipeline's result. False after a rerank
+        fallback or a dense-only search fallback: such a result is not cached, so the recovered
+        component is used again at once instead of after the cache TTL."""
         fetch_k = max(self._candidates, self._top_k) if self._reranker is not None else self._top_k
         try:
             candidates = self._retriever.search(question, scope, top_k=fetch_k)
         except Exception as exc:  # the vector store is outside the service's control
             raise AnswerUnavailableError("retrieval is temporarily unavailable") from exc
+        complete = not isinstance(candidates, FallbackResults)
         if self._reranker is None or len(candidates) <= 1:
-            return candidates[: self._top_k]
+            return candidates[: self._top_k], complete
         _notify(on_stage, "rerank")
         try:
             expected = min(self._top_k, len(candidates))
@@ -350,8 +448,9 @@ class AnswerService:
             logger.warning(
                 "reranker unavailable; answering with hybrid order (%s)", type(exc).__name__
             )
-            return candidates[: self._top_k]
-        return [candidates[i] for i in order][: self._top_k]
+            DEGRADED.labels("rerank").inc()
+            return candidates[: self._top_k], False
+        return [candidates[i] for i in order][: self._top_k], complete
 
     async def answer(
         self,
@@ -380,7 +479,7 @@ class AnswerService:
             raise
         finally:
             clock.stop()
-        ANSWERS.labels(result.reason if result.status == "abstained" else "answered").inc()
+        ANSWERS.labels(result.reason if result.status == "abstained" else result.status).inc()
         return result
 
     async def _answer(
@@ -438,7 +537,22 @@ class AnswerService:
                 timeout_s=self._timeout,
             )
         except LLMError as exc:
-            raise AnswerUnavailableError("answer generation is temporarily unavailable") from exc
+            # Degradation matrix (P9-02): show the evidence instead of an error.
+            passages = _passages(included, titles, flags)
+            if not passages:
+                raise AnswerUnavailableError(
+                    "answer generation is temporarily unavailable"
+                ) from exc
+            logger.warning("generation unavailable; returning passages (%s)", type(exc).__name__)
+            DEGRADED.labels("generation").inc()
+            return AnswerResult(
+                status="passages",
+                reason="generation_unavailable",
+                answer=None,
+                passages=passages,
+                rewritten_query=rewritten_query,
+                retrieved=ranked,
+            )
 
         try:
             parsed = Answer.model_validate_json(response.text)
@@ -494,16 +608,33 @@ def build_answer_service(
     """
     if not settings.jina_api_key or not settings.gemini_api_key:
         return None
-    embedder = JinaEmbeddingClient(
+    cache = cache_from_settings(settings)
+    embedder: QueryEmbedder = JinaEmbeddingClient(
         EmbeddingSettings(
             api_key=settings.jina_api_key,
             model=settings.jina_embed_model,
             dimensions=settings.jina_embed_dimensions,
             batch_size=settings.jina_embed_batch_size,
             base_url=settings.jina_base_url,
+            # A user is waiting: the request timeout and retry count of the answer path, not
+            # ingestion's 45 s and four retries (P9-01).
+            timeout_seconds=settings.llm_timeout_seconds,
+            max_retries=settings.dependency_retry_attempts - 1,
         )
     )
-    qdrant = QdrantClient(url=settings.qdrant_url, api_key=settings.qdrant_api_key or None)
+    if cache is not None:
+        embedder = CachedQueryEmbedder(
+            embedder,
+            cache,
+            model=settings.jina_embed_model,
+            dimensions=settings.jina_embed_dimensions,
+            ttl_seconds=settings.embedding_cache_ttl_seconds,
+        )
+    qdrant = QdrantClient(
+        url=settings.qdrant_url,
+        api_key=settings.qdrant_api_key or None,
+        timeout=settings.qdrant_timeout_seconds,
+    )
     hybrid = settings.qdrant_hybrid_collection
     dense_size = settings.jina_embed_dimensions
     retriever = HybridRetriever(
@@ -541,4 +672,6 @@ def build_answer_service(
         collection_check=lambda: verify_collection_v2(qdrant, hybrid, dense_size),
         compress_context=settings.context_compression_enabled,
         context_token_budget=settings.context_token_budget,
+        cache=cache,
+        retrieval_cache_ttl_seconds=settings.retrieval_cache_ttl_seconds,
     )

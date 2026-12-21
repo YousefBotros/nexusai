@@ -206,6 +206,9 @@ async def test_an_unavailable_follow_up_stores_no_new_messages(  # type: ignore[
         ],
     )
     first = await call(app, "POST", "/api/v1/answers", emp.token, {"question": "Hotel limit?"})
+    # Retrieval goes down: with no evidence to show, the follow-up is a 503 (a model outage
+    # alone now returns passages, P9-02).
+    app.state.answer_service._retriever = BrokenStore()
     resp = await call(
         app,
         "POST",

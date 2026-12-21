@@ -4,7 +4,7 @@ Enterprise intelligence and agentic workflow platform: document intelligence,
 advanced RAG with citations, LangGraph agents with human approval, multi-tenant
 security, evaluation, observability, and cloud deployment.
 
-**Status:** Phases 0–8 complete (advanced RAG; a LangGraph agent with validated intent routing, audited tools, planned workflows, human approval of sensitive steps, Postgres checkpoints and conversation memory). Phase 5 (token lifecycle, permissions, rate limits, audit, guardrails and security test suites) is complete; see [docs/reports/security-report.md](docs/reports/security-report.md). Phase 6 (expense reimbursements from a chat message to the ERP, with deterministic policy rules, tiered human approval and idempotent submission; plus the web UI) is complete; see [ADR-0014](docs/adr/0014-llm-proposes-code-validates-human-approves.md). Phase 7 (golden set, LLM judge, agent evaluation, CI regression gate, coverage floors, load tests) is complete; see [docs/reports/evaluation-report.md](docs/reports/evaluation-report.md) and [docs/reports/load-report.md](docs/reports/load-report.md). Phase 8 (request-correlated, redacted logs; provider cost per request and per organization; Prometheus metrics with Grafana dashboards and alerts; optional Sentry) is complete; see the Observability section below. Phase 9 is next. See [docs/execution-plan.md](docs/execution-plan.md) and [docs/project-plan.md](docs/project-plan.md).
+**Status:** Phases 0–9 complete (advanced RAG; a LangGraph agent with validated intent routing, audited tools, planned workflows, human approval of sensitive steps, Postgres checkpoints and conversation memory). Phase 5 (token lifecycle, permissions, rate limits, audit, guardrails and security test suites) is complete; see [docs/reports/security-report.md](docs/reports/security-report.md). Phase 6 (expense reimbursements from a chat message to the ERP, with deterministic policy rules, tiered human approval and idempotent submission; plus the web UI) is complete; see [ADR-0014](docs/adr/0014-llm-proposes-code-validates-human-approves.md). Phase 7 (golden set, LLM judge, agent evaluation, CI regression gate, coverage floors, load tests) is complete; see [docs/reports/evaluation-report.md](docs/reports/evaluation-report.md) and [docs/reports/load-report.md](docs/reports/load-report.md). Phase 8 (request-correlated, redacted logs; provider cost per request and per organization; Prometheus metrics with Grafana dashboards and alerts; optional Sentry) is complete; see the Observability section below. Phase 9 (timeouts, retries and circuit breakers; a tested degradation matrix; scope-safe caches; dead letters; backups with a verified restore drill; chaos scenarios) is complete; see [docs/reports/reliability-report.md](docs/reports/reliability-report.md). Phase 10 is next. See [docs/execution-plan.md](docs/execution-plan.md) and [docs/project-plan.md](docs/project-plan.md).
 
 ## Repository layout
 
@@ -56,6 +56,92 @@ Who can call which endpoint comes from the role → permission matrix (AMD-033).
 `documents:write` (org_admin, dept_admin), and classification needs `documents:classify`
 (org_admin). The table also shows each role's data scope. Request bodies other than uploads are
 capped by `MAX_JSON_BODY_BYTES` (64 KiB; 413 `payload_too_large`).
+
+## Reliability (Phase 9)
+
+**Retries and circuit breakers.** Calls to Gemini, Jina (embeddings and reranker), Qdrant and the
+ERP go through `nexusai.resilience`:
+- Each call has a timeout.
+- Transient failures (timeouts, connection errors, 429, 5xx) are retried with jittered backoff,
+  up to `DEPENDENCY_RETRY_ATTEMPTS` tries (default 2). A 4xx is not retried.
+- After `CIRCUIT_FAILURE_THRESHOLD` consecutive transient failures (default 5), that
+  dependency's breaker opens: calls fail at once instead of waiting out timeouts. After
+  `CIRCUIT_RESET_SECONDS` (default 30) one probe call decides whether it closes again.
+
+Breaker state is the `nexusai_circuit_state` metric, on the API health dashboard, with the
+`NexusCircuitOpen` alert.
+
+The ERP is the exception to in-call retries: the reimbursement workflow already retries
+durably (`submission_retrying`, attempts counted in Postgres). So each ERP call is made once.
+While the ERP breaker is open, a submission does not wait inside the request: the claim is
+parked in `submission_retrying` (outcome `deferred`), and the recovery sweep carries it on. The
+sweep runs every 5 minutes and picks up claims untouched for 10.
+
+**Degradation matrix.** What a user gets when a dependency is down:
+
+| Down | Behaviour |
+|---|---|
+| Reranker | The answer uses plain hybrid order. |
+| Sparse search | Retrieval uses dense vectors alone. Not when Qdrant itself is unreachable, and never after a scope violation. |
+| Model (Gemini) | `status: "passages"`: up to three of the most relevant excerpts, with a notice. Excerpts pass the same output screen as answers; chunks flagged as prompt injection are left out. |
+| Redis | The rate limiter follows D9 (reads and chat go on; uploads and submissions get 503); caches are bypassed. |
+| Qdrant | 503 "search index is temporarily unavailable"; readiness reports 503 so the instance leaves rotation. |
+| ERP | The claim waits in `submission_retrying`. |
+
+`make chaos` checks the matrix with each dependency made unreachable at the socket, both
+refused and black-holed (accepts, never answers). The real client takes its production path,
+and each request must finish within a bound. Results are in `docs/reports/reliability-report.md`.
+
+Each fallback increments `nexusai_degraded_total{component}` (RAG dashboard). Agents treat
+`passages` as "temporarily unavailable", since they need the model anyway. The evaluation
+scores it as an error.
+
+**Caches** (ADR-0016). Both live in Redis, so every API process shares them:
+- Query embeddings, keyed by a hash of the content: 7 days.
+- Retrieval results, keyed by organization, a hash of the readable document set, the query and
+  the pipeline settings: 5 minutes. Colleagues with identical permissions share entries; a
+  different scope never does.
+
+Every write to the search index invalidates cached retrievals. A result ranked without the
+reranker is not cached. Answers themselves are never cached. With Redis down, the caches are
+bypassed. Settings: `CACHE_ENABLED`, `EMBEDDING_CACHE_TTL_SECONDS`,
+`RETRIEVAL_CACHE_TTL_SECONDS`. The hit ratio is on the RAG dashboard.
+
+**Backups.** `make backup` writes a Postgres dump and Qdrant snapshots with a verified manifest.
+`make restore-drill` restores them into scratch names, checks every table count, point count and
+that every current version is searchable, then cleans up. Restores never overwrite: see
+`docs/runbooks/backup-restore.md` for the recovery steps and the drill record.
+
+**Readiness.** `/health/ready` gives 503 only when a critical dependency fails: Postgres or
+Qdrant. With Redis down it returns 200 with `"status": "degraded"`, because the degradation
+matrix covers Redis. Failing readiness on Redis would take every instance out of rotation at once.
+Each check has its own timeout (`HEALTH_CHECK_TIMEOUT_SECONDS`).
+
+**Statement timeout.** Every Postgres connection sets `statement_timeout` to
+`DB_STATEMENT_TIMEOUT_MS` (default 15000; 0 turns it off). A runaway query is cancelled instead
+of holding a pooled connection and its locks. Plans for the hot queries, with notes on the ones
+that grow with an organization's size, are in `docs/reports/query-plans.md`.
+
+**Dead letters.** An ingestion job that fails for good (attempts used up, or a permanent error)
+is recorded in `failed_tasks` in the same transaction. An org admin lists them with
+`GET /api/v1/failed-tasks` (`?status=dead|closed`) and replays one with
+`POST /api/v1/failed-tasks/{id}/replay`. The replay requeues the job with a fresh attempt budget,
+like the per-document retry, and is audited.
+
+A dead letter is closed, never deleted. Its `resolution` says how: `replayed`; `retried` (the
+per-document retry, or the job was requeued another way); `superseded` (a newer version of the
+document exists, so a replay would make the old version current again and is refused with 409);
+or `document_deleted`. Only open rows count in `nexusai_failed_tasks_dead`, on the workers
+dashboard.
+
+No Celery task runs unbounded. An ingestion attempt is limited to
+`INGESTION_TASK_SOFT_TIME_LIMIT_SECONDS` (default 900), with a hard kill 60 s later. A killed
+attempt stops renewing its lease, so the next one is scheduled. Other tasks: 120 s soft, 150 s
+hard. Other task failures are logged with the task name and error type.
+
+On the answer path the question embedding uses the request timeout (`LLM_TIMEOUT_SECONDS`),
+not ingestion's 45 s and four retries, and Qdrant queries time out after
+`QDRANT_TIMEOUT_SECONDS` (default 5).
 
 ## Observability (Phase 8)
 
@@ -111,8 +197,9 @@ dashboards, and stopping the API fired `NexusApiDown` after a minute.
 **Daily token caps.** To keep free-tier credit from draining, each provider has a daily token cap:
 `GEMINI_DAILY_TOKEN_CAP` and `JINA_DAILY_TOKEN_CAP`, default 500,000 each, counted per UTC day
 in Redis and shared by the API, the workers and the evaluation CLIs (0 = no cap). Once a cap is
-reached, questions get the usual "temporarily unavailable" and ingestion jobs fail without
-retrying, until 00:00 UTC; the provider is not called.
+reached, the provider is not called until 00:00 UTC: past the Gemini cap questions get the
+relevant passages instead of an answer (see the degradation matrix), past the Jina cap they get
+"temporarily unavailable", and ingestion jobs fail without retrying.
 
 Measured on the dev corpus (2,983 chunks), a full re-index is about 160k Jina tokens. A question
 is about 2k Jina tokens (query embedding plus reranking 30 short chunks) and 2–3k Gemini tokens,
@@ -240,7 +327,7 @@ second sweep once it has been untouched for `ERP_STALLED_AFTER_MINUTES`.
 | `POST /api/v1/users` | Add a user to the caller's org (`users:manage`: `org_admin`) |
 | `GET /api/v1/audit-logs` | The org's append-only audit log, newest first, filterable (`audit:read`: `org_admin`, `auditor`) |
 | `GET /api/v1/security-events` | Refused inputs, PII redactions, withheld replies and limiter outages for the org (`audit:read`) |
-| `GET /health/live`, `GET /health/ready` | Liveness / readiness (Postgres, Redis, Qdrant) |
+| `GET /health/live`, `GET /health/ready` | Liveness / readiness (Postgres, Qdrant critical; Redis degrades) |
 
 
 ## Phase 2 document ingestion

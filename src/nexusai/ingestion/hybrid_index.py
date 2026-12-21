@@ -27,11 +27,12 @@ Partial failure (Qdrant has no transaction across two collections):
 from __future__ import annotations
 
 import uuid
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from typing import Any, cast
 
 from qdrant_client import QdrantClient, models
 
+from nexusai.cache import cache_from_settings
 from nexusai.core.config import Settings
 from nexusai.ingestion import vector_store as _vector_store
 from nexusai.ingestion.chunking import DocumentChunk
@@ -67,8 +68,12 @@ class HybridIndex:
         legacy_collection: str,
         hybrid_collection: str,
         dense_size: int,
+        on_write: Callable[[], None] | None = None,
     ) -> None:
         self._legacy = legacy
+        # Called after every write to the serving collection, success or not: it bumps the
+        # retrieval cache's index generation (P9-03), so no cached result outlives a change.
+        self._on_write = on_write or (lambda: None)
         self._legacy_name = legacy_collection
         self._client: QdrantClient = legacy.client
         self._v2 = hybrid_collection
@@ -84,6 +89,17 @@ class HybridIndex:
         ensure_collection_v2(self._client, self._v2, self._dense_size)
 
     def upsert_chunks(
+        self,
+        metadata: DocumentMetadata,
+        chunks: Sequence[DocumentChunk],
+        vectors: Sequence[list[float]],
+    ) -> list[str]:
+        try:
+            return self._upsert_chunks(metadata, chunks, vectors)
+        finally:
+            self._on_write()
+
+    def _upsert_chunks(
         self,
         metadata: DocumentMetadata,
         chunks: Sequence[DocumentChunk],
@@ -116,6 +132,12 @@ class HybridIndex:
         return point_ids
 
     def set_version_current(self, version_id: uuid.UUID, is_current: bool) -> None:
+        try:
+            self._set_version_current(version_id, is_current)
+        finally:
+            self._on_write()
+
+    def _set_version_current(self, version_id: uuid.UUID, is_current: bool) -> None:
         """Set a version's flag in both collections, restoring the recorded v2 state on failure."""
         prior = self._v2_flags(version_id)  # recorded before anything is written
         try:
@@ -136,6 +158,12 @@ class HybridIndex:
             ) from exc
 
     def delete_document(self, document_id: uuid.UUID) -> None:
+        try:
+            self._delete_document(document_id)
+        finally:
+            self._on_write()
+
+    def _delete_document(self, document_id: uuid.UUID) -> None:
         """Remove a document's points from both collections. A missing collection is skipped."""
         selector = models.FilterSelector(
             filter=models.Filter(
@@ -235,4 +263,5 @@ def build_hybrid_index(settings: Settings) -> HybridIndex:
         legacy_collection=settings.qdrant_collection,
         hybrid_collection=settings.qdrant_hybrid_collection,
         dense_size=settings.jina_embed_dimensions,
+        on_write=_cache.bump_generation if (_cache := cache_from_settings(settings)) else None,
     )

@@ -304,7 +304,8 @@ async def test_chunks_without_a_database_title_are_never_rendered_into_context(
     assert context == "" and included == []
 
 
-async def test_llm_failure_raises_a_safe_error_not_a_crash(session: AsyncSession) -> None:
+async def test_llm_failure_returns_the_passages_not_an_error(session: AsyncSession) -> None:
+    """P9-02 changed this from AnswerUnavailableError: the evidence is shown instead."""
     org, depts, user = await tenant(session, "ans-llm")
     doc = await make_doc(
         session,
@@ -315,10 +316,13 @@ async def test_llm_failure_raises_a_safe_error_not_a_crash(session: AsyncSession
     )
     store = FakeStore()
     store.add(org.id, doc.id, "Content.")
-    with pytest.raises(AnswerUnavailableError):
-        await AnswerService(retriever=store, llm=FakeLLM([LLMTimeout("slow")])).answer(
-            session, org_id=org.id, user_id=user.id, question="q"
-        )
+
+    result = await AnswerService(retriever=store, llm=FakeLLM([LLMTimeout("slow")])).answer(
+        session, org_id=org.id, user_id=user.id, question="q"
+    )
+
+    assert (result.status, result.reason) == ("passages", "generation_unavailable")
+    assert [p.excerpt for p in result.passages] == ["Content."]
 
 
 async def test_retrieval_failure_raises_a_safe_error_not_a_crash(session: AsyncSession) -> None:
