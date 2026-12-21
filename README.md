@@ -57,6 +57,14 @@ Who can call which endpoint comes from the role → permission matrix (AMD-033).
 (org_admin). The table also shows each role's data scope. Request bodies other than uploads are
 capped by `MAX_JSON_BODY_BYTES` (64 KiB; 413 `payload_too_large`).
 
+## Mock ERP (Phase 6)
+`make erp` starts a stand-in ERP on :8100 (`apps/mock_erp`). Approved reimbursements are submitted
+to it. Every call needs `X-API-Key` (`MOCK_ERP_API_KEYS`); a create also needs an
+`Idempotency-Key`, and repeating a key returns the first record instead of creating another.
+`MOCK_ERP_FAILURE_RATE` fails requests before anything is stored, and `MOCK_ERP_LOST_RESPONSE_RATE`
+stores the record and then loses the reply. These are the two cases a caller must survive.
+`POST /_control` changes them at runtime.
+
 ## Agent API (Phase 4)
 
 | Endpoint | Who | Purpose |
