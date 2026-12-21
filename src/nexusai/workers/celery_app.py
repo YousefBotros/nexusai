@@ -1,9 +1,13 @@
 """Celery application for asynchronous document ingestion."""
 
+from typing import Any
+
 from celery import Celery
 from celery.schedules import schedule
+from celery.signals import setup_logging
 
 from nexusai.core.config import get_settings
+from nexusai.core.logging import configure_logging
 
 settings = get_settings()
 celery_app = Celery(
@@ -42,3 +46,10 @@ celery_app.conf.update(
     timezone="UTC",
     enable_utc=True,
 )
+
+
+@setup_logging.connect
+def _use_application_logging(**_: Any) -> None:
+    """Workers write the same JSON lines, through the same redaction, as the API (P8-01).
+    Connecting this signal also stops Celery from installing its own handlers."""
+    configure_logging(settings.log_level, json_logs=settings.log_json)

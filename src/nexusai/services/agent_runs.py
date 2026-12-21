@@ -25,6 +25,7 @@ from nexusai.agents.memory import ConversationMemory
 from nexusai.agents.state import AgentState
 from nexusai.core.constants import Permission
 from nexusai.core.exceptions import ConflictError, NotFoundError
+from nexusai.core.logging import bind_log_context, log_context
 from nexusai.db.models.agent import Approval, ApprovalStatus, RunStatus, WorkflowRun
 from nexusai.db.models.conversation import Conversation, Message
 from nexusai.db.models.user import User
@@ -132,6 +133,7 @@ class AgentRunService:
             session.add(run)
             await session.commit()
             run_id, conv_id = run.id, conversation.id
+            bind_log_context(conversation_id=conv_id)
             history = (
                 await self._memory.load(session, actor.org_id, conv_id)
                 if self._memory is not None
@@ -250,6 +252,13 @@ class AgentRunService:
         }
 
     async def _advance(
+        self, org_id: uuid.UUID, run_id: uuid.UUID, graph_input: AgentState | Command[Any]
+    ) -> None:
+        # Scoped, not bound: the approval sweep advances runs of many orgs in one task.
+        with log_context(org_id=org_id, run_id=run_id):
+            await self._advance_logged(org_id, run_id, graph_input)
+
+    async def _advance_logged(
         self, org_id: uuid.UUID, run_id: uuid.UUID, graph_input: AgentState | Command[Any]
     ) -> None:
         try:

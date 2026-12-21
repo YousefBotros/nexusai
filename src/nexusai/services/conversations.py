@@ -14,6 +14,7 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from nexusai.core.exceptions import NotFoundError
+from nexusai.core.logging import bind_log_context
 from nexusai.db.models.conversation import Conversation, Message
 from nexusai.db.repositories.conversation import ConversationRepository, MessageRepository
 from nexusai.rag.rewrite import MAX_HISTORY_TURNS, Turn
@@ -89,6 +90,7 @@ async def answer_in_conversation(
         conversation = await conversations.get_for_user(conversation_id, user_id)
         if conversation is None:
             raise NotFoundError("Conversation not found")
+        bind_log_context(conversation_id=conversation.id)
         rows = await messages.recent_turns(conversation.id, limit=MAX_HISTORY_TURNS)
         history = _to_turns(rows)
 
@@ -110,6 +112,7 @@ async def answer_in_conversation(
         conversation = await conversations.add(
             Conversation(user_id=user_id, title=question.strip()[:TITLE_CHARS])
         )
+        bind_log_context(conversation_id=conversation.id)
     # Postgres now() is constant within a transaction, so explicit, strictly increasing timestamps
     # keep the question before its reply when history is read back in order.
     asked_at = datetime.now(UTC)
