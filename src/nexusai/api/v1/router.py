@@ -11,6 +11,7 @@ from nexusai.api.v1 import (
     documents,
     reimbursements,
     security_events,
+    usage,
     users,
 )
 
@@ -26,3 +27,4 @@ api_router.include_router(agent.approvals_router)
 api_router.include_router(reimbursements.router)
 api_router.include_router(audit.router)
 api_router.include_router(security_events.router)
+api_router.include_router(usage.router)

@@ -66,6 +66,16 @@ with one filter. A redaction filter on the handler rewrites secrets (credentials
 tokens, JWTs, API keys, `password=` pairs) and PII (the guardrail patterns: emails, cards, IBANs,
 national ids, phones) in messages, extras and tracebacks before anything is written.
 
+**Cost.** Every Gemini completion and Jina embedding or rerank call is stored in `llm_usage` with
+its tokens, cost and the ids of the request, conversation and run that caused it. That covers
+HTTP requests and ingestion jobs; scripts and the evaluation CLI record nothing. The request's
+log line also carries `provider_calls`, `input_tokens`, `output_tokens` and `cost_usd`.
+`GET /api/v1/usage/cost?since=&until=` (org admins, `usage:read`) sums the organization's cost
+by model and by day; the default range is the last 30 days. Prices live in the versioned table
+`src/nexusai/observability/prices.py`: a price change adds a version, and stored rows keep the
+version they were priced with. A model missing from the table is counted as unpriced, never as
+free. Gemini thinking tokens are billed as output.
+
 ## Evaluation (Phase 7)
 
 ```

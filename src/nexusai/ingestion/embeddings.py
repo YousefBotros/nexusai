@@ -10,6 +10,9 @@ from typing import Any
 
 import httpx
 
+from nexusai.db.models.usage import UsageOperation
+from nexusai.observability.usage import jina_tokens, record_usage
+
 
 class EmbeddingError(RuntimeError):
     """Embedding provider failed or returned an invalid response."""
@@ -78,7 +81,15 @@ class JinaEmbeddingClient:
                         f"Jina rejected the embedding request ({response.status_code})"
                     )
                 response.raise_for_status()
-                data = response.json().get("data", [])
+                body = response.json()
+                # Billed even if the shape checks below fail and the batch is retried.
+                record_usage(
+                    "jina",
+                    self.settings.model,
+                    UsageOperation.EMBED,
+                    input_tokens=jina_tokens(body),
+                )
+                data = body.get("data", [])
                 ordered = _embedding_response_for_test(data)
                 vectors = [item["embedding"] for item in ordered]
                 if len(vectors) != len(texts) or any(

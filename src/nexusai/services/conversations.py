@@ -93,6 +93,11 @@ async def answer_in_conversation(
         bind_log_context(conversation_id=conversation.id)
         rows = await messages.recent_turns(conversation.id, limit=MAX_HISTORY_TURNS)
         history = _to_turns(rows)
+    # A new conversation is only stored if the answer succeeds, but its id is chosen now, so the
+    # log lines and usage rows of this very call already name it (P8-01, P8-02).
+    new_conversation_id = uuid.uuid4() if conversation is None else None
+    if new_conversation_id is not None:
+        bind_log_context(conversation_id=new_conversation_id)
 
     try:
         result = await service.answer(
@@ -110,9 +115,10 @@ async def answer_in_conversation(
 
     if conversation is None:
         conversation = await conversations.add(
-            Conversation(user_id=user_id, title=question.strip()[:TITLE_CHARS])
+            Conversation(
+                id=new_conversation_id, user_id=user_id, title=question.strip()[:TITLE_CHARS]
+            )
         )
-        bind_log_context(conversation_id=conversation.id)
     # Postgres now() is constant within a transaction, so explicit, strictly increasing timestamps
     # keep the question before its reply when history is read back in order.
     asked_at = datetime.now(UTC)
