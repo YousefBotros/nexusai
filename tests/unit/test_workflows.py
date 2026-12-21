@@ -133,3 +133,13 @@ def test_traffic_moves_only_after_the_new_revisions_pass_the_smoke_test() -> Non
     ]
     assert order == sorted(order)
     assert "--no-traffic" in all_steps[order[1]]["run"]
+
+
+def test_ci_checks_the_terraform_without_cloud_credentials() -> None:
+    job = load("ci.yml")["jobs"]["terraform"]
+    commands = " ".join(s.get("run", "") for s in job["steps"])
+    assert "fmt -recursive -check" in commands
+    assert "init -backend=false" in commands and "-lockfile=readonly" in commands
+    assert "validate" in commands and 'terraform -chdir="infra/terraform/$root" test' in commands
+    assert "config" in commands and "--exit-code 1" in commands
+    assert "id-token" not in str(job.get("permissions", {}))
