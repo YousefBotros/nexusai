@@ -67,6 +67,10 @@ class Settings(BaseSettings):
     ingestion_max_attempts: int = 5
     ingestion_retry_base_seconds: int = 30
     ingestion_retry_max_seconds: int = 900
+    # Celery time limits (P9-04). One ingestion attempt may run this long (the lease is renewed
+    # by a heartbeat meanwhile); the hard kill follows 60 s after the soft limit. A killed
+    # attempt stops heartbeating, its lease expires and Postgres schedules the next attempt.
+    ingestion_task_soft_time_limit_seconds: int = Field(default=900, ge=60)
     jina_api_key: str = ""
     jina_embed_model: str = "jina-embeddings-v3"
     jina_embed_dimensions: int = 1024

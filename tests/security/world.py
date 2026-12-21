@@ -61,6 +61,8 @@ class World:
             "run_id": self.run_id,
             "approval_id": self.approval_id,
             "request_id": self.request_id,
+            # No dead letters exist: a permitted caller gets 404, which is all the matrix needs.
+            "task_id": "00000000-0000-0000-0000-000000000000",
         }
 
 

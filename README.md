@@ -101,6 +101,19 @@ reranker is not cached. Answers themselves are never cached. With Redis down, th
 bypassed. Settings: `CACHE_ENABLED`, `EMBEDDING_CACHE_TTL_SECONDS`,
 `RETRIEVAL_CACHE_TTL_SECONDS`. The hit ratio is on the RAG dashboard.
 
+**Dead letters.** An ingestion job that fails for good (attempts used up, or a permanent error)
+is recorded in `failed_tasks` in the same transaction. An org admin lists them with
+`GET /api/v1/failed-tasks` (`?status=dead|replayed`) and replays one with
+`POST /api/v1/failed-tasks/{id}/replay`. The replay requeues the job with a fresh attempt budget,
+like the per-document retry; the row records who replayed it and when, and the replay is audited.
+A task can be replayed once; one already retried another way gets 409. The backlog is
+`nexusai_failed_tasks_dead`, on the workers dashboard.
+
+No Celery task runs unbounded. An ingestion attempt is limited to
+`INGESTION_TASK_SOFT_TIME_LIMIT_SECONDS` (default 900), with a hard kill 60 s later. A killed
+attempt stops renewing its lease, so the next one is scheduled. Other tasks: 120 s soft, 150 s
+hard. Other task failures are logged with the task name and error type.
+
 On the answer path the question embedding uses the request timeout (`LLM_TIMEOUT_SECONDS`),
 not ingestion's 45 s and four retries, and Qdrant queries time out after
 `QDRANT_TIMEOUT_SECONDS` (default 5).

@@ -1,10 +1,11 @@
 """Celery application for asynchronous document ingestion."""
 
+import logging
 from typing import Any
 
 from celery import Celery
 from celery.schedules import schedule
-from celery.signals import setup_logging, worker_process_init
+from celery.signals import setup_logging, task_failure, worker_process_init
 
 from nexusai.core.config import get_settings
 from nexusai.core.logging import configure_logging
@@ -12,6 +13,7 @@ from nexusai.observability.budget import configure_provider_budget
 from nexusai.observability.errors import init_error_tracking
 from nexusai.resilience import configure_resilience
 
+logger = logging.getLogger(__name__)
 settings = get_settings()
 celery_app = Celery(
     "nexusai",
@@ -30,6 +32,9 @@ celery_app.conf.update(
     broker_connection_retry_on_startup=False,
     broker_connection_timeout=2,
     task_publish_retry=False,
+    # P9-04: no task runs unbounded. Periodic tasks get these defaults; ingestion sets its own.
+    task_soft_time_limit=120,
+    task_time_limit=150,
     beat_schedule={
         "dispatch-pending-ingestion-jobs": {
             "task": "nexusai.dispatch_pending_ingestion_jobs",
@@ -64,3 +69,16 @@ def _start_error_tracking(**_: Any) -> None:
     init_error_tracking(settings, component="worker")
     configure_provider_budget(settings)
     configure_resilience(settings)
+
+
+@task_failure.connect
+def _log_task_failure(sender: Any = None, exception: BaseException | None = None, **_: Any) -> None:
+    """A task that raised (time limit included). Ingestion's own failures are recorded and
+    dead-lettered by the runner; this line covers the rest. Exception type only (P8-01)."""
+    logger.error(
+        "celery task failed",
+        extra={
+            "task": getattr(sender, "name", "unknown"),
+            "error_type": type(exception).__name__ if exception else "unknown",
+        },
+    )

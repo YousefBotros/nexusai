@@ -63,6 +63,7 @@ from nexusai.ingestion.limits import (
 )
 from nexusai.security.principal import Principal
 from nexusai.services.classification import ClassificationChange, plan_change
+from nexusai.services.failed_tasks import requeue_failed_job
 from nexusai.storage.base import ObjectStorage, ObjectTooLargeError, StoredObject
 
 # A content hash blocks a new version while any of these holds for some version in the org.
@@ -636,14 +637,8 @@ async def retry_ingestion(
     )
     if job is None or job.status != JobStatus.FAILED.value:
         raise ConflictError("only a failed ingestion job can be retried")
-    job.status = JobStatus.QUEUED.value
-    job.attempts = 0  # policy: a manual retry starts a fresh attempt budget
-    # last_error is kept so the previous failure stays visible for diagnosis
-    job.finished_at = None
-    job.lease_owner = None
-    job.lease_expires_at = None
-    if not version.is_current:
-        version.ingestion_status = IngestionStatus.QUEUED.value
+    # Policy: a manual retry starts a fresh attempt budget; last_error stays for diagnosis.
+    requeue_failed_job(job, version)
     await session.commit()
     return await get_ingestion_status(session, actor, document.id)
 
