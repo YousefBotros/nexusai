@@ -126,3 +126,8 @@ def test_the_example_env_file_has_no_values_for_secrets() -> None:
     example = (ROOT / ".env.prod.example").read_text()
     for name in [*SECRETS, "JWT_SECRET_KEY", "GEMINI_API_KEY", "JINA_API_KEY"]:
         assert re.search(rf"^{name}=$", example, re.M), name
+
+
+def test_the_runtime_drops_the_base_images_packaging_tools() -> None:
+    """Never used at run time, and their vendored copies carried HIGH CVEs (P10-02)."""
+    assert "pip uninstall --yes --quiet pip setuptools wheel" in stage("runtime")

@@ -1,0 +1,94 @@
+name: Deploy
+
+# Staging, then production after a manual approval (P10-02, ADR-0018). Off until the owner sets
+# the repository variable DEPLOY_ENABLED=true; every job below is skipped before that, so
+# nothing reaches Google Cloud. Setup: docs/deployment.md.
+#
+# Runs on its own after CI passes on main, or by hand. Authenticates with Workload Identity
+# Federation: no service-account key exists anywhere. Each environment has its own deployer
+# service account, and production's can be impersonated only from a job in the GitHub
+# `production` environment, which is where the required reviewer approves.
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: >-
+      vars.DEPLOY_ENABLED == 'true' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push'))
+    runs-on: ubuntu-latest
+    environment: staging  # its deployer is the only one allowed to push images
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      sha: ${{ steps.ref.outputs.sha }}
+      images: ${{ steps.push.outputs.images }}
+    steps:
+      - id: ref
+        name: The commit to deploy
+        env:
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: echo "sha=${RUN_SHA:-$GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ steps.ref.outputs.sha }}
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - id: push
+        name: Build and push, by digest
+        env:
+          REGISTRY: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/nexusai
+          SHA: ${{ steps.ref.outputs.sha }}
+          REGION: ${{ vars.GCP_REGION }}
+        run: |
+          gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
+          images="{}"
+          for target in api worker ui mock-erp; do
+            docker buildx build -f infra/docker/Dockerfile --target "$target" \
+              --cache-from type=gha,scope=images --cache-to type=gha,scope=images,mode=max \
+              --push -t "$REGISTRY/$target:$SHA" --metadata-file "meta-$target.json" .
+            digest=$(jq -r '."containerimage.digest"' "meta-$target.json")
+            images=$(jq -c --arg t "$target" --arg ref "$REGISTRY/$target@$digest" '. + {($t): $ref}' <<< "$images")
+          done
+          echo "images=$images" >> "$GITHUB_OUTPUT"
+
+  staging:
+    needs: build
+    uses: ./.github/workflows/deploy-environment.yml
+    with:
+      environment: staging
+      sha: ${{ needs.build.outputs.sha }}
+      images: ${{ needs.build.outputs.images }}
+    permissions:
+      contents: read
+      id-token: write
+
+  production:
+    needs: [build, staging]
+    uses: ./.github/workflows/deploy-environment.yml
+    with:
+      environment: production
+      sha: ${{ needs.build.outputs.sha }}
+      images: ${{ needs.build.outputs.images }}
+    permissions:
+      contents: read
+      id-token: write
