@@ -1,6 +1,6 @@
 # ADR-0015: LLM judge for faithfulness and answer correctness
 
-- **Status:** Proposed. Becomes Accepted once the live calibration below meets the bar.
+- **Status:** Accepted (calibration met the bar on 2026-12-21; see Results).
 - **Phase:** 7
 - **Date:** 2026-12-21
 - **Plan reference:** ADR backlog item #15; D6; AMD-027; P7-03 (#41)
@@ -62,7 +62,23 @@ and kappa ≥ 0.60, with at most 2 judge failures. If an axis misses the bar, it
 reported but marked "uncalibrated", and CI never gates on them.
 
 ## Results
-*To be filled from the live calibration run (P7-03), owner-approved.*
+Live run on 2026-12-21 (owner-approved): judge `gemini-3.5-flash-lite`, prompt `answer_judge/v1`
+(`152a29dae0d2`), 30 calls. Report: `eval/reports/judge-calibration-2026-12-21-gemini-3-5-flash-lite.md`.
+
+| Axis | Graded | Judge failures | Exact agreement | Pass/fail agreement | Kappa | Bar |
+|---|---|---|---|---|---|---|
+| Faithfulness | 30 | 0 | 0.97 | 1.00 | 0.93 | met |
+| Correctness | 30 | 0 | 1.00 | 1.00 | 1.00 | met |
+
+The one disagreement is C17, a wrong number ($65 for $75) next to a correct statement about
+alcohol. The judge rated it partially_supported where the label says unsupported. Correctness
+was incorrect, as labelled. That reading is defensible, and it does not cross the pass/fail line.
+
+**What these results do not show.** The samples were written to have clear verdicts, and the
+labels were set by the same author. Answers from the real generator are subtler: hedged claims,
+partial paraphrases, citations that support only part of a sentence. Agreement there is likely
+to be lower than here. The full evaluation report (P7-08) therefore quotes judge scores as
+estimates next to this calibration, and CI does not gate on them.
 
 ## Consequences
 - Judge scores are estimates with a known error rate, not ground truth. The evaluation report
