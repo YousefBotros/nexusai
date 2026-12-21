@@ -4,7 +4,7 @@ import nexusai.db.models  # noqa: F401
 from nexusai.db.base import Base, TenantModel
 
 # Not tenant-owned by design: the tenant itself, and global reference data.
-NOT_TENANT_SCOPED = {"organizations", "roles"}
+NOT_TENANT_SCOPED = {"organizations", "roles", "permissions", "role_permissions"}
 
 
 def test_every_table_has_org_id_except_allowlisted() -> None:

@@ -23,7 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from nexusai.agents.graph import FAILURE_REPLY, STEP_LIMIT_REPLY
 from nexusai.agents.memory import ConversationMemory
 from nexusai.agents.state import AgentState
-from nexusai.core.constants import RoleName
+from nexusai.core.constants import Permission
 from nexusai.core.exceptions import ConflictError, NotFoundError
 from nexusai.db.models.agent import Approval, ApprovalStatus, RunStatus, WorkflowRun
 from nexusai.db.models.conversation import Conversation, Message
@@ -48,17 +48,16 @@ def _utcnow() -> datetime:
 
 
 def may_approve(approver: Actor, requester: User) -> bool:
-    """Nobody approves their own request. An org admin may approve any request in the org; a
-    manager only requests from their own department."""
+    """Needs `workflow:approve` (manager, dept_admin, org_admin). Nobody approves their own
+    request. An org admin may approve across the organization; anyone else only requests from
+    their own department."""
+    if not approver.can(Permission.WORKFLOW_APPROVE):
+        return False
     if approver.user_id == requester.id or approver.org_id != requester.org_id:
         return False
     if approver.is_org_admin:
         return True
-    return (
-        RoleName.MANAGER.value in approver.roles
-        and requester.department_id is not None
-        and approver.department_id == requester.department_id
-    )
+    return requester.department_id is not None and approver.department_id == requester.department_id
 
 
 class AgentRunService:

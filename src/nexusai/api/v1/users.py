@@ -2,22 +2,22 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends
 
-from nexusai.api.deps import SessionDep, require_roles
+from nexusai.api.deps import SessionDep, require
 from nexusai.api.schemas.common import UserCreate, UserOut
-from nexusai.core.constants import RoleName
+from nexusai.core.constants import Permission
 from nexusai.core.pagination import Page, PageParams, page_params
 from nexusai.security.principal import Principal
 from nexusai.services import users as user_service
 
 router = APIRouter(prefix="/users", tags=["users"])
 
-AdminOrAuditor = Annotated[Principal, Depends(require_roles(RoleName.ORG_ADMIN, RoleName.AUDITOR))]
-OrgAdmin = Annotated[Principal, Depends(require_roles(RoleName.ORG_ADMIN))]
+UserReader = Annotated[Principal, Depends(require(Permission.USERS_READ))]
+UserManager = Annotated[Principal, Depends(require(Permission.USERS_MANAGE))]
 
 
 @router.get("", response_model=Page[UserOut])
 async def list_users(
-    principal: AdminOrAuditor,
+    principal: UserReader,
     session: SessionDep,
     params: Annotated[PageParams, Depends(page_params)],
 ) -> Page[UserOut]:
@@ -27,7 +27,7 @@ async def list_users(
 
 
 @router.post("", response_model=UserOut, status_code=201)
-async def create_user(body: UserCreate, principal: OrgAdmin, session: SessionDep) -> UserOut:
+async def create_user(body: UserCreate, principal: UserManager, session: SessionDep) -> UserOut:
     created = await user_service.create_user(
         session,
         principal.org_id,

@@ -6,7 +6,7 @@ from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from nexusai.core.config import Settings
-from nexusai.core.constants import API_V1_PREFIX, RoleName
+from nexusai.core.constants import API_V1_PREFIX, Permission
 from nexusai.core.exceptions import AuthenticationError, PermissionDeniedError
 from nexusai.db.repositories.unscoped import LoginLookupRepository
 from nexusai.db.repositories.user import UserRepository
@@ -46,20 +46,25 @@ async def get_current_principal(
         raise AuthenticationError("Invalid or expired token")
     # Roles come from PostgreSQL on every request (D2), not from the token: a revoked role stops
     # working at once instead of when the token expires. The token's roles claim is informational.
-    roles = (await UserRepository(session, user.org_id).roles_by_user_ids([user.id])).get(
-        user.id, []
+    users = UserRepository(session, user.org_id)
+    roles = (await users.roles_by_user_ids([user.id])).get(user.id, [])
+    return Principal(
+        user_id=user.id,
+        org_id=user.org_id,
+        email=user.email,
+        roles=frozenset(roles),
+        permissions=await users.permissions_of(user.id),
     )
-    return Principal(user_id=user.id, org_id=user.org_id, email=user.email, roles=frozenset(roles))
 
 
 PrincipalDep = Annotated[Principal, Depends(get_current_principal)]
 
 
-def require_roles(*allowed: RoleName) -> Callable[..., Coroutine[Any, Any, Principal]]:
-    allowed_values = {r.value for r in allowed}
+def require(permission: Permission) -> Callable[..., Coroutine[Any, Any, Principal]]:
+    """Route dependency: the caller's roles must grant `permission` (P5-02), else 403."""
 
     async def dependency(principal: PrincipalDep) -> Principal:
-        if not principal.has_any_role(*allowed_values):
+        if not principal.can(permission.value):
             raise PermissionDeniedError()
         return principal
 

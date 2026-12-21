@@ -14,7 +14,7 @@ from nexusai.agents.tools.errors import (
     UnknownToolError,
 )
 from nexusai.agents.tools.registry import Risk, ToolContext, ToolRegistry, ToolSpec
-from nexusai.core.constants import RoleName
+from nexusai.core.constants import Permission, RoleName
 from nexusai.db.models.audit import AuditLog
 from nexusai.db.models.organization import Organization
 from nexusai.services.documents import Actor
@@ -51,7 +51,7 @@ def make_spec(
     handler: Spy,
     *,
     name: str = "echo",
-    roles: frozenset[RoleName] | None = None,
+    permission: Permission | None = None,
     input_model: type[BaseModel] = EchoIn,
 ) -> ToolSpec[Any, Any]:
     return ToolSpec(
@@ -60,7 +60,7 @@ def make_spec(
         input_model=input_model,
         output_model=EchoOut,
         risk=Risk.READ,
-        required_roles=roles,
+        required_permission=permission,
         handler=handler,
     )
 
@@ -77,6 +77,7 @@ async def ctx(session_factory: async_sessionmaker[AsyncSession]) -> ToolContext:
         org_id=org_id,
         department_id=None,
         roles=frozenset({RoleName.EMPLOYEE.value}),
+        permissions=frozenset({Permission.CHAT_USE.value}),
     )
     return ToolContext(actor=actor, request_id="req-1", session_factory=session_factory)
 
@@ -136,9 +137,11 @@ async def test_invalid_or_extra_input_is_rejected_before_the_handler(
     assert row.detail["outcome"] == "invalid_input"
 
 
-async def test_a_missing_role_is_denied_and_the_handler_never_runs(ctx: ToolContext) -> None:
+async def test_a_missing_permission_is_denied_and_the_handler_never_runs(
+    ctx: ToolContext,
+) -> None:
     spy = Spy()
-    registry = registry_with(make_spec(spy, roles=frozenset({RoleName.ORG_ADMIN})))
+    registry = registry_with(make_spec(spy, permission=Permission.USERS_MANAGE))
 
     with pytest.raises(ToolPermissionDenied):
         await registry.invoke("echo", {"text": "hi"}, ctx)
@@ -148,19 +151,20 @@ async def test_a_missing_role_is_denied_and_the_handler_never_runs(ctx: ToolCont
     assert row.detail["outcome"] == "denied"
 
 
-async def test_any_one_of_the_required_roles_is_enough(ctx: ToolContext) -> None:
+async def test_a_held_permission_allows_the_call(ctx: ToolContext) -> None:
     spy = Spy()
-    roles = frozenset({RoleName.ORG_ADMIN, RoleName.EMPLOYEE})
 
-    await registry_with(make_spec(spy, roles=roles)).invoke("echo", {"text": "hi"}, ctx)
+    await registry_with(make_spec(spy, permission=Permission.CHAT_USE)).invoke(
+        "echo", {"text": "hi"}, ctx
+    )
 
     assert spy.calls == 1
 
 
-async def test_no_required_roles_means_any_member_is_allowed(ctx: ToolContext) -> None:
+async def test_no_required_permission_means_any_member_is_allowed(ctx: ToolContext) -> None:
     spy = Spy()
 
-    await registry_with(make_spec(spy, roles=None)).invoke("echo", {"text": "hi"}, ctx)
+    await registry_with(make_spec(spy, permission=None)).invoke("echo", {"text": "hi"}, ctx)
 
     assert spy.calls == 1
 

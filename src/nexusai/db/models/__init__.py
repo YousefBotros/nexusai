@@ -11,7 +11,7 @@ from nexusai.db.models.document import (
     IngestionJob,
 )
 from nexusai.db.models.organization import Department, Organization
-from nexusai.db.models.user import Role, User, UserRole
+from nexusai.db.models.user import Permission, Role, RolePermission, User, UserRole
 
 __all__ = [
     "Approval",
@@ -25,7 +25,9 @@ __all__ = [
     "IngestionJob",
     "Message",
     "Organization",
+    "Permission",
     "Role",
+    "RolePermission",
     "User",
     "UserRole",
     "WorkflowRun",
