@@ -14,6 +14,7 @@ from typing import Any
 
 import httpx
 
+from nexusai.db.models.usage import UsageOperation
 from nexusai.llm.base import (
     LLMConfigurationError,
     LLMMalformedOutput,
@@ -22,6 +23,7 @@ from nexusai.llm.base import (
     LLMTimeout,
     LLMUnavailable,
 )
+from nexusai.observability.usage import jina_tokens, record_usage
 
 DEFAULT_BASE_URL = "https://api.jina.ai"
 
@@ -88,7 +90,10 @@ class JinaReranker:
         if response.status_code != 200:
             raise LLMUnavailable(f"unexpected reranker status {response.status_code}")
         try:
-            rows = response.json()["results"]
+            body = response.json()
+            # Billed even if the rows below fail validation.
+            record_usage("jina", self.model, UsageOperation.RERANK, input_tokens=jina_tokens(body))
+            rows = body["results"]
             results = [
                 RerankResult(index=int(r["index"]), score=float(r["relevance_score"])) for r in rows
             ]

@@ -32,6 +32,7 @@ class Permission(StrEnum):
     USERS_MANAGE = "users:manage"
     AUDIT_READ = "audit:read"
     EVAL_RUN = "eval:run"
+    USAGE_READ = "usage:read"
 
 
 PERMISSION_DESCRIPTIONS: dict[Permission, str] = {
@@ -45,6 +46,7 @@ PERMISSION_DESCRIPTIONS: dict[Permission, str] = {
     Permission.USERS_MANAGE: "Create users and assign roles",
     Permission.AUDIT_READ: "Read the audit log and security events",
     Permission.EVAL_RUN: "Run evaluations",
+    Permission.USAGE_READ: "Read provider usage and cost",
 }
 
 _MEMBER = frozenset(
