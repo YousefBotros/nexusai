@@ -1,0 +1,14 @@
+{
+  "document_code": "ACB-FIN-POL-011",
+  "version": "2.0",
+  "effective_date": "2026-04-01",
+  "source_path": "data/source_documents/acmebank/finance/expense_reimbursement_policy_2026_v2.docx",
+  "currency": "USD",
+  "categories": [
+    {"category": "Meals while travelling", "limit": "75", "unit": "day", "notes": "Alcohol not reimbursable"},
+    {"category": "Client entertainment", "limit": "120", "unit": "person", "notes": "Pre-approval required over $750 total"},
+    {"category": "Hotel (domestic)", "limit": "260", "unit": "night", "notes": "Higher in New York and San Francisco: $360"},
+    {"category": "Mileage", "limit": "0.67", "unit": "mile", "notes": "Personal vehicle, with log"},
+    {"category": "Taxi / rideshare", "limit": null, "unit": null, "notes": "Public transport preferred for trips under 3 miles"}
+  ]
+}
