@@ -35,6 +35,63 @@ class ExpenseCategoryLimit(BaseModel):
         return amount if self.unit is None else f"{amount} per {self.unit}"
 
 
+ApprovalLevel = Literal["manager", "head_of_department", "executive"]
+
+
+class _Sourced(BaseModel):
+    """A rule value with the policy sentence it comes from, checked against the document."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    source: str
+
+
+class ReceiptThreshold(_Sourced):
+    # A receipt is required when the amount is strictly greater than this.
+    amount: Decimal
+
+
+class SubmissionWindow(_Sourced):
+    days: int
+
+
+class PerDiem(_Sourced):
+    category: str
+    amount: Decimal
+    unit: LimitUnit
+    # Categories a per diem replaces: claiming both for the same day is a duplicate.
+    replaces: tuple[str, ...]
+
+
+class ApprovalTier(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    up_to: Decimal | None  # inclusive; None is the open top tier
+    level: ApprovalLevel
+
+
+class ApprovalTiers(_Sourced):
+    tiers: tuple[ApprovalTier, ...]
+
+    def level_for(self, amount: Decimal) -> ApprovalLevel:
+        for tier in self.tiers:
+            if tier.up_to is None or amount <= tier.up_to:
+                return tier.level
+        return self.tiers[-1].level
+
+
+class ExpenseRules(BaseModel):
+    """The policy's general rules (section 2 and the approval section), as data."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    receipt_required_over: ReceiptThreshold
+    receipt_exempt_categories: tuple[str, ...]
+    submission_window: SubmissionWindow
+    per_diem: PerDiem | None
+    approval_tiers: ApprovalTiers
+
+
 class ExpensePolicy(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -44,6 +101,17 @@ class ExpensePolicy(BaseModel):
     source_path: str
     currency: str
     categories: tuple[ExpenseCategoryLimit, ...]
+    rules: ExpenseRules
+
+    def category_names(self) -> list[str]:
+        """Every category a claim may use, including the per diem if the policy has one."""
+        names = [c.category for c in self.categories]
+        if self.rules.per_diem is not None:
+            names.append(self.rules.per_diem.category)
+        return names
+
+    def limit_for(self, category: str) -> ExpenseCategoryLimit | None:
+        return next((c for c in self.categories if c.category == category), None)
 
 
 @cache

@@ -12,5 +12,44 @@
     {"category": "Mileage (personal car)", "limit": "0.67", "unit": "mile", "notes": "Field staff may use fleet vehicles instead"},
     {"category": "Mobile phone reimbursement", "limit": "0", "unit": null, "notes": "Company devices provided"},
     {"category": "Home internet (remote roles)", "limit": "30", "unit": "month", "notes": "Fixed allowance; no receipt needed"}
-  ]
+  ],
+  "rules": {
+    "receipt_required_over": {
+      "amount": "30",
+      "source": "Claims must be supported by itemised receipts for any expense over $30."
+    },
+    "receipt_exempt_categories": [
+      "Home internet (remote roles)"
+    ],
+    "submission_window": {
+      "days": 60,
+      "source": "Claims must be submitted within 60 days of the expense."
+    },
+    "per_diem": {
+      "category": "Field staff per diem",
+      "amount": "85",
+      "unit": "night",
+      "replaces": [
+        "Meals during travel"
+      ],
+      "source": "Field technicians working away from their home hub overnight receive a fixed per diem of $85. This replaces meal claims."
+    },
+    "approval_tiers": {
+      "tiers": [
+        {
+          "up_to": "1500",
+          "level": "manager"
+        },
+        {
+          "up_to": "7500",
+          "level": "head_of_department"
+        },
+        {
+          "up_to": null,
+          "level": "executive"
+        }
+      ],
+      "source": "Manager: up to $1,500. Director: $1,501-$7,500. CFO: above $7,500."
+    }
+  }
 }
