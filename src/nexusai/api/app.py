@@ -1,6 +1,7 @@
+import asyncio
 import logging
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import AsyncExitStack, asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -25,6 +26,7 @@ OPENAPI_TAGS = [
         "name": "documents",
         "description": "Upload, versions, metadata, ingestion status, and classification.",
     },
+    {"name": "agent", "description": "Agent runs, their step events, and approvals."},
     {"name": "health", "description": "Liveness and readiness probes."},
 ]
 
@@ -44,8 +46,11 @@ def create_app(
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         logging.getLogger("nexusai").info("startup", extra={"env": settings.app_env.value})
-        yield
-        await engine.dispose()
+        try:
+            yield
+        finally:
+            await app.state.exit_stack.aclose()  # e.g. the agent's checkpointer connection
+            await engine.dispose()
 
     app = FastAPI(
         title="NexusAI",
@@ -56,6 +61,9 @@ def create_app(
     )
     app.state.settings = settings
     app.state.answer_service = None  # built lazily from settings unless a test injects one
+    app.state.agent_runs = None  # likewise; see api/v1/agent.py
+    app.state.agent_lock = asyncio.Lock()
+    app.state.exit_stack = AsyncExitStack()
     app.state.engine = engine
     app.state.session_factory = create_session_factory(engine)
     app.state.storage = LocalObjectStorage(Path(settings.storage_root))

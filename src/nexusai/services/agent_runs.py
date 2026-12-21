@@ -1,0 +1,317 @@
+"""Agent runs: start, pause for approval, resume (ADR-0011 decisions 3 and 4).
+
+Every operation loads the org-scoped `workflow_runs` or `approvals` row first; the checkpoint is
+only ever addressed with that row's id as the thread id. A decision is recorded (and can only be
+recorded once) before the graph resumes, so the audit trail never lags behind what ran.
+
+Every run belongs to one of its owner's conversations (P4-08): history is loaded from it when the
+run starts, and the message and final reply are appended to it when the run finishes.
+"""
+
+import logging
+import uuid
+from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+from langchain_core.runnables import RunnableConfig
+from langgraph.errors import GraphRecursionError
+from langgraph.graph.state import CompiledStateGraph
+from langgraph.types import Command
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+from nexusai.agents.graph import FAILURE_REPLY, STEP_LIMIT_REPLY
+from nexusai.agents.memory import ConversationMemory
+from nexusai.agents.state import AgentState
+from nexusai.core.constants import RoleName
+from nexusai.core.exceptions import ConflictError, NotFoundError
+from nexusai.db.models.agent import Approval, ApprovalStatus, RunStatus, WorkflowRun
+from nexusai.db.models.conversation import Conversation, Message
+from nexusai.db.models.user import User
+from nexusai.db.repositories.agent import ApprovalRepository, WorkflowRunRepository
+from nexusai.db.repositories.conversation import ConversationRepository, MessageRepository
+from nexusai.db.repositories.user import UserRepository
+from nexusai.services.documents import Actor
+
+logger = logging.getLogger(__name__)
+
+DEFAULT_APPROVAL_TTL = timedelta(hours=24)
+# LangGraph's own super-step cap, a backstop above AgentDeps.max_steps.
+DEFAULT_RECURSION_LIMIT = 60
+TITLE_CHARS = 80
+
+AgentGraph = CompiledStateGraph[Any, Any, Any, Any]
+
+
+def _utcnow() -> datetime:
+    return datetime.now(UTC)
+
+
+def may_approve(approver: Actor, requester: User) -> bool:
+    """Nobody approves their own request. An org admin may approve any request in the org; a
+    manager only requests from their own department."""
+    if approver.user_id == requester.id or approver.org_id != requester.org_id:
+        return False
+    if approver.is_org_admin:
+        return True
+    return (
+        RoleName.MANAGER.value in approver.roles
+        and requester.department_id is not None
+        and approver.department_id == requester.department_id
+    )
+
+
+class AgentRunService:
+    def __init__(
+        self,
+        graph: AgentGraph,
+        session_factory: async_sessionmaker[AsyncSession],
+        *,
+        approval_ttl: timedelta = DEFAULT_APPROVAL_TTL,
+        recursion_limit: int = DEFAULT_RECURSION_LIMIT,
+        clock: Callable[[], datetime] = _utcnow,
+        memory: ConversationMemory | None = None,
+    ) -> None:
+        self._graph = graph
+        self._sessions = session_factory
+        self._memory = memory
+        self._approval_ttl = approval_ttl
+        self._recursion_limit = recursion_limit
+        self._clock = clock
+
+    async def start(
+        self,
+        actor: Actor,
+        message: str,
+        *,
+        request_id: str | None = None,
+        conversation_id: uuid.UUID | None = None,
+    ) -> WorkflowRun:
+        """Start a run in one of the caller's conversations (a new one when none is given).
+        Another user's conversation is reported as missing."""
+        async with self._sessions() as session:
+            conversations = ConversationRepository(session, actor.org_id)
+            if conversation_id is None:
+                conversation = await conversations.add(
+                    Conversation(user_id=actor.user_id, title=message.strip()[:TITLE_CHARS])
+                )
+            else:
+                found = await conversations.get_for_user(conversation_id, actor.user_id)
+                if found is None:
+                    raise NotFoundError("Conversation not found")
+                conversation = found
+            run = WorkflowRun(
+                org_id=actor.org_id,
+                user_id=actor.user_id,
+                conversation_id=conversation.id,
+                status=RunStatus.RUNNING,
+                message=message,
+                request_id=request_id,
+            )
+            session.add(run)
+            await session.commit()
+            run_id, conv_id = run.id, conversation.id
+            history = (
+                await self._memory.load(session, actor.org_id, conv_id)
+                if self._memory is not None
+                else None
+            )
+        state: AgentState = {
+            "run_id": str(run_id),
+            "org_id": str(actor.org_id),
+            "user_id": str(actor.user_id),
+            "request_id": request_id,
+            "message": message,
+            "history": history.to_state() if history is not None else [],
+        }
+        await self._advance(actor.org_id, run_id, state)
+        return await self._load(actor.org_id, run_id)
+
+    async def decide(
+        self, actor: Actor, approval_id: uuid.UUID, *, approve: bool, reason: str | None
+    ) -> WorkflowRun:
+        """Record a decision on a pending approval, then resume the run.
+
+        An approval the caller may not decide is reported as missing (404), like any resource
+        that is not theirs. An expired approval is settled as expired and the run is resumed as
+        rejected, so the sensitive step never runs late."""
+        now = self._clock()
+        async with self._sessions() as session:
+            approval = await ApprovalRepository(session, actor.org_id).get(approval_id)
+            if approval is None:
+                raise NotFoundError("Approval not found")
+            run = await WorkflowRunRepository(session, actor.org_id).require(approval.run_id)
+            requester = await UserRepository(session, actor.org_id).get(run.user_id)
+            if requester is None or not may_approve(actor, requester):
+                raise NotFoundError("Approval not found")
+            expired = now >= _aware(approval.expires_at)
+            status = (
+                ApprovalStatus.EXPIRED
+                if expired
+                else ApprovalStatus.APPROVED
+                if approve
+                else ApprovalStatus.REJECTED
+            )
+            settled = await ApprovalRepository(session, actor.org_id).settle(
+                approval_id,
+                status=status,
+                decided_by=None if expired else actor.user_id,
+                decided_at=now,
+                reason=None if expired else reason,
+            )
+            if not settled:
+                raise ConflictError("This approval has already been decided")
+            run.status = RunStatus.RUNNING
+            await session.commit()
+            run_id = run.id
+        decision = "approved" if status is ApprovalStatus.APPROVED else "rejected"
+        await self._advance(actor.org_id, run_id, Command(resume={"decision": decision}))
+        return await self._load(actor.org_id, run_id)
+
+    # -- internals -------------------------------------------------------------------------
+
+    def _config(self, run_id: uuid.UUID) -> RunnableConfig:
+        return {
+            "configurable": {"thread_id": str(run_id)},
+            "recursion_limit": self._recursion_limit,
+        }
+
+    async def _advance(
+        self, org_id: uuid.UUID, run_id: uuid.UUID, graph_input: AgentState | Command[Any]
+    ) -> None:
+        try:
+            out = await self._graph.ainvoke(graph_input, self._config(run_id))
+        except GraphRecursionError:
+            await self._finish(org_id, run_id, RunStatus.FAILED, STEP_LIMIT_REPLY)
+            return
+        except Exception as exc:
+            # Type and ids only: exception text may carry user or document content.
+            logger.error(
+                "agent run failed",
+                extra={"run_id": str(run_id), "error_type": type(exc).__name__},
+            )
+            await self._finish(org_id, run_id, RunStatus.FAILED, FAILURE_REPLY)
+            return
+        interrupts = out.get("__interrupt__")
+        if interrupts:
+            await self._pause(org_id, run_id, interrupts[0].value)
+            return
+        await self._finish(
+            org_id,
+            run_id,
+            RunStatus(out["status"]),
+            out["reply"],
+            citations=out.get("citations", []),
+            intent=out.get("intent"),
+        )
+
+    async def _pause(self, org_id: uuid.UUID, run_id: uuid.UUID, pending: dict[str, Any]) -> None:
+        async with self._sessions() as session:
+            run = await WorkflowRunRepository(session, org_id).require(run_id)
+            session.add(
+                Approval(
+                    org_id=org_id,
+                    run_id=run_id,
+                    step_id=pending["step_id"],
+                    tool=pending["tool"],
+                    action={"tool": pending["tool"], "args": pending["args"]},
+                    status=ApprovalStatus.PENDING,
+                    expires_at=self._clock() + self._approval_ttl,
+                )
+            )
+            run.status = RunStatus.AWAITING_APPROVAL
+            run.intent = "workflow_request"
+            await session.commit()
+
+    async def _finish(
+        self,
+        org_id: uuid.UUID,
+        run_id: uuid.UUID,
+        status: RunStatus,
+        reply: str,
+        *,
+        citations: list[dict[str, Any]] | None = None,
+        intent: str | None = None,
+    ) -> None:
+        async with self._sessions() as session:
+            run = await WorkflowRunRepository(session, org_id).require(run_id)
+            run.status = status
+            run.reply = reply
+            run.citations = citations or []
+            if intent is not None:
+                run.intent = intent
+            if run.conversation_id is not None:
+                await _append_exchange(session, run)
+            await session.commit()
+
+    async def _load(self, org_id: uuid.UUID, run_id: uuid.UUID) -> WorkflowRun:
+        async with self._sessions() as session:
+            return await WorkflowRunRepository(session, org_id).require(run_id)
+
+
+async def _append_exchange(session: AsyncSession, run: WorkflowRun) -> None:
+    """The run's message and final reply, with strictly increasing timestamps so the question
+    always reads back before its answer."""
+    assert run.conversation_id is not None
+    messages = MessageRepository(session, run.org_id)
+    asked_at = datetime.now(UTC)
+    await messages.add(
+        Message(
+            conversation_id=run.conversation_id,
+            role="user",
+            content=run.message,
+            created_at=asked_at,
+        )
+    )
+    await messages.add(
+        Message(
+            conversation_id=run.conversation_id,
+            role="assistant",
+            content=run.reply or "",
+            citations=run.citations,
+            created_at=asked_at + timedelta(microseconds=1),
+        )
+    )
+
+
+def _aware(moment: datetime) -> datetime:
+    """SQLite returns naive datetimes; they are stored in UTC."""
+    return moment if moment.tzinfo is not None else moment.replace(tzinfo=UTC)
+
+
+# -- read side (no graph needed) -----------------------------------------------------------------
+
+
+async def _requester(session: AsyncSession, run: WorkflowRun) -> User | None:
+    return await UserRepository(session, run.org_id).get(run.user_id)
+
+
+async def get_visible_run(session: AsyncSession, actor: Actor, run_id: uuid.UUID) -> WorkflowRun:
+    """A run is visible to its owner, and to anyone who may decide its approvals once it has
+    one. Everyone else, including other organizations, gets 404."""
+    run = await WorkflowRunRepository(session, actor.org_id).get(run_id)
+    if run is None:
+        raise NotFoundError("Run not found")
+    if run.user_id == actor.user_id:
+        return run
+    has_approval = bool(await ApprovalRepository(session, actor.org_id).for_run(run.id))
+    requester = await _requester(session, run)
+    if has_approval and requester is not None and may_approve(actor, requester):
+        return run
+    raise NotFoundError("Run not found")
+
+
+async def decidable_approvals(session: AsyncSession, actor: Actor) -> list[Approval]:
+    """Pending approvals in the caller's organization that the caller may decide."""
+    pending = await ApprovalRepository(session, actor.org_id).pending()
+    if not pending:
+        return []
+    runs = WorkflowRunRepository(session, actor.org_id)
+    users = UserRepository(session, actor.org_id)
+    visible: list[Approval] = []
+    for approval in pending:
+        run = await runs.require(approval.run_id)
+        requester = await users.get(run.user_id)
+        if requester is not None and may_approve(actor, requester):
+            visible.append(approval)
+    return visible

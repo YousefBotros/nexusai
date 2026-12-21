@@ -1,0 +1,16 @@
+{
+  "document_code": "TCO-FIN-POL-008",
+  "version": "2.0",
+  "effective_date": "2026-05-01",
+  "source_path": "data/source_documents/telcoco/finance/expense_policy_2026_v2.docx",
+  "currency": "USD",
+  "categories": [
+    {"category": "Meals during travel", "limit": "80", "unit": "day", "notes": "No alcohol"},
+    {"category": "Team meals (internal)", "limit": "35", "unit": "person", "notes": "Manager approval needed over $750"},
+    {"category": "Customer hospitality", "limit": "140", "unit": "person", "notes": "Gifts count toward limit; declare in register"},
+    {"category": "Hotel", "limit": "240", "unit": "night", "notes": "$320 in major cities"},
+    {"category": "Mileage (personal car)", "limit": "0.67", "unit": "mile", "notes": "Field staff may use fleet vehicles instead"},
+    {"category": "Mobile phone reimbursement", "limit": "0", "unit": null, "notes": "Company devices provided"},
+    {"category": "Home internet (remote roles)", "limit": "30", "unit": "month", "notes": "Fixed allowance; no receipt needed"}
+  ]
+}

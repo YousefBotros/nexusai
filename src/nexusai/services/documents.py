@@ -94,9 +94,20 @@ class Actor:
 
 async def load_actor(session: AsyncSession, principal: Principal) -> Actor:
     """Re-read the caller's department and roles from PostgreSQL."""
-    user = await LoginLookupRepository(session).get_active_user(principal.user_id, principal.org_id)
-    if user is None:
+    actor = await find_actor(session, org_id=principal.org_id, user_id=principal.user_id)
+    if actor is None:
         raise AuthenticationError("Invalid or expired token")
+    return actor
+
+
+async def find_actor(
+    session: AsyncSession, *, org_id: uuid.UUID, user_id: uuid.UUID
+) -> Actor | None:
+    """The active user's department and roles from PostgreSQL, or None if they can no longer act
+    (deactivated user or organization). Used where there is no token, e.g. a resumed agent run."""
+    user = await LoginLookupRepository(session).get_active_user(user_id, org_id)
+    if user is None:
+        return None
     roles = (await UserRepository(session, user.org_id).roles_by_user_ids([user.id])).get(
         user.id, []
     )
