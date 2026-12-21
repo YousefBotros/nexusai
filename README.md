@@ -4,7 +4,7 @@ Enterprise intelligence and agentic workflow platform: document intelligence,
 advanced RAG with citations, LangGraph agents with human approval, multi-tenant
 security, evaluation, observability, and cloud deployment.
 
-**Status:** Phases 0–4 complete (advanced RAG; a LangGraph agent with validated intent routing, audited tools, planned workflows, human approval of sensitive steps, Postgres checkpoints and conversation memory). Phase 5 (auth, RBAC and AI security) is next. See [docs/execution-plan.md](docs/execution-plan.md) and [docs/project-plan.md](docs/project-plan.md).
+**Status:** Phases 0–5 complete (advanced RAG; a LangGraph agent with validated intent routing, audited tools, planned workflows, human approval of sensitive steps, Postgres checkpoints and conversation memory). Phase 5 (token lifecycle, permissions, rate limits, audit, guardrails and security test suites) is complete; see [docs/reports/security-report.md](docs/reports/security-report.md). Phase 6 is next. See [docs/execution-plan.md](docs/execution-plan.md) and [docs/project-plan.md](docs/project-plan.md).
 
 ## Repository layout
 
@@ -52,7 +52,10 @@ Run `make help` for all targets. Architecture decisions live in [docs/adr/](docs
 
 Defaults for every upload: access `NEEDS_REVIEW`, lifecycle `UNDETERMINED`, nothing searchable.
 Files are stored under `STORAGE_ROOT`. Limits are set with `MAX_UPLOAD_BYTES` and the `MAX_ZIP_*` variables.
-Permissions are temporary until Phase 5 RBAC (AMD-013).
+Who can call which endpoint comes from the role → permission matrix (AMD-033). These routes need
+`documents:write` (org_admin, dept_admin), and classification needs `documents:classify`
+(org_admin). The table also shows each role's data scope. Request bodies other than uploads are
+capped by `MAX_JSON_BODY_BYTES` (64 KiB; 413 `payload_too_large`).
 
 ## Agent API (Phase 4)
 
