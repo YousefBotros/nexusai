@@ -13,7 +13,8 @@ from nexusai.agents.planner import WorkflowPlanner
 from nexusai.agents.tools.builtin import build_tool_registry
 from nexusai.core.config import Settings, get_settings
 from nexusai.db.session import create_engine, create_session_factory
-from nexusai.integrations.erp import HttpErpClient
+from nexusai.integrations.erp import ErpClient, HttpErpClient
+from nexusai.llm.base import LLMClient
 from nexusai.llm.gemini import GeminiClient
 from nexusai.rag.rewrite import QueryRewriter
 from nexusai.services.agent_runs import AgentRunService
@@ -21,6 +22,33 @@ from nexusai.services.answers import AnswerService, build_answer_service
 from nexusai.workflows.extraction import ExpenseExtractor
 from nexusai.workflows.intake import ReimbursementDeps
 from nexusai.workflows.submission import SubmissionPolicy, recover_stalled
+
+
+def build_agent_deps(
+    settings: Settings,
+    *,
+    llm: LLMClient,
+    answer_service: AnswerService,
+    session_factory: async_sessionmaker[AsyncSession],
+    erp: ErpClient,
+) -> AgentDeps:
+    """The agent's parts. Shared by the API and the agent evaluation (P7-04), which passes a
+    paced model and an in-process ERP, so both measure the same wiring."""
+    return AgentDeps(
+        registry=build_tool_registry(answer_service=answer_service),
+        classifier=IntentClassifier(llm),
+        planner=WorkflowPlanner(llm),
+        session_factory=session_factory,
+        rewriter=QueryRewriter(llm),
+        reimbursements=ReimbursementDeps(
+            extractor_for=lambda categories: ExpenseExtractor(llm, categories=categories),
+            erp=erp,
+            submission=SubmissionPolicy(
+                max_attempts=settings.erp_max_attempts,
+                retry_base_s=settings.erp_retry_base_seconds,
+            ),
+        ),
+    )
 
 
 def build_agent_run_service(
@@ -33,23 +61,15 @@ def build_agent_run_service(
     if not settings.gemini_api_key:
         raise ValueError("GEMINI_API_KEY is required for the agent")
     llm = GeminiClient(api_key=settings.gemini_api_key, model=settings.gemini_model)
-    deps = AgentDeps(
-        registry=build_tool_registry(answer_service=answer_service),
-        classifier=IntentClassifier(llm),
-        planner=WorkflowPlanner(llm),
+    deps = build_agent_deps(
+        settings,
+        llm=llm,
+        answer_service=answer_service,
         session_factory=session_factory,
-        rewriter=QueryRewriter(llm),
-        reimbursements=ReimbursementDeps(
-            extractor_for=lambda categories: ExpenseExtractor(llm, categories=categories),
-            erp=HttpErpClient(
-                settings.erp_base_url,
-                settings.erp_api_key,
-                timeout_s=settings.erp_timeout_seconds,
-            ),
-            submission=SubmissionPolicy(
-                max_attempts=settings.erp_max_attempts,
-                retry_base_s=settings.erp_retry_base_seconds,
-            ),
+        erp=HttpErpClient(
+            settings.erp_base_url,
+            settings.erp_api_key,
+            timeout_s=settings.erp_timeout_seconds,
         ),
     )
     graph = build_agent_graph(deps, checkpointer=checkpointer)

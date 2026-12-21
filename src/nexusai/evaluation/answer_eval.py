@@ -233,33 +233,54 @@ def _stat(values: Sequence[float]) -> dict[str, float]:
     return {"mean": metrics.mean(values), "ci95_low": low, "ci95_high": high, "n": len(values)}
 
 
-def summarise(scores: Sequence[tuple[ItemOutcome, Mapping[str, float | None]]]) -> dict[str, Any]:
-    names = sorted({name for _, s in scores for name in s})
+@dataclass(frozen=True)
+class ScoredRow:
+    """One scored item, in the shape the run summary needs (shared with the agent evaluation)."""
+
+    category: str
+    status: str
+    latency_ms: float
+    values: Mapping[str, float | None]
+
+
+def summarise_rows(
+    rows: Sequence[ScoredRow], *, statuses: Sequence[str] | None = None
+) -> dict[str, Any]:
+    """Overall means with bootstrap CIs, per-category means, status counts and latency.
+    `statuses` fixes the counted statuses (zeros included); by default, every status seen."""
+    names = sorted({name for r in rows for name in r.values})
     overall: dict[str, Any] = {}
     for name in names:
-        values = [v for _, s in scores if (v := s.get(name)) is not None]
+        values = [v for r in rows if (v := r.values.get(name)) is not None]
         if values:
             overall[name] = _stat(values)
     by_category: dict[str, dict[str, Any]] = {}
-    for category in sorted({o.item.category or "uncategorised" for o, _ in scores}):
-        rows = [(o, s) for o, s in scores if (o.item.category or "uncategorised") == category]
-        cell: dict[str, Any] = {"n": len(rows)}
+    for category in sorted({r.category for r in rows}):
+        group = [r for r in rows if r.category == category]
+        cell: dict[str, Any] = {"n": len(group)}
         for name in names:
-            values = [v for _, s in rows if (v := s.get(name)) is not None]
+            values = [v for r in group if (v := r.values.get(name)) is not None]
             if values:
                 cell[name] = metrics.mean(values)
         by_category[category] = cell
-    latencies = [o.latency_ms for o, _ in scores]
-    statuses = [o.status for o, _ in scores]
+    latencies = [r.latency_ms for r in rows]
+    seen = [r.status for r in rows]
     return {
         "overall": overall,
         "by_category": by_category,
-        "counts": {s: statuses.count(s) for s in ("answered", "abstained", "error")},
+        "counts": {s: seen.count(s) for s in (statuses or sorted(set(seen)))},
         "latency_ms": {
             "p50": metrics.percentile(latencies, 50),
             "p95": metrics.percentile(latencies, 95),
         },
     }
+
+
+def summarise(scores: Sequence[tuple[ItemOutcome, Mapping[str, float | None]]]) -> dict[str, Any]:
+    rows = [
+        ScoredRow(o.item.category or "uncategorised", o.status, o.latency_ms, s) for o, s in scores
+    ]
+    return summarise_rows(rows, statuses=("answered", "abstained", "error"))
 
 
 # --- provenance ---------------------------------------------------------------------------
