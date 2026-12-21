@@ -213,6 +213,13 @@ def create_app(
         response.delete_cookie(COOKIE_NAME, path="/")
         return response
 
+    @app.get("/health/live")
+    async def live() -> dict[str, str]:
+        """For the container health check (P10-01): the process answers. No session is created
+        and the API is not called, so a probe neither fills the session store nor fails when
+        the API is restarting."""
+        return {"status": "ok"}
+
     @app.get("/")
     async def home() -> Response:
         return RedirectResponse("/chat", status_code=303)
