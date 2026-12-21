@@ -1,6 +1,7 @@
 import asyncio
 import logging
 from collections.abc import AsyncIterator
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import AsyncExitStack, asynccontextmanager
 from pathlib import Path
 
@@ -66,6 +67,13 @@ def create_app(
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         logging.getLogger("nexusai").info("startup", extra={"env": settings.app_env.value})
+        # Provider calls run in the loop's default executor (asyncio.to_thread); size it for
+        # waiting on the network, not for CPU work.
+        asyncio.get_running_loop().set_default_executor(
+            ThreadPoolExecutor(
+                max_workers=settings.provider_call_threads, thread_name_prefix="provider"
+            )
+        )
         try:
             yield
         finally:

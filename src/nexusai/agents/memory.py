@@ -10,6 +10,7 @@ If the model is unavailable or returns garbage, older turns are simply dropped a
 stored, so memory can degrade but never block a run.
 """
 
+import asyncio
 import json
 import uuid
 from collections.abc import Sequence
@@ -102,7 +103,8 @@ class ConversationMemory:
         if not _over_budget(turns):
             return History(summary, tuple(turns))
         older, keep = turns[:-KEEP_TURNS], turns[-KEEP_TURNS:]
-        new_summary = self._summarise(summary, older) if older else None
+        # A model call: off the event loop, like every other provider call.
+        new_summary = await asyncio.to_thread(self._summarise, summary, older) if older else None
         if new_summary is None:
             # Degrade: drop what does not fit, store nothing.
             return History(summary, tuple(_fit(keep)))

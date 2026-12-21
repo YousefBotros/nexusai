@@ -2,7 +2,7 @@ from enum import StrEnum
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import model_validator
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _DEV_JWT_SECRET = "dev-only-insecure-jwt-secret-change-me-0123456789"
@@ -27,6 +27,9 @@ class Settings(BaseSettings):
     db_pool_size: int = 10
     db_max_overflow: int = 10
     db_pool_timeout_seconds: float = 30.0
+    # Threads for synchronous provider calls (model, embedding, rerank) run off the event loop.
+    # Python's default (CPU count + 4) would cap a 2-CPU container at 6 calls in flight.
+    provider_call_threads: int = Field(default=64, ge=1, le=512)
     db_pool_recycle_seconds: int = 1800
     db_echo: bool = False
 

@@ -7,6 +7,7 @@ from database records.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import uuid
 from collections.abc import Callable, Sequence
@@ -21,6 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from nexusai.core.config import Settings
 from nexusai.db.models.document import Document, DocumentVersion
 from nexusai.db.models.security import SecurityEventType, Severity
+from nexusai.db.session import release_connection
 from nexusai.ingestion.embeddings import EmbeddingSettings, JinaEmbeddingClient
 from nexusai.llm.base import LLMClient, LLMError
 from nexusai.llm.gemini import GeminiClient
@@ -49,6 +51,20 @@ Stage = Literal["rewrite", "retrieve", "rerank", "generate", "verify"]
 # Order in which stages can run; a stage is reported only if it actually runs.
 STAGES: tuple[Stage, ...] = ("rewrite", "retrieve", "rerank", "generate", "verify")
 StageCallback = Callable[[Stage], None]
+
+
+def _from_thread(on_stage: StageCallback | None) -> StageCallback | None:
+    """A stage callback that is safe to call from a worker thread: it runs the real callback on
+    the event loop, because what it feeds (the SSE queue) is not thread-safe. Callbacks keep
+    their order, and all run before the awaited thread's result is delivered."""
+    if on_stage is None:
+        return None
+    loop = asyncio.get_running_loop()
+
+    def notify(stage: Stage) -> None:
+        loop.call_soon_threadsafe(_notify, on_stage, stage)
+
+    return notify
 
 
 def _notify(on_stage: StageCallback | None, stage: Stage) -> None:
@@ -343,14 +359,17 @@ class AnswerService:
             return _abstain("no_evidence")
         query = question
         rewritten_query: str | None = None
+        await release_connection(session)
         if self._rewriter is not None and history:
             # The rewrite only yields search/prompt text; the scope above came from the token.
             _notify(on_stage, "rewrite")
-            rewrite = self._rewriter.rewrite(question, history)
+            rewrite = await asyncio.to_thread(self._rewriter.rewrite, question, history)
             query = rewrite.query
             if rewrite.rewritten:
                 rewritten_query = rewrite.query
-        chunks = self._retrieve(query, scope, on_stage)
+        # Provider calls (embedding, search, rerank, generation) are synchronous HTTP: they run in
+        # a worker thread so one slow call never stalls every other request on this process.
+        chunks = await asyncio.to_thread(self._retrieve, query, scope, _from_thread(on_stage))
         ranked = tuple(chunks)
         if decide(self._policy, chunks).abstain:
             return _abstain("no_evidence", rewritten_query, ranked)
@@ -368,10 +387,15 @@ class AnswerService:
             return _abstain("no_evidence", rewritten_query, ranked)
         await _report_flagged(session, org_id, user_id, included, flags)
         user_text = self._prompt.render_user(context=context, question=_sanitize(query))
+        await release_connection(session)
         _notify(on_stage, "generate")
         try:
-            response = self._llm.complete(
-                system=self._prompt.system, user=user_text, json_mode=True, timeout_s=self._timeout
+            response = await asyncio.to_thread(
+                self._llm.complete,
+                system=self._prompt.system,
+                user=user_text,
+                json_mode=True,
+                timeout_s=self._timeout,
             )
         except LLMError as exc:
             raise AnswerUnavailableError("answer generation is temporarily unavailable") from exc

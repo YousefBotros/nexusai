@@ -17,6 +17,7 @@ from nexusai.core.exceptions import (
 from nexusai.db.models.security import SecurityEventType, Severity
 from nexusai.db.repositories.unscoped import LoginLookupRepository
 from nexusai.db.repositories.user import UserRepository
+from nexusai.db.session import release_connection
 from nexusai.security.jwt import TokenClaims, decode_access_token
 from nexusai.security.principal import Principal
 from nexusai.security.revocation import RevocationList
@@ -99,13 +100,16 @@ async def get_current_principal(claims: ClaimsDep, session: SessionDep) -> Princ
     # working at once instead of when the token expires. The token's roles claim is informational.
     users = UserRepository(session, user.org_id)
     roles = (await users.roles_by_user_ids([user.id])).get(user.id, [])
-    return Principal(
+    principal = Principal(
         user_id=user.id,
         org_id=user.org_id,
         email=user.email,
         roles=frozenset(roles),
         permissions=await users.permissions_of(user.id),
     )
+    # Identity is read; do not hold a pooled connection through the rest of the request.
+    await release_connection(session)
+    return principal
 
 
 PrincipalDep = Annotated[Principal, Depends(get_current_principal)]
