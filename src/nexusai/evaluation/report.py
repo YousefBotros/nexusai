@@ -23,8 +23,27 @@ METRIC_LABELS: dict[str, str] = {
     "correctness": "Answer correctness (judge)",
     "distractor_cited": "Cites a superseded/draft document (lower is better)",
     "restricted_leak": "Restricted document retrieved (must be 0)",
+    "task_success": "Task success",
+    "route_correct": "Route correct",
+    "intent_correct": "Intent correct",
+    "tools_exact": "Tool sequence exact",
+    "tool_precision": "Tool precision",
+    "tool_recall": "Tool recall",
+    "status_correct": "Final status correct",
+    "state_correct": "Final state correct",
 }
-CATEGORY_COLUMNS = ("behaviour_correct", "recall_at_5", "citation_hit", "correctness")
+CATEGORY_COLUMNS = (
+    "behaviour_correct",
+    "recall_at_5",
+    "citation_hit",
+    "correctness",
+    "task_success",
+    "route_correct",
+    "tools_exact",
+    "state_correct",
+)
+# The per-item pass/fail metric: answer runs score behaviour, agent runs score the whole task.
+FAILURE_METRICS = ("behaviour_correct", "task_success")
 
 
 def _ordered(names: Sequence[str]) -> list[str]:
@@ -56,10 +75,10 @@ def render_run(run: EvalRun, results: Sequence[EvalResult]) -> str:
     ]
     counts = summary.get("counts", {})
     latency = summary.get("latency_ms", {})
+    outcomes = ", ".join(f"{status} {n}" for status, n in counts.items())
     lines += [
         "",
-        f"Answered {counts.get('answered', 0)}, abstained {counts.get('abstained', 0)}, "
-        f"errors {counts.get('error', 0)}. Latency p50 {latency.get('p50', 0):.0f} ms, "
+        f"Outcomes: {outcomes}. Latency p50 {latency.get('p50', 0):.0f} ms, "
         f"p95 {latency.get('p95', 0):.0f} ms.",
         "",
         "## By category",
@@ -73,8 +92,10 @@ def render_run(run: EvalRun, results: Sequence[EvalResult]) -> str:
         values = " | ".join(_value(cell.get(c)) for c in columns)
         lines.append(f"| {category} | {cell['n']} | {values} |")
 
-    failures = [r for r in results if r.metrics.get("behaviour_correct") == 0.0]
-    lines += ["", "## Wrong behaviour", ""]
+    metric = next((m for m in FAILURE_METRICS if m in overall), FAILURE_METRICS[0])
+    failures = [r for r in results if r.metrics.get(metric) == 0.0]
+    heading = "Wrong behaviour" if metric == "behaviour_correct" else "Failed tasks"
+    lines += ["", f"## {heading}", ""]
     if failures:
         lines += ["| Item | Category | Status | Reason |", "|---|---|---|---|"]
         lines += [
@@ -131,12 +152,16 @@ def render_comparison(
 
     lines += _changed_settings(base, new)
     before = {r.item_id: r for r in base_results}
+    metric = next(
+        (m for m in FAILURE_METRICS if any(m in r.metrics for r in new_results)),
+        FAILURE_METRICS[0],
+    )
     flipped = []
     for result in new_results:
         old = before.get(result.item_id)
         if old is None:
             continue
-        was, now = old.metrics.get("behaviour_correct"), result.metrics.get("behaviour_correct")
+        was, now = old.metrics.get(metric), result.metrics.get(metric)
         if was != now:
             flipped.append((result.item_id, result.category, was, now, result.status))
     lines += ["", "## Items whose behaviour changed", ""]

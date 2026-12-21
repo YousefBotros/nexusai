@@ -78,6 +78,14 @@ the plan.
 (`EVAL_JUDGE_MODEL`, prompt `prompts/answer_judge/v1.md`, ADR-0015). `calibrate-judge --yes` checks
 the judge against 30 hand-labelled answers. On the free tier, pass `--llm-interval 4 --llm-retries 3`.
 
+`agent-run --label <name> --yes` runs the 30 agent tasks of `eval/datasets/agent_tasks_v1.jsonl`
+through the production agent. Each task is sent by an evaluation employee in the organization's
+Finance department; when a task expects an approval, an evaluation approver decides it. Each task is
+scored on route, intent, tool sequence, final status and the final state of the reimbursement
+request, with task success when all of them hold. Claims go to an in-memory ERP. Runs and reports
+use the same tables and report format as `run`, and `--compare-to latest` only compares runs of the
+same dataset.
+
 ## Web UI (Phase 6)
 `make ui` starts the web UI on :8200 (`apps/ui`, FastAPI + Jinja2 + HTMX). It calls the API at
 `UI_API_BASE_URL`, so start the API first. Pages: Ask (answers stream their stages, then the verified

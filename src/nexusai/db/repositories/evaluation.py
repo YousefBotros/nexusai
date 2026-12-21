@@ -68,12 +68,18 @@ class EvalRepository:
         return (await self._session.scalars(stmt)).all()
 
     async def latest_completed(
-        self, *, exclude: uuid.UUID | None = None, label: str | None = None
+        self,
+        *,
+        exclude: uuid.UUID | None = None,
+        label: str | None = None,
+        golden_file: str | None = None,
     ) -> EvalRun | None:
         stmt = select(EvalRun).where(EvalRun.status == EvalRunStatus.COMPLETED)
         if exclude is not None:
             stmt = stmt.where(EvalRun.id != exclude)
         if label is not None:
             stmt = stmt.where(EvalRun.label == label)
+        if golden_file is not None:
+            stmt = stmt.where(EvalRun.golden_file == golden_file)
         stmt = stmt.order_by(EvalRun.created_at.desc()).limit(1)
         return (await self._session.scalars(stmt)).first()

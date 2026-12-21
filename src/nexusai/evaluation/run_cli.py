@@ -11,15 +11,28 @@ import asyncio
 import sys
 import uuid
 from collections.abc import Sequence
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
+from langgraph.checkpoint.memory import InMemorySaver
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from nexusai.agents.factory import build_agent_deps
+from nexusai.agents.graph import build_agent_graph
+from nexusai.agents.memory import ConversationMemory
 from nexusai.core.config import Settings, get_settings
 from nexusai.db.repositories.evaluation import EvalRepository
 from nexusai.db.session import create_engine, create_session_factory
+from nexusai.evaluation.agent_eval import (
+    AgentOutcome,
+    AgentTask,
+    EvaluationErp,
+    agent_prompt_hashes,
+    load_agent_tasks,
+    run_agent_evaluation,
+    score_task,
+)
 from nexusai.evaluation.answer_eval import (
     EvaluationSetupError,
     ItemOutcome,
@@ -34,6 +47,7 @@ from nexusai.evaluation.judge import LlmJudge
 from nexusai.evaluation.report import render_comparison, render_run
 from nexusai.llm.gemini import GeminiClient
 from nexusai.llm.paced import PacedLLM
+from nexusai.services.agent_runs import AgentRunService
 from nexusai.services.answers import AnswerService, build_answer_service
 
 EXIT_NOT_CONFIGURED = 2
@@ -41,6 +55,10 @@ EXIT_REFUSED = 3
 DEFAULT_GOLDEN = Path("eval/datasets/golden_v1.jsonl")
 DEFAULT_OUT = Path("eval/reports")
 DEFAULT_CALIBRATION = Path("eval/datasets/judge_calibration_v1.jsonl")
+DEFAULT_AGENT_TASKS = Path("eval/datasets/agent_tasks_v1.jsonl")
+# Upper bound of model calls in one agent turn: intent, rewrite, plan (two attempts), expense
+# extraction, receipt extraction. A knowledge turn adds the answer pipeline.
+AGENT_CALLS_PER_TURN = 6
 
 
 def _pacing(parser: argparse.ArgumentParser) -> None:
@@ -75,6 +93,15 @@ def build_parser() -> argparse.ArgumentParser:
     _pacing(run)
     run.add_argument("--yes", action="store_true", help="make the paid provider calls")
 
+    agent = sub.add_parser("agent-run", help="run and score the agent tasks; store and report")
+    agent.add_argument("--label", required=True)
+    agent.add_argument("--tasks", type=Path, default=DEFAULT_AGENT_TASKS)
+    agent.add_argument("--items", help="comma-separated task ids")
+    agent.add_argument("--out-dir", type=Path, default=DEFAULT_OUT)
+    agent.add_argument("--compare-to", help="'latest' or a run id")
+    _pacing(agent)
+    agent.add_argument("--yes", action="store_true", help="make the paid provider calls")
+
     calibrate = sub.add_parser(
         "calibrate-judge", help="grade the hand-labelled calibration set with the judge"
     )
@@ -99,6 +126,8 @@ def main(argv: Sequence[str]) -> int:
     settings = get_settings()
     if args.command == "run":
         return _run(args, settings)
+    if args.command == "agent-run":
+        return _agent_run(args, settings)
     if args.command == "calibrate-judge":
         return _calibrate(args, settings)
     return asyncio.run(_stored(args, settings))
@@ -254,7 +283,8 @@ async def build_reports(
         files = {f"run-{stamp}.md": render_run(run, results)}
         if compare_to:
             base = (
-                await repo.latest_completed(exclude=run_id)
+                # The latest run on the same dataset: an agent run never baselines an answer run.
+                await repo.latest_completed(exclude=run_id, golden_file=run.golden_file)
                 if compare_to == "latest"
                 else await repo.get(uuid.UUID(compare_to))
             )
@@ -277,6 +307,99 @@ def write_files(out_dir: Path, files: dict[str, str]) -> list[Path]:
 
 def _slug(label: str) -> str:
     return "".join(c if c.isalnum() else "-" for c in label.lower()).strip("-")[:40] or "run"
+
+
+# --- agent evaluation -------------------------------------------------------------------------
+
+
+def plan_agent_calls(tasks: Sequence[AgentTask]) -> dict[str, int]:
+    turns = sum(1 + len(t.earlier_messages) for t in tasks)
+    knowledge = sum(1 + len(t.earlier_messages) for t in tasks if t.expected.route == "rag_answer")
+    return {
+        "gemini_agent": turns * AGENT_CALLS_PER_TURN,
+        "gemini_answer": knowledge * 3,
+        "jina_embed": knowledge,
+        "jina_rerank": knowledge,
+    }
+
+
+def _agent_run(args: argparse.Namespace, settings: Settings) -> int:
+    try:
+        tasks = load_agent_tasks(args.tasks)
+        if args.items:
+            wanted = [i.strip() for i in args.items.split(",") if i.strip()]
+            unknown = sorted(set(wanted) - {t.id for t in tasks})
+            if unknown:
+                raise ValueError(f"unknown task ids: {', '.join(unknown)}")
+            tasks = [t for t in tasks if t.id in wanted]
+    except ValueError as exc:
+        print(f"Evaluation refused: {exc}", file=sys.stderr)
+        return EXIT_REFUSED
+    print(f"{len(tasks)} tasks from {args.tasks.name}; provider calls at most:")
+    for name, count in plan_agent_calls(tasks).items():
+        print(f"  {name}: {count}")
+    print("Claims go to an in-memory ERP; nothing is filed in a real one.")
+    if not args.yes:
+        print("Nothing was sent. Re-run with --yes to measure.")
+        return 0
+    if not (settings.gemini_api_key and settings.jina_api_key):
+        print(
+            "Evaluation needs GEMINI_API_KEY and JINA_API_KEY. Nothing was measured.",
+            file=sys.stderr,
+        )
+        return EXIT_NOT_CONFIGURED
+    try:
+        return asyncio.run(_agent_run_live(settings, tasks, args))
+    except EvaluationSetupError as exc:
+        print(f"Evaluation refused: {exc}. Nothing was stored.", file=sys.stderr)
+        return EXIT_REFUSED
+
+
+async def _agent_run_live(
+    settings: Settings, tasks: Sequence[AgentTask], args: argparse.Namespace
+) -> int:
+    llm = _gemini(settings, settings.gemini_model, args)
+    answers = build_answer_service(settings, llm=llm)
+    assert answers is not None  # keys were checked by the caller
+    engine = create_engine(settings)
+    sessions = create_session_factory(engine)
+    try:
+        deps = build_agent_deps(
+            settings, llm=llm, answer_service=answers, session_factory=sessions, erp=EvaluationErp()
+        )
+        service = AgentRunService(
+            build_agent_graph(deps, checkpointer=InMemorySaver()),
+            sessions,
+            memory=ConversationMemory(llm),
+        )
+        models, config = describe(settings)
+        spec = RunSpec(
+            label=args.label,
+            golden_path=args.tasks,
+            config=config,
+            models=models,
+            git_sha=git_state(),
+        )
+        run_id = await run_agent_evaluation(
+            sessions,
+            service,
+            tasks,
+            spec,
+            prompt_hashes={**answers.prompt_hashes(), **agent_prompt_hashes()},
+            today=date.today(),  # the clock the reimbursement rules use
+            on_task=_agent_progress,
+        )
+        files = await build_reports(sessions, run_id, compare_to=args.compare_to)
+    finally:
+        await engine.dispose()
+    for path in write_files(args.out_dir, files):
+        print(f"wrote {path}")
+    return 0
+
+
+def _agent_progress(outcome: AgentOutcome) -> None:
+    ok = score_task(outcome)["task_success"] == 1.0
+    print(f"  {outcome.task.id} {'ok  ' if ok else 'FAIL'} {outcome.status} {outcome.route}")
 
 
 # --- judge calibration ------------------------------------------------------------------------
