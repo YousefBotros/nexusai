@@ -8,6 +8,7 @@ from celery.signals import setup_logging, worker_process_init
 
 from nexusai.core.config import get_settings
 from nexusai.core.logging import configure_logging
+from nexusai.observability.budget import configure_provider_budget
 from nexusai.observability.errors import init_error_tracking
 
 settings = get_settings()
@@ -60,3 +61,4 @@ def _use_application_logging(**_: Any) -> None:
 def _start_error_tracking(**_: Any) -> None:
     """Each worker process starts Sentry itself (P8-05); a no-op without SENTRY_DSN."""
     init_error_tracking(settings, component="worker")
+    configure_provider_budget(settings)

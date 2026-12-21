@@ -130,6 +130,8 @@ Cited text is the chunker's own output for that section.
 
 **Why:** No TelcoCo document offers a sabbatical; the leave policy lists other leave types only.
 
+**Review (2026-12-21):** skipped by the owner. An absence cannot be shown from one sheet; the item stays in the set unverified.
+
 ## G084 · permission_restricted · AcmeBank HR
 
 **Question:** What annual bonus did the AcmeBank CEO receive for FY2025?
@@ -175,3 +177,7 @@ Cited text is the chunker's own output for that section.
 **Source:** TEL-HR-009 On-call and Overtime Policy (ALL_EMPLOYEES), section `3. Payment`
 
 > 3. PAYMENT Item Rate Condition On-call allowance$100 per week Paid even if no callou t Callout (remote)$40 per hour, min 1 ho ur Time logged in OpsDesk Callout (site attendan ce) $55 per hour, min 2 ho urs Travel time included Public holiday on callExtra $75 per day Applies to Dec 25, Jan
+
+## Outcome
+
+Reviewed on 2026-12-21: 14 of 15 items match their sources; G079 was skipped (see above). Closes the P7 spot-check (#39).

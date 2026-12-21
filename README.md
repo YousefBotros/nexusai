@@ -108,6 +108,17 @@ that every dashboard query and alert uses a metric the application exports.
 Checked on 2026-12-21 with the load stack on :8000: a Locust run filled every panel of the four
 dashboards, and stopping the API fired `NexusApiDown` after a minute.
 
+**Daily token caps.** To keep free-tier credit from draining, each provider has a daily token cap:
+`GEMINI_DAILY_TOKEN_CAP` and `JINA_DAILY_TOKEN_CAP`, default 500,000 each, counted per UTC day
+in Redis and shared by the API, the workers and the evaluation CLIs (0 = no cap). Once a cap is
+reached, questions get the usual "temporarily unavailable" and ingestion jobs fail without
+retrying, until 00:00 UTC; the provider is not called.
+
+Measured on the dev corpus (2,983 chunks), a full re-index is about 160k Jina tokens. A question
+is about 2k Jina tokens (query embedding plus reranking 30 short chunks) and 2–3k Gemini tokens,
+so the defaults allow about 200 questions a day. Raise the Gemini cap before a full evaluation
+run, which also calls the judge.
+
 **Error tracking.** Set `SENTRY_DSN` to send unhandled errors from the API and the Celery
 workers to Sentry. Without it, nothing is started. Events carry the environment, the release
 (`SENTRY_RELEASE`, default `nexusai@<version>`) and the component, plus the request, org, user,
