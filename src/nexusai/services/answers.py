@@ -39,7 +39,7 @@ from nexusai.observability.metrics import ANSWERS, DEGRADED, StageClock
 from nexusai.rag.abstention import AbstentionPolicy, decide
 from nexusai.rag.citations import Answer, render_citation, verify_answer
 from nexusai.rag.compression import compress
-from nexusai.rag.dense import QueryEmbedder, RetrievedChunk, enforce_scope
+from nexusai.rag.dense import FallbackResults, QueryEmbedder, RetrievedChunk, enforce_scope
 from nexusai.rag.hybrid import CollectionConfigError, HybridRetriever, verify_collection_v2
 from nexusai.rag.multi_query import MultiQueryRetriever
 from nexusai.rag.rerank import JinaReranker, RerankResult, validated_order
@@ -424,15 +424,17 @@ class AnswerService:
     def _search_and_rank(
         self, question: str, scope: RetrievalScope, on_stage: StageCallback | None
     ) -> tuple[list[RetrievedChunk], bool]:
-        """The chunks, and whether they are the full pipeline's result (False after a rerank
-        fallback: such a result is not cached, so a recovered reranker is used again)."""
+        """The chunks, and whether they are the full pipeline's result. False after a rerank
+        fallback or a dense-only search fallback: such a result is not cached, so the recovered
+        component is used again at once instead of after the cache TTL."""
         fetch_k = max(self._candidates, self._top_k) if self._reranker is not None else self._top_k
         try:
             candidates = self._retriever.search(question, scope, top_k=fetch_k)
         except Exception as exc:  # the vector store is outside the service's control
             raise AnswerUnavailableError("retrieval is temporarily unavailable") from exc
+        complete = not isinstance(candidates, FallbackResults)
         if self._reranker is None or len(candidates) <= 1:
-            return candidates[: self._top_k], True
+            return candidates[: self._top_k], complete
         _notify(on_stage, "rerank")
         try:
             expected = min(self._top_k, len(candidates))
@@ -448,7 +450,7 @@ class AnswerService:
             )
             DEGRADED.labels("rerank").inc()
             return candidates[: self._top_k], False
-        return [candidates[i] for i in order][: self._top_k], True
+        return [candidates[i] for i in order][: self._top_k], complete
 
     async def answer(
         self,

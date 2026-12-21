@@ -32,8 +32,9 @@ def upgrade() -> None:
         sa.Column("error", sa.String(length=500), nullable=False),
         sa.Column("attempts", sa.Integer(), nullable=False),
         sa.Column("status", sa.String(length=20), nullable=False),
-        sa.Column("replayed_at", sa.DateTime(timezone=True), nullable=True),
-        sa.Column("replayed_by", sa.Uuid(), nullable=True),
+        sa.Column("resolution", sa.String(length=20), nullable=True),
+        sa.Column("closed_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("closed_by", sa.Uuid(), nullable=True),
         sa.Column("org_id", sa.Uuid(), nullable=False),
         sa.Column("id", sa.Uuid(), nullable=False),
         sa.Column(
@@ -49,7 +50,15 @@ def upgrade() -> None:
             nullable=False,
         ),
         sa.CheckConstraint("kind IN ('ingestion')", name=op.f("ck_failed_tasks_kind")),
-        sa.CheckConstraint("status IN ('dead', 'replayed')", name=op.f("ck_failed_tasks_status")),
+        sa.CheckConstraint("status IN ('dead', 'closed')", name=op.f("ck_failed_tasks_status")),
+        sa.CheckConstraint(
+            "resolution IN ('replayed', 'retried', 'superseded', 'document_deleted')",
+            name=op.f("ck_failed_tasks_resolution"),
+        ),
+        sa.CheckConstraint(
+            "(status = 'dead') = (resolution IS NULL)",
+            name=op.f("ck_failed_tasks_closed_has_resolution"),
+        ),
         sa.ForeignKeyConstraint(
             ["org_id"],
             ["organizations.id"],

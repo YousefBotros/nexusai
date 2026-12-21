@@ -69,7 +69,7 @@ while the breaker is still closed, is:
 | Gemini | 20 s (`LLM_TIMEOUT_SECONDS`) | 2 | **about 40–42 s**, then passages | immediate passages |
 | Jina rerank | 20 s (`LLM_TIMEOUT_SECONDS`) | 2 | **about 40–42 s**, then hybrid order | immediate hybrid order |
 | Redis | 0.5 s (`REDIS_TIMEOUT_SECONDS`) | 1 | about 0.5 s per call | the cache breaker skips the cache |
-| ERP | 10 s (`ERP_TIMEOUT_SECONDS`) | 1 per workflow attempt | background; the user is not waiting | the workflow waits for the probe |
+| ERP | 10 s (`ERP_TIMEOUT_SECONDS`) | 1 per workflow attempt | up to 10 s per attempt inside the approval or resume request | the claim is parked (`deferred`) at once; the recovery sweep resumes it |
 
 **Recommendation (owner decision).** A refused or erroring model is handled in well under a
 second. A *hung* model or reranker makes the first two or three users wait about 40 s each

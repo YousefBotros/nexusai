@@ -1,8 +1,10 @@
 from typing import Any
 
 import httpx
+import pytest
 
 from nexusai.ingestion.embeddings import (
+    EmbeddingError,
     EmbeddingSettings,
     JinaEmbeddingClient,
     PermanentEmbeddingError,
@@ -107,3 +109,25 @@ def test_authentication_error_is_not_retried() -> None:
     else:
         raise AssertionError("expected a permanent provider error")
     assert len(fake.calls) == 1
+
+
+def test_a_malformed_response_is_retried_and_then_reported(monkeypatch) -> None:
+    """A reply with the wrong shape is transient (P9-01): retried, then an EmbeddingError."""
+
+    class MalformedClient(FakeClient):
+        def post(self, url: str, *, headers: dict[str, str], json: dict[str, Any]) -> FakeResponse:
+            self.calls.append(json)
+            return FakeResponse([{"index": 0, "embedding": [0.0]}])  # 1 value, 3 expected
+
+    monkeypatch.setattr("nexusai.ingestion.embeddings.time.sleep", lambda _: None)
+    fake = MalformedClient()
+    client = JinaEmbeddingClient(
+        EmbeddingSettings("test-key", dimensions=3, max_retries=2),
+        client=fake,  # type: ignore[arg-type]
+    )
+
+    with pytest.raises(EmbeddingError) as raised:
+        client.embed_passages(["a"])
+
+    assert not isinstance(raised.value, PermanentEmbeddingError)
+    assert len(fake.calls) == 3
