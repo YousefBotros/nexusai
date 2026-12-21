@@ -13,6 +13,7 @@ from nexusai.db.repositories.department import DepartmentRepository
 from nexusai.db.repositories.unscoped import LoginLookupRepository, RoleRepository
 from nexusai.db.repositories.user import UserRepository
 from nexusai.security.passwords import hash_password_async
+from nexusai.services.audit import audit_entry
 
 
 @dataclass(frozen=True)
@@ -80,6 +81,7 @@ async def create_user(
     full_name: str,
     roles: Sequence[RoleName],
     department_id: uuid.UUID | None = None,
+    actor_user_id: uuid.UUID | None = None,
 ) -> UserWithRoles:
     created = await stage_user(
         session,
@@ -89,6 +91,21 @@ async def create_user(
         full_name=full_name,
         roles=roles,
         department_id=department_id,
+    )
+    # Granting roles is the one runtime permission change (the matrix itself ships with
+    # migrations), so it is audited with the roles granted.
+    session.add(
+        audit_entry(
+            org_id=org_id,
+            actor_user_id=actor_user_id,
+            action="user.created",
+            resource_type="user",
+            resource_id=created.user.id,
+            detail={
+                "roles": sorted(r.value for r in roles),
+                "department_id": str(department_id) if department_id else None,
+            },
+        )
     )
     await commit_or_conflict(session, "A user with this email already exists")
     return created

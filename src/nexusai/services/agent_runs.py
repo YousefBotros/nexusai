@@ -31,6 +31,7 @@ from nexusai.db.models.user import User
 from nexusai.db.repositories.agent import ApprovalRepository, WorkflowRunRepository
 from nexusai.db.repositories.conversation import ConversationRepository, MessageRepository
 from nexusai.db.repositories.user import UserRepository
+from nexusai.services.audit import audit_entry
 from nexusai.services.documents import Actor
 
 logger = logging.getLogger(__name__)
@@ -161,6 +162,16 @@ class AgentRunService:
             if not settled:
                 raise ConflictError("This approval has already been decided")
             run.status = RunStatus.RUNNING
+            session.add(
+                audit_entry(
+                    org_id=actor.org_id,
+                    actor_user_id=actor.user_id,
+                    action="approval.decided",
+                    resource_type="approval",
+                    resource_id=approval_id,
+                    detail={"run_id": str(run.id), "tool": approval.tool, "status": status.value},
+                )
+            )
             await session.commit()
             run_id = run.id
         decision = "approved" if status is ApprovalStatus.APPROVED else "rejected"
@@ -207,8 +218,10 @@ class AgentRunService:
     async def _pause(self, org_id: uuid.UUID, run_id: uuid.UUID, pending: dict[str, Any]) -> None:
         async with self._sessions() as session:
             run = await WorkflowRunRepository(session, org_id).require(run_id)
+            approval_id = uuid.uuid4()
             session.add(
                 Approval(
+                    id=approval_id,
                     org_id=org_id,
                     run_id=run_id,
                     step_id=pending["step_id"],
@@ -220,6 +233,16 @@ class AgentRunService:
             )
             run.status = RunStatus.AWAITING_APPROVAL
             run.intent = "workflow_request"
+            session.add(
+                audit_entry(
+                    org_id=org_id,
+                    actor_user_id=run.user_id,
+                    action="approval.requested",
+                    resource_type="approval",
+                    resource_id=approval_id,
+                    detail={"run_id": str(run_id), "tool": pending["tool"]},
+                )
+            )
             await session.commit()
 
     async def _finish(

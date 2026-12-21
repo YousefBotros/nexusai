@@ -124,7 +124,8 @@ class World:
 
     async def tool_calls(self) -> list[str]:
         async with self.factory() as s:
-            return sorted(r.resource_id for r in (await s.scalars(select(AuditLog))).all())
+            rows = await s.scalars(select(AuditLog).where(AuditLog.action == "tool.call"))
+            return sorted(r.resource_id for r in rows.all())
 
 
 @pytest.fixture
