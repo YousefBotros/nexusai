@@ -30,6 +30,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from nexusai.core.logging import current_log_context, request_id_ctx
 from nexusai.db.models.usage import LlmUsage, UsageOperation
 from nexusai.db.repositories.usage import UsageRepository
+from nexusai.observability.metrics import observe_provider_call
 from nexusai.observability.prices import CURRENT_PRICE_VERSION, cost_usd
 
 logger = logging.getLogger(__name__)
@@ -61,6 +62,14 @@ def record_usage(
     input_tokens: int | None,
     output_tokens: int | None = None,
 ) -> None:
+    observe_provider_call(
+        provider,
+        model,
+        operation.value,
+        input_tokens,
+        output_tokens,
+        cost_usd(provider, model, input_tokens, output_tokens),
+    )
     ledger = _ledger.get()
     if ledger is None:
         return

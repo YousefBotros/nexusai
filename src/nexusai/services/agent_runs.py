@@ -9,6 +9,7 @@ run starts, and the message and final reply are appended to it when the run fini
 """
 
 import logging
+import time
 import uuid
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
@@ -33,6 +34,7 @@ from nexusai.db.repositories.agent import ApprovalRepository, WorkflowRunReposit
 from nexusai.db.repositories.conversation import ConversationRepository, MessageRepository
 from nexusai.db.repositories.unscoped import ExpiredApprovalLookup
 from nexusai.db.repositories.user import UserRepository
+from nexusai.observability.metrics import AGENT_RUNS, AGENT_SEGMENT_LATENCY
 from nexusai.security.guardrails.pii import redact
 from nexusai.services.audit import audit_entry
 from nexusai.services.documents import Actor
@@ -256,16 +258,19 @@ class AgentRunService:
     ) -> None:
         # Scoped, not bound: the approval sweep advances runs of many orgs in one task.
         with log_context(org_id=org_id, run_id=run_id):
-            await self._advance_logged(org_id, run_id, graph_input)
+            started = time.perf_counter()
+            outcome = await self._advance_logged(org_id, run_id, graph_input)
+            AGENT_SEGMENT_LATENCY.labels(outcome).observe(time.perf_counter() - started)
 
     async def _advance_logged(
         self, org_id: uuid.UUID, run_id: uuid.UUID, graph_input: AgentState | Command[Any]
-    ) -> None:
+    ) -> str:
+        """Runs the graph until it finishes or pauses; returns the outcome for the metrics."""
         try:
             out = await self._graph.ainvoke(graph_input, self._config(run_id))
         except GraphRecursionError:
             await self._finish(org_id, run_id, RunStatus.FAILED, STEP_LIMIT_REPLY)
-            return
+            return RunStatus.FAILED.value
         except Exception as exc:
             # Type and ids only: exception text may carry user or document content.
             logger.error(
@@ -273,19 +278,21 @@ class AgentRunService:
                 extra={"run_id": str(run_id), "error_type": type(exc).__name__},
             )
             await self._finish(org_id, run_id, RunStatus.FAILED, FAILURE_REPLY)
-            return
+            return RunStatus.FAILED.value
         interrupts = out.get("__interrupt__")
         if interrupts:
             await self._pause(org_id, run_id, interrupts[0].value)
-            return
+            return "paused"
+        status = RunStatus(out["status"])
         await self._finish(
             org_id,
             run_id,
-            RunStatus(out["status"]),
+            status,
             out["reply"],
             citations=out.get("citations", []),
             intent=out.get("intent"),
         )
+        return status.value
 
     async def _pause(self, org_id: uuid.UUID, run_id: uuid.UUID, pending: dict[str, Any]) -> None:
         async with self._sessions() as session:
@@ -340,6 +347,7 @@ class AgentRunService:
             if run.conversation_id is not None:
                 await _append_exchange(session, run)
             await session.commit()
+        AGENT_RUNS.labels(status.value).inc()
 
     async def _load(self, org_id: uuid.UUID, run_id: uuid.UUID) -> WorkflowRun:
         async with self._sessions() as session:
