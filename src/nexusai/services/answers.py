@@ -96,11 +96,22 @@ class AnswerResult:
     claims: tuple[AnswerClaim, ...] = ()
     citations: tuple[Citation, ...] = field(default=())
     rewritten_query: str | None = None
+    # The ranked evidence the answer was built from (after rerank, before compression). Internal:
+    # the API never returns it; the evaluation scores retrieval from it.
+    retrieved: tuple[RetrievedChunk, ...] = field(default=(), repr=False)
 
 
-def _abstain(reason: str, rewritten_query: str | None = None) -> AnswerResult:
+def _abstain(
+    reason: str,
+    rewritten_query: str | None = None,
+    retrieved: Sequence[RetrievedChunk] = (),
+) -> AnswerResult:
     return AnswerResult(
-        status="abstained", reason=reason, answer=None, rewritten_query=rewritten_query
+        status="abstained",
+        reason=reason,
+        answer=None,
+        rewritten_query=rewritten_query,
+        retrieved=tuple(retrieved),
     )
 
 
@@ -256,6 +267,16 @@ class AnswerService:
         self._context_token_budget = context_token_budget
         self._collection_ready = False
 
+    def prompt_hashes(self) -> dict[str, str]:
+        """`name/version` -> sha256 of every prompt this service can send, for run records."""
+        prompts = [self._prompt]
+        rewriter_prompt = getattr(self._rewriter, "_prompt", None)
+        variants_prompt = getattr(self._retriever, "_prompt", None)
+        for extra in (rewriter_prompt, variants_prompt):
+            if isinstance(extra, PromptTemplate):
+                prompts.append(extra)
+        return {f"{p.name}/{p.version}": p.sha256 for p in prompts}
+
     def _retrieve(
         self,
         question: str,
@@ -330,8 +351,9 @@ class AnswerService:
             if rewrite.rewritten:
                 rewritten_query = rewrite.query
         chunks = self._retrieve(query, scope, on_stage)
+        ranked = tuple(chunks)
         if decide(self._policy, chunks).abstain:
-            return _abstain("no_evidence", rewritten_query)
+            return _abstain("no_evidence", rewritten_query, ranked)
         if self._compress_context:
             # Abstention judged the full retrieval above; compression only trims the prompt text.
             chunks = compress(chunks, query, token_budget=self._context_token_budget)
@@ -343,7 +365,7 @@ class AnswerService:
         flags = injection_flags(chunks, version_flags)
         context, included = render_context(chunks, titles, self._max_context_chars, flags)
         if not included:
-            return _abstain("no_evidence", rewritten_query)
+            return _abstain("no_evidence", rewritten_query, ranked)
         await _report_flagged(session, org_id, user_id, included, flags)
         user_text = self._prompt.render_user(context=context, question=_sanitize(query))
         _notify(on_stage, "generate")
@@ -357,15 +379,15 @@ class AnswerService:
         try:
             parsed = Answer.model_validate_json(response.text)
         except (ValidationError, ValueError):
-            return _abstain("malformed_model_output", rewritten_query)
+            return _abstain("malformed_model_output", rewritten_query, ranked)
         if parsed.insufficient:
-            return _abstain("insufficient_evidence", rewritten_query)
+            return _abstain("insufficient_evidence", rewritten_query, ranked)
 
         _notify(on_stage, "verify")
         by_point = {c.point_id: c for c in included}
         verified = verify_answer(parsed, by_point, titles)
         if not verified.answerable:
-            return _abstain("no_verified_citations", rewritten_query)
+            return _abstain("no_verified_citations", rewritten_query, ranked)
 
         citations: dict[str, Citation] = {}
         claims: list[AnswerClaim] = []
@@ -393,6 +415,7 @@ class AnswerService:
             claims=tuple(claims),
             citations=tuple(citations.values()),
             rewritten_query=rewritten_query,
+            retrieved=ranked,
         )
 
 

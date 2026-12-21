@@ -57,6 +57,23 @@ Who can call which endpoint comes from the role → permission matrix (AMD-033).
 (org_admin). The table also shows each role's data scope. Request bodies other than uploads are
 capped by `MAX_JSON_BODY_BYTES` (64 KiB; 413 `payload_too_large`).
 
+## Evaluation (Phase 7)
+
+```
+python -m nexusai.evaluation.cli run --label baseline                 # plan only: what would be sent
+python -m nexusai.evaluation.cli run --label baseline --yes --compare-to latest
+python -m nexusai.evaluation.cli compare <base-run-id> <new-run-id>
+```
+
+`run` answers every item of `eval/datasets/golden_v1.jsonl` (92 items, eight categories) through the
+production answer pipeline, as an ordinary employee of the item's organization with no document
+grants (created on first use as `evaluation-employee@<slug>.nexusai.invalid`; it cannot sign in). It
+scores behaviour (answer or abstain), retrieval (P@5, R@5, MRR, NDCG@10), citations, superseded-version
+use and restricted-document leaks, stores everything in `eval_runs`/`eval_results` with the git SHA,
+models, configuration and prompt hashes, and writes `eval/reports/run-<date>-<label>-<id>.md`. It
+needs `GEMINI_API_KEY` and `JINA_API_KEY` and makes paid calls, so without `--yes` it only prints
+the plan.
+
 ## Web UI (Phase 6)
 `make ui` starts the web UI on :8200 (`apps/ui`, FastAPI + Jinja2 + HTMX). It calls the API at
 `UI_API_BASE_URL`, so start the API first. Pages: Ask (answers stream their stages, then the verified
