@@ -20,7 +20,7 @@ from nexusai.services.agent_runs import AgentRunService
 from nexusai.services.answers import AnswerService, build_answer_service
 from nexusai.workflows.extraction import ExpenseExtractor
 from nexusai.workflows.intake import ReimbursementDeps
-from nexusai.workflows.submission import SubmissionPolicy
+from nexusai.workflows.submission import SubmissionPolicy, recover_stalled
 
 
 def build_agent_run_service(
@@ -80,5 +80,29 @@ async def expire_stale_approvals(settings: Settings | None = None) -> int:
                 checkpointer=checkpointer,
             )
             return await service.expire_stale()
+    finally:
+        await engine.dispose()
+
+
+async def recover_stalled_submissions(settings: Settings | None = None) -> int:
+    """One pass of the stalled-submission sweep (Celery beat): carries on reimbursements whose
+    worker died mid-submission. Needs only the database and the ERP, not the agent."""
+    settings = settings or get_settings()
+    engine = create_engine(settings)
+    try:
+        results = await recover_stalled(
+            create_session_factory(engine),
+            HttpErpClient(
+                settings.erp_base_url,
+                settings.erp_api_key,
+                timeout_s=settings.erp_timeout_seconds,
+            ),
+            policy=SubmissionPolicy(
+                max_attempts=settings.erp_max_attempts,
+                retry_base_s=settings.erp_retry_base_seconds,
+            ),
+            stalled_after=timedelta(minutes=settings.erp_stalled_after_minutes),
+        )
+        return len(results)
     finally:
         await engine.dispose()

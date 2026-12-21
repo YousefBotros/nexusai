@@ -11,6 +11,10 @@ Never twice:
 
 Outcomes: `submitted -> completed` (after the requester is notified), or `failed` when attempts
 run out or the ERP rejects the request. A failed request keeps its key and can be resumed.
+
+A worker that dies mid-submission leaves the request in `approved`, `submission_retrying` or
+`submitted`. `recover_stalled` (Celery beat) picks such rows up once they have not changed for a
+while and carries them on; the key and the claims make a second pass harmless.
 """
 
 from __future__ import annotations
@@ -29,6 +33,7 @@ from nexusai.db.models.organization import Department
 from nexusai.db.models.reimbursement import ReimbursementRequest
 from nexusai.db.models.reimbursement import ReimbursementStatus as S
 from nexusai.db.repositories.reimbursement import ReimbursementRepository
+from nexusai.db.repositories.unscoped import StalledSubmissionLookup
 from nexusai.integrations.erp import ErpClient, ErpError, ErpSubmission
 from nexusai.services.audit import audit_entry
 from nexusai.workflows.reimbursement import StaleTransitionError, transition
@@ -197,6 +202,18 @@ async def _record_success(
         except StaleTransitionError:
             return _result("superseded", await repo.require(request_id))
         await session.commit()
+    return await _notify_and_complete(sessions, org_id, request_id)
+
+
+async def _notify_and_complete(
+    sessions: async_sessionmaker[AsyncSession], org_id: uuid.UUID, request_id: uuid.UUID
+) -> SubmissionResult:
+    """`submitted -> completed`. Also the recovery step for a worker that died in between."""
+    async with sessions() as session:
+        repo = ReimbursementRepository(session, org_id)
+        request = await repo.require(request_id)
+        if request.status != S.SUBMITTED:
+            return _result("superseded", request)
         # Notification is not connected to a mail system yet; the audit row is the record that
         # the requester was told (the agent's reply carries the ERP id).
         session.add(
@@ -206,14 +223,55 @@ async def _record_success(
                 action="reimbursement.notified",
                 resource_type="reimbursement_request",
                 resource_id=request.id,
-                detail={"recipient": "requester", "erp_id": erp_id},
+                detail={"recipient": "requester", "erp_id": request.erp_id},
             )
         )
-        await transition(
-            repo, request, S.COMPLETED, actor_user_id=None, reason="requester_notified"
-        )
+        try:
+            await transition(
+                repo, request, S.COMPLETED, actor_user_id=None, reason="requester_notified"
+            )
+        except StaleTransitionError:
+            return _result("superseded", await repo.require(request_id))
         await session.commit()
         return _result("completed", request)
+
+
+async def recover_stalled(
+    sessions: async_sessionmaker[AsyncSession],
+    erp: ErpClient,
+    *,
+    policy: SubmissionPolicy,
+    stalled_after: timedelta,
+    limit: int = 50,
+    sleep: Sleep = asyncio.sleep,
+    clock: Callable[[], datetime] = _now,
+) -> list[SubmissionResult]:
+    """Carry on submissions whose worker died: rows in `approved`, `submission_retrying` or
+    `submitted` untouched for `stalled_after`. A row still being worked on is safe too: the
+    compare-and-set lets only one worker claim each attempt, and the ERP replays the same key."""
+    async with sessions() as session:
+        due = await StalledSubmissionLookup(session).due(clock() - stalled_after, limit=limit)
+    results = []
+    for org_id, request_id, status in due:
+        logger.warning(
+            "recovering stalled submission",
+            extra={"request_id": str(request_id), "status": str(status)},
+        )
+        if status == S.SUBMITTED:
+            results.append(await _notify_and_complete(sessions, org_id, request_id))
+        else:
+            results.append(
+                await submit(
+                    sessions,
+                    erp,
+                    org_id=org_id,
+                    request_id=request_id,
+                    policy=policy,
+                    sleep=sleep,
+                    clock=clock,
+                )
+            )
+    return results
 
 
 def _result(outcome: Outcome, request: ReimbursementRequest) -> SubmissionResult:

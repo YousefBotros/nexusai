@@ -92,6 +92,9 @@ class Settings(BaseSettings):
     erp_max_attempts: int = 3
     erp_retry_base_seconds: float = 1.0
     approval_ttl_hours: int = 24
+    # A submission untouched this long is taken to have lost its worker and is carried on by the
+    # recovery sweep. Well above one attempt (timeout) plus its backoff.
+    erp_stalled_after_minutes: int = 10
 
     @model_validator(mode="after")
     def _validate_secrets(self) -> "Settings":

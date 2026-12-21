@@ -4,7 +4,7 @@ Enterprise intelligence and agentic workflow platform: document intelligence,
 advanced RAG with citations, LangGraph agents with human approval, multi-tenant
 security, evaluation, observability, and cloud deployment.
 
-**Status:** Phases 0–5 complete (advanced RAG; a LangGraph agent with validated intent routing, audited tools, planned workflows, human approval of sensitive steps, Postgres checkpoints and conversation memory). Phase 5 (token lifecycle, permissions, rate limits, audit, guardrails and security test suites) is complete; see [docs/reports/security-report.md](docs/reports/security-report.md). Phase 6 is next. See [docs/execution-plan.md](docs/execution-plan.md) and [docs/project-plan.md](docs/project-plan.md).
+**Status:** Phases 0–6 complete (advanced RAG; a LangGraph agent with validated intent routing, audited tools, planned workflows, human approval of sensitive steps, Postgres checkpoints and conversation memory). Phase 5 (token lifecycle, permissions, rate limits, audit, guardrails and security test suites) is complete; see [docs/reports/security-report.md](docs/reports/security-report.md). Phase 6 (expense reimbursements from a chat message to the ERP, with deterministic policy rules, tiered human approval and idempotent submission; plus the web UI) is complete; see [ADR-0014](docs/adr/0014-llm-proposes-code-validates-human-approves.md). Phase 7 is next. See [docs/execution-plan.md](docs/execution-plan.md) and [docs/project-plan.md](docs/project-plan.md).
 
 ## Repository layout
 
@@ -106,7 +106,8 @@ up to $3,000 the head of department (`dept_admin`), above that an `org_admin`; T
 $7,500. After approval it is submitted to the ERP (`ERP_BASE_URL`, `ERP_API_KEY`) with an
 idempotency key fixed at creation, retried `ERP_MAX_ATTEMPTS` times, and parked as `failed` for
 manual resume; it is never submitted twice. Approvals expire after `APPROVAL_TTL_HOURS` (the
-worker's beat sweeps them every 5 minutes).
+worker's beat sweeps them every 5 minutes). A submission whose worker died is carried on by a
+second sweep once it has been untouched for `ERP_STALLED_AFTER_MINUTES`.
 
 ## API (Phase 1)
 

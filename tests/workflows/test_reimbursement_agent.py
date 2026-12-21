@@ -527,6 +527,7 @@ async def test_a_claim_larger_than_its_receipt_is_rejected(world: World) -> None
 
 
 def test_the_expiry_sweep_is_scheduled() -> None:
+    import nexusai.workers.tasks  # noqa: F401  (registers the tasks, as the worker does)
     from nexusai.workers.celery_app import celery_app
 
     entry = celery_app.conf.beat_schedule["expire-stale-approvals"]
