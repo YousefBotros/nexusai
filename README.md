@@ -76,8 +76,9 @@ the LangGraph Postgres checkpointer and survive restarts. Design: ADR-0010, ADR-
 | `POST /api/v1/auth/refresh` | Rotate the refresh token; reusing a spent one revokes its whole family |
 | `POST /api/v1/auth/logout` | Revoke the access token (Redis, by `jti`) and optionally the refresh family |
 | `GET /api/v1/auth/me` | Current user |
-| `GET /api/v1/users` | Paginated users of the caller's org (`org_admin`, `auditor`) |
-| `POST /api/v1/users` | Add a user to the caller's org (`org_admin`) |
+| `GET /api/v1/users` | Paginated users of the caller's org (`users:read`: `org_admin`, `auditor`) |
+| `POST /api/v1/users` | Add a user to the caller's org (`users:manage`: `org_admin`) |
+| `GET /api/v1/audit-logs` | The org's append-only audit log, newest first, filterable (`audit:read`: `org_admin`, `auditor`) |
 | `GET /health/live`, `GET /health/ready` | Liveness / readiness (Postgres, Redis, Qdrant) |
 
 

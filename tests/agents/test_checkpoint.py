@@ -99,6 +99,7 @@ async def test_a_run_paused_in_one_process_is_approved_and_finished_in_another(
     assert paused["status"] == "awaiting_approval"
     assert finished["status"] == "completed"
     async with session_factory() as s:
-        calls = sorted(r.resource_id for r in (await s.scalars(select(AuditLog))).all())
+        rows = await s.scalars(select(AuditLog).where(AuditLog.action == "tool.call"))
+        calls = sorted(r.resource_id for r in rows.all())
     # The step finished before the pause is not re-run after the restart.
     assert calls == ["create_reimbursement_request", "get_employee_profile"]

@@ -155,6 +155,36 @@ async def test_an_approver_decides_once_and_the_run_completes(
     assert seen.status_code == 200
 
 
+async def test_an_approval_request_and_its_decision_are_audited(
+    http: AsyncClient, people: People
+) -> None:
+    run = await start(http, people.requester, "submit my hotel expense")
+    approval_id = run["approvals"][0]["id"]
+    await http.post(
+        f"/api/v1/approvals/{approval_id}/decision",
+        headers=people.manager.headers,
+        json={"decision": "reject", "reason": "no receipt"},
+    )
+
+    resp = await http.get(
+        "/api/v1/audit-logs",
+        headers=people.admin.headers,
+        params={"action": "approval.", "resource_id": approval_id},
+    )
+
+    decided, requested = resp.json()["items"]
+    assert (requested["action"], requested["actor_user_id"]) == (
+        "approval.requested",
+        str(people.requester.user_id),
+    )
+    assert (decided["action"], decided["actor_user_id"]) == (
+        "approval.decided",
+        str(people.manager.user_id),
+    )
+    assert decided["detail"]["status"] == "rejected"
+    assert "no receipt" not in str(resp.json())  # the reason stays on the approval itself
+
+
 @pytest.mark.parametrize(
     ("who", "status"), [("requester", 403), ("peer", 403), ("foreign_admin", 404)]
 )

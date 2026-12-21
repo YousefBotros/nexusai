@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from nexusai.core.config import Settings
 from nexusai.core.constants import RoleName
 from nexusai.core.exceptions import AuthenticationError, BadRequestError, ConflictError
+from nexusai.db.models.audit import AuditLog
 from nexusai.db.models.auth import RefreshToken
 from nexusai.db.models.organization import Organization
 from nexusai.db.models.user import User
@@ -27,6 +28,7 @@ from nexusai.security.jwt import (
 )
 from nexusai.security.passwords import verify_password_async
 from nexusai.security.revocation import RevocationList
+from nexusai.services.audit import audit_entry
 from nexusai.services.users import (
     UserWithRoles,
     commit_or_conflict,
@@ -85,6 +87,16 @@ async def register_organization(
         full_name=full_name,
         roles=[RoleName.ORG_ADMIN],
     )
+    session.add(
+        audit_entry(
+            org_id=org.id,
+            actor_user_id=admin.user.id,
+            action="organization.registered",
+            resource_type="organization",
+            resource_id=org.id,
+            detail={"admin_user_id": str(admin.user.id)},
+        )
+    )
     await commit_or_conflict(session, "Organization or email already exists")
     return RegisteredOrganization(organization=org, admin=admin)
 
@@ -96,14 +108,42 @@ async def authenticate(
     user = await LoginLookupRepository(session).find_user_by_email(normalize_email(email))
     # Always run a password verification (dummy hash if no user) for uniform timing.
     password_ok = await verify_password_async(user.password_hash if user else None, password)
-    if user is None or not password_ok or not user.is_active:
-        raise invalid
-    org = await OrganizationRepository(session).get(user.org_id)
-    if org is None or not org.is_active:
+    failure = _login_failure(user, password_ok)
+    if failure is None and user is not None:
+        org = await OrganizationRepository(session).get(user.org_id)
+        if org is None or not org.is_active:
+            failure = "inactive_organization"
+    if failure is not None or user is None:
+        # Committed before raising, so the failure is recorded. The email is not stored: for an
+        # unknown address it is not tied to any tenant, and it may be someone's password typo.
+        session.add(
+            audit_entry(
+                org_id=user.org_id if user else None,
+                actor_user_id=user.id if user else None,
+                action="auth.login_failed",
+                detail={"reason": failure},
+            )
+        )
+        await session.commit()
         raise invalid
     issued = await _issue(session, settings, user, family_id=uuid.uuid4(), now=_now())
+    session.add(_auth_event(user.org_id, user.id, "auth.login"))
     await session.commit()
     return issued
+
+
+def _login_failure(user: User | None, password_ok: bool) -> str | None:
+    if user is None:
+        return "unknown_user"
+    if not password_ok:
+        return "bad_password"
+    if not user.is_active:
+        return "inactive_user"
+    return None
+
+
+def _auth_event(org_id: uuid.UUID, user_id: uuid.UUID, action: str, **detail: str) -> AuditLog:
+    return audit_entry(org_id=org_id, actor_user_id=user_id, action=action, detail=detail)
 
 
 async def refresh(
@@ -128,6 +168,11 @@ async def refresh(
     if _aware(row.expires_at) <= now:
         raise invalid
     if not await tokens.mark_used(row.id, now):
+        session.add(
+            _auth_event(
+                row.org_id, row.user_id, "auth.refresh_token_reused", family_id=str(row.family_id)
+            )
+        )
         await _revoke_family(session, revocations, tokens, row.family_id, now)
         log.warning(
             "refresh_token_reuse",
@@ -139,6 +184,9 @@ async def refresh(
         await _revoke_family(session, revocations, tokens, row.family_id, now)
         raise invalid
     issued = await _issue(session, settings, user, family_id=row.family_id, now=now)
+    session.add(
+        _auth_event(user.org_id, user.id, "auth.token_refreshed", family_id=str(row.family_id))
+    )
     await session.commit()
     return issued
 
@@ -155,12 +203,14 @@ async def logout(
     refresh token that is unknown or someone else's is ignored, so logout reveals nothing."""
     now = now or _now()
     await revocations.revoke(claims.jti, _seconds_until(claims.expires_at, now))
-    if refresh_token is None:
-        return
-    row = await RefreshTokenLookupRepository(session).find_by_hash(
-        hash_refresh_token(refresh_token)
-    )
+    session.add(_auth_event(claims.org_id, claims.user_id, "auth.logout"))
+    row = None
+    if refresh_token is not None:
+        row = await RefreshTokenLookupRepository(session).find_by_hash(
+            hash_refresh_token(refresh_token)
+        )
     if row is None or row.org_id != claims.org_id or row.user_id != claims.user_id:
+        await session.commit()
         return
     tokens = RefreshTokenRepository(session, row.org_id)
     await _revoke_family(session, revocations, tokens, row.family_id, now)

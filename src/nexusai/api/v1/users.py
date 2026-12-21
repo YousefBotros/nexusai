@@ -36,5 +36,6 @@ async def create_user(body: UserCreate, principal: UserManager, session: Session
         full_name=body.full_name,
         roles=body.roles,
         department_id=body.department_id,
+        actor_user_id=principal.user_id,
     )
     return UserOut.from_service(created)
