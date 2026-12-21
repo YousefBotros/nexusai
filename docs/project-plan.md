@@ -293,21 +293,21 @@ Upload → Store file → Create document/version/job → [Celery]
 **Graph design (see Appendix C):** `classify_intent → route → {rag_answer | plan → execute_subtasks | clarify | refuse} → validate_output → respond`.
 
 **Tasks**
-- [ ] **State schema:** typed `AgentState` (messages, intent, plan, subtask results, scope, user/org, approvals, errors, retry counts).
-- [ ] **Intent classification:** structured output (`knowledge_question | workflow_request | chit_chat | out_of_scope | needs_clarification`) with confidence; low confidence → clarify.
-- [ ] **RAG as a tool/subgraph:** reuse the Phase 3 pipeline; the agent calls it only when needed.
-- [ ] **Tool registry:** each tool has a Pydantic input/output schema, description, required permission, and **risk level** (`read | write | sensitive`). Tools are registered centrally and discoverable by the planner.
-- [ ] **Initial tools:** `search_knowledge_base`, `get_policy_requirements`, `get_employee_profile`, `validate_expense` (stub), `create_reimbursement_request` (calls mock ERP), `notify_manager` (stub).
-- [ ] **Planning & decomposition:** planner produces a typed plan (steps with dependencies); executor runs steps in dependency order; independent steps may run in parallel.
-- [ ] **Conditional routing:** edges based on state (e.g., validation failed → ask user; sensitive tool → approval node).
-- [ ] **Persistence:** Postgres checkpointer so runs survive restarts and can be resumed.
-- [ ] **Human-in-the-loop:** use LangGraph's interrupt mechanism before sensitive tools; approval resumes the run via API.
-- [ ] **Memory:** short-term (thread state) + conversation summarization when history exceeds budget; long-term memory is Tier 3.
-- [ ] **Retry & failure handling:** per-node retry policy, tool-error → recoverable vs. fatal classification, graceful final message on failure.
-- [ ] **Structured outputs:** final responses validated against Pydantic schemas.
-- [ ] **Execution tracking:** persist `workflow_runs` and `workflow_steps` (node, input summary, output summary, status, duration, tokens).
-- [ ] **Agent API:** `POST /agent/runs`, `GET /agent/runs/{id}`, streaming of step events, `POST /approvals/{id}/decision`.
-- [ ] **Tests:** run the graph with a **fake/deterministic LLM** to test routing and state transitions; trajectory tests (expected node/tool sequence for scripted scenarios); interrupt/resume tests.
+- [x] **State schema:** typed `AgentState` (messages, intent, plan, subtask results, scope, user/org, approvals, errors, retry counts).
+- [x] **Intent classification:** structured output (`knowledge_question | workflow_request | chit_chat | out_of_scope | needs_clarification`) with confidence; low confidence → clarify.
+- [x] **RAG as a tool/subgraph:** reuse the Phase 3 pipeline; the agent calls it only when needed.
+- [x] **Tool registry:** each tool has a Pydantic input/output schema, description, required permission, and **risk level** (`read | write | sensitive`). Tools are registered centrally and discoverable by the planner.
+- [x] **Initial tools:** `search_knowledge_base`, `get_policy_requirements`, `get_employee_profile`, `validate_expense` (stub), `create_reimbursement_request` (calls mock ERP), `notify_manager` (stub). *(`create_reimbursement_request` is a stub until the mock ERP in P6-01/P6-05; limits from the policy `.docx` tables, AMD-029.)*
+- [x] **Planning & decomposition:** planner produces a typed plan (steps with dependencies); executor runs steps in dependency order; independent steps may run in parallel. *(Sequential by design, AMD-031.)*
+- [x] **Conditional routing:** edges based on state (e.g., validation failed → ask user; sensitive tool → approval node).
+- [x] **Persistence:** Postgres checkpointer so runs survive restarts and can be resumed.
+- [x] **Human-in-the-loop:** use LangGraph's interrupt mechanism before sensitive tools; approval resumes the run via API.
+- [x] **Memory:** short-term (thread state) + conversation summarization when history exceeds budget; long-term memory is Tier 3.
+- [x] **Retry & failure handling:** per-node retry policy, tool-error → recoverable vs. fatal classification, graceful final message on failure.
+- [x] **Structured outputs:** final responses validated against Pydantic schemas.
+- [x] **Execution tracking:** persist `workflow_runs` and `workflow_steps` (node, input summary, output summary, status, duration, tokens).
+- [x] **Agent API:** `POST /agent/runs`, `GET /agent/runs/{id}`, streaming of step events, `POST /approvals/{id}/decision`.
+- [x] **Tests:** run the graph with a **fake/deterministic LLM** to test routing and state transitions; trajectory tests (expected node/tool sequence for scripted scenarios); interrupt/resume tests.
 
 **Exit criteria:** the same endpoint correctly handles (a) a pure knowledge question, (b) a workflow request that pauses for approval, (c) an ambiguous request that triggers clarification, (d) an out-of-scope request that is refused.
 
@@ -755,7 +755,7 @@ Cut in this order — each cut still leaves a coherent, defensible project:
 - [ ] Phase 1 — Backend Foundation & Database
 - [ ] Phase 2 — Document Ingestion & Processing
 - [ ] Phase 3 — Advanced RAG
-- [ ] Phase 4 — LangGraph Agent Orchestration
+- [x] Phase 4 — LangGraph Agent Orchestration
 - [ ] Phase 5 — Enterprise Auth & AI Security
 - [ ] Phase 6 — Business Workflow Automation
 - [ ] Phase 7 — AI Evaluation & Testing
