@@ -29,9 +29,10 @@ class FailedTaskOut(BaseModel):
     error: str
     attempts: int
     status: str
+    resolution: str | None
     created_at: datetime
-    replayed_at: datetime | None
-    replayed_by: uuid.UUID | None
+    closed_at: datetime | None
+    closed_by: uuid.UUID | None
 
 
 @router.get("", response_model=Page[FailedTaskOut], summary="List dead-lettered tasks")
@@ -39,7 +40,7 @@ async def list_tasks(
     principal: TaskManager,
     session: SessionDep,
     params: Annotated[PageParams, Depends(page_params)],
-    status: Annotated[Literal["dead", "replayed"] | None, Query()] = None,
+    status: Annotated[Literal["dead", "closed"] | None, Query()] = None,
 ) -> Page[FailedTaskOut]:
     rows, total = await list_failed_tasks(session, principal.org_id, params, status=status)
     return Page.build([FailedTaskOut.model_validate(r) for r in rows], total, params)

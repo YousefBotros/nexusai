@@ -31,6 +31,13 @@ class RetrievedChunk:
     retriever: str = "dense"
 
 
+class FallbackResults(list[RetrievedChunk]):
+    """Chunks from a degraded search (P9-02: dense alone because the sparse side failed). The
+    type is the signal: callers must not cache them as the full pipeline's result (P9-03), or
+    the degraded ranking would outlive the outage. A chunk's `retriever` label cannot tell,
+    since a query with no sparse terms is also answered by dense alone, without any failure."""
+
+
 def chunk_from_payload(
     point_id: str, score: float, payload: dict[str, Any], retriever: str
 ) -> RetrievedChunk:

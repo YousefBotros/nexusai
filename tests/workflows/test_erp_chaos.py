@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from nexusai.db.models.reimbursement import ReimbursementStatus as S
 from nexusai.integrations.erp import HttpErpClient
+from nexusai.resilience import breaker, configure_breakers
 from nexusai.workflows.submission import SubmissionPolicy, submit
 from tests.chaos_support import FAILURES, dead_endpoint
 from tests.workflows.conftest import Org
@@ -108,3 +109,27 @@ async def test_an_erp_that_stays_down_ends_failed_after_the_attempts(
     assert result.outcome == "failed"
     assert await _status(session_factory, org, rid) == S.FAILED
     assert len(waits) == POLICY.max_attempts - 1
+
+
+async def test_with_the_erp_circuit_open_the_request_is_parked_not_slept_on(
+    session_factory: async_sessionmaker[AsyncSession], org: Org
+) -> None:
+    """submit runs inside requests (approval, resume, the agent). An open circuit can mean a
+    wait of most of circuit_reset_seconds, so the claim is parked in submission_retrying for
+    the recovery sweep instead of holding the caller."""
+    configure_breakers(failure_threshold=1, reset_after=30)
+    breaker("erp").record_failure()  # the ERP failed a moment ago: the circuit is open
+    client = HttpErpClient("http://erp.invalid", KEY, timeout_s=TIMEOUT_S)
+    rid = await _request(session_factory, org, APPROVED_PATH, untouched_for=timedelta(0))
+    slept: list[float] = []
+
+    async def record(delay: float) -> None:
+        slept.append(delay)
+
+    result = await submit(
+        session_factory, client, org_id=org.org_id, request_id=rid, policy=POLICY, sleep=record
+    )
+
+    assert result.outcome == "deferred"
+    assert slept == []
+    assert await _status(session_factory, org, rid) == S.SUBMISSION_RETRYING

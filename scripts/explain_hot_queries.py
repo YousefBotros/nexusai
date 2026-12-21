@@ -124,9 +124,11 @@ SEED = [
               (ARRAY['generate', 'embed', 'rerank'])[1 + i % 3],
               now() - make_interval(mins => i * 2)
        FROM generate_series(1, :llm_usage) i""",
-    """INSERT INTO failed_tasks (id, org_id, kind, reference_id, error, attempts, status)
+    """INSERT INTO failed_tasks (id, org_id, kind, reference_id, error, attempts, status,
+                                 resolution)
        SELECT gen_random_uuid(), :org, 'ingestion', gen_random_uuid(), 'EmbeddingError', 5,
-              CASE WHEN i % 2 = 0 THEN 'dead' ELSE 'replayed' END
+              CASE WHEN i % 2 = 0 THEN 'dead' ELSE 'closed' END,
+              CASE WHEN i % 2 = 0 THEN NULL ELSE 'replayed' END
        FROM generate_series(1, :failed_tasks) i""",
 ]
 

@@ -49,6 +49,7 @@ from nexusai.db.models.document import (
     DocumentVersion,
     IngestionJob,
 )
+from nexusai.db.models.failed_task import FailedTaskResolution
 from nexusai.db.repositories.department import DepartmentRepository
 from nexusai.db.repositories.document import DocumentRepository, DocumentVersionRepository
 from nexusai.db.repositories.unscoped import LoginLookupRepository
@@ -63,7 +64,7 @@ from nexusai.ingestion.limits import (
 )
 from nexusai.security.principal import Principal
 from nexusai.services.classification import ClassificationChange, plan_change
-from nexusai.services.failed_tasks import requeue_failed_job
+from nexusai.services.failed_tasks import close_open, requeue_failed_job
 from nexusai.storage.base import ObjectStorage, ObjectTooLargeError, StoredObject
 
 # A content hash blocks a new version while any of these holds for some version in the org.
@@ -639,6 +640,13 @@ async def retry_ingestion(
         raise ConflictError("only a failed ingestion job can be retried")
     # Policy: a manual retry starts a fresh attempt budget; last_error stays for diagnosis.
     requeue_failed_job(job, version)
+    await close_open(
+        session,
+        actor.org_id,
+        FailedTaskResolution.RETRIED,
+        closed_by=actor.user_id,
+        reference_ids=[job.id],
+    )
     await session.commit()
     return await get_ingestion_status(session, actor, document.id)
 
@@ -735,6 +743,14 @@ async def delete_document(
     finally:
         vectors.close()
 
+    # The dead letters stay as history, closed: there is nothing left to replay (P9-04).
+    await close_open(
+        session,
+        actor.org_id,
+        FailedTaskResolution.DOCUMENT_DELETED,
+        closed_by=actor.user_id,
+        document_id=document.id,
+    )
     for job in jobs:
         await session.delete(job)
     # Jobs reference versions with a foreign key that SQLAlchemy cannot order without a

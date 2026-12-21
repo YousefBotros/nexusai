@@ -73,8 +73,9 @@ Breaker state is the `nexusai_circuit_state` metric, on the API health dashboard
 
 The ERP is the exception to in-call retries: the reimbursement workflow already retries
 durably (`submission_retrying`, attempts counted in Postgres). So each ERP call is made once.
-While the ERP breaker is open, the workflow waits for the next probe instead of using up its
-attempts.
+While the ERP breaker is open, a submission does not wait inside the request: the claim is
+parked in `submission_retrying` (outcome `deferred`), and the recovery sweep carries it on. The
+sweep runs every 5 minutes and picks up claims untouched for 10.
 
 **Degradation matrix.** What a user gets when a dependency is down:
 
@@ -123,11 +124,15 @@ that grow with an organization's size, are in `docs/reports/query-plans.md`.
 
 **Dead letters.** An ingestion job that fails for good (attempts used up, or a permanent error)
 is recorded in `failed_tasks` in the same transaction. An org admin lists them with
-`GET /api/v1/failed-tasks` (`?status=dead|replayed`) and replays one with
+`GET /api/v1/failed-tasks` (`?status=dead|closed`) and replays one with
 `POST /api/v1/failed-tasks/{id}/replay`. The replay requeues the job with a fresh attempt budget,
-like the per-document retry; the row records who replayed it and when, and the replay is audited.
-A task can be replayed once; one already retried another way gets 409. The backlog is
-`nexusai_failed_tasks_dead`, on the workers dashboard.
+like the per-document retry, and is audited.
+
+A dead letter is closed, never deleted. Its `resolution` says how: `replayed`; `retried` (the
+per-document retry, or the job was requeued another way); `superseded` (a newer version of the
+document exists, so a replay would make the old version current again and is refused with 409);
+or `document_deleted`. Only open rows count in `nexusai_failed_tasks_dead`, on the workers
+dashboard.
 
 No Celery task runs unbounded. An ingestion attempt is limited to
 `INGESTION_TASK_SOFT_TIME_LIMIT_SECONDS` (default 900), with a hard kill 60 s later. A killed

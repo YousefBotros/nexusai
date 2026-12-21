@@ -20,7 +20,13 @@ from qdrant_client import QdrantClient, models
 from qdrant_client.http.exceptions import UnexpectedResponse
 
 from nexusai.observability.metrics import DEGRADED
-from nexusai.rag.dense import QueryEmbedder, RetrievedChunk, chunk_from_payload, enforce_scope
+from nexusai.rag.dense import (
+    FallbackResults,
+    QueryEmbedder,
+    RetrievedChunk,
+    chunk_from_payload,
+    enforce_scope,
+)
 from nexusai.rag.scope import RetrievalFilters, RetrievalScope, RetrievalScopeError
 from nexusai.rag.sparse import SparseEncoding, encode
 from nexusai.resilience import CircuitOpenError
@@ -155,7 +161,9 @@ class HybridRetriever:
                 # Degradation matrix (P9-02): the sparse side failed, answer from dense alone.
                 logger.warning("sparse search unavailable; using dense (%s)", type(exc).__name__)
                 DEGRADED.labels("sparse").inc()
-                mode = "dense"
+                return FallbackResults(
+                    self._search(query, dense_vector, flt, scope, top_k, "dense")
+                )
         return self._search(query, dense_vector, flt, scope, top_k, mode)
 
     def _search(

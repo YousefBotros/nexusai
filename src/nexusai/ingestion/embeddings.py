@@ -26,6 +26,14 @@ class PermanentEmbeddingError(EmbeddingError):
     """The provider rejected the request for a non-retryable reason."""
 
 
+def _transient(exc: BaseException) -> bool:
+    """Network and parse errors, and a malformed response (wrong shape, non-finite values):
+    a one-off bad reply is retried. Authentication and configuration errors are not."""
+    if isinstance(exc, PermanentEmbeddingError):
+        return False
+    return isinstance(exc, (*_TRANSIENT, EmbeddingError))
+
+
 @dataclass(frozen=True, slots=True)
 class EmbeddingSettings:
     api_key: str
@@ -116,7 +124,7 @@ class JinaEmbeddingClient:
                 policy=RetryPolicy(
                     attempts=self.settings.max_retries + 1, base_delay=1.0, max_delay=20.0
                 ),
-                is_transient=lambda exc: isinstance(exc, _TRANSIENT),
+                is_transient=_transient,
                 sleep=lambda seconds: time.sleep(seconds),  # looked up per call: tests patch it
             )
         except CircuitOpenError as exc:
