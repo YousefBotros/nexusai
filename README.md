@@ -95,6 +95,13 @@ regressions only; they are not a quality measurement. The manual **Full evaluati
 (`.github/workflows/full-eval.yml`) runs the live answer and agent evaluations once the
 `GEMINI_API_KEY` and `JINA_API_KEY` repository secrets are set.
 
+## Load testing (Phase 7)
+
+`tests/load/` holds Locust scenarios (login, ask, file an expense, approve, upload) and a load
+stack. The stack is the real API and database, with a scripted model, a synthetic retriever and
+an in-memory ERP; optional delays stand in for provider latency. The steps, results and the
+event-loop and connection-pool fixes the runs led to are in `docs/reports/load-report.md`.
+
 ## Web UI (Phase 6)
 `make ui` starts the web UI on :8200 (`apps/ui`, FastAPI + Jinja2 + HTMX). It calls the API at
 `UI_API_BASE_URL`, so start the API first. Pages: Ask (answers stream their stages, then the verified
