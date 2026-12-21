@@ -7,6 +7,6 @@
   </ol>
   {% endif %}
 {% else %}
-  <p class="text muted">The documents you can access don't answer this.</p>
+  <p class="text muted">{{ answer.message or "The documents you can access don't answer this." }}</p>
 {% endif %}
 </div>

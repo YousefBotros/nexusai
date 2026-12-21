@@ -104,6 +104,15 @@ class AnswerClaim:
     chunk_ids: tuple[str, ...]
 
 
+# What the user is told whenever an answer is withheld. It is the same for every reason: whether
+# nothing on the subject exists or it exists only in documents the user may not read must not show
+# (ADR-0012). It points to people who can answer, so "I don't know" is not a dead end.
+ABSTAIN_MESSAGE = (
+    "I couldn't find this in the documents you can access, so I won't guess. "
+    "Please check with your manager, HR, or the team responsible for this policy."
+)
+
+
 @dataclass(frozen=True)
 class AnswerResult:
     status: Literal["answered", "abstained"]

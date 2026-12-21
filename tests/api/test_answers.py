@@ -21,7 +21,7 @@ from nexusai.core.config import Settings
 from nexusai.core.constants import AccessLevel
 from nexusai.db.models.organization import Department
 from nexusai.llm.fake import FakeLLM
-from nexusai.services.answers import AnswerService
+from nexusai.services.answers import ABSTAIN_MESSAGE, AnswerService
 
 
 @pytest.fixture
@@ -84,6 +84,7 @@ async def test_a_supported_question_returns_a_cited_answer_through_the_api(  # t
     assert body["answer"] == "The hotel limit is 5000 EGP per night."
     assert body["citations"][0]["rendered"] == "[TRAVEL-POL-7, p.3]"
     assert body["citations"][0]["chunk_id"] == chunk
+    assert body["message"] is None
 
 
 async def test_an_unanswerable_question_abstains_through_the_api(  # type: ignore[no-untyped-def]
@@ -100,6 +101,7 @@ async def test_an_unanswerable_question_abstains_through_the_api(  # type: ignor
         "status": "abstained",
         "reason": "no_evidence",
         "answer": None,
+        "message": ABSTAIN_MESSAGE,
         "claims": [],
         "citations": [],
         "rewritten_query": None,
@@ -118,6 +120,8 @@ async def test_another_organizations_documents_are_not_answered_through_the_api(
     llm = FakeLLM([])
     resp = await ask(make_app(AnswerService(retriever=store, llm=llm)), outsider.token, "figure 42")
     assert resp.json()["status"] == "abstained" and resp.json()["reason"] == "no_evidence"
+    # Same words as when nothing on the subject exists: the reply does not hint at the document.
+    assert resp.json()["message"] == ABSTAIN_MESSAGE
     assert llm.calls == []
 
 
