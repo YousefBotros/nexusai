@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Request{% endblock %}
+{% block content %}
+<h1>Your request</h1>
+<blockquote class="quote">{{ run.message }}</blockquote>
+<section hx-ext="sse" sse-connect="/runs/{{ run.id }}/stream" sse-close="done" class="run">
+  <h2>Progress</h2>
+  <ol class="steps" sse-swap="step" hx-swap="beforeend"></ol>
+  <div sse-swap="run">
+    <p class="muted">Loading…</p>
+  </div>
+</section>
+{% endblock %}

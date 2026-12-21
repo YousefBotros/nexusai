@@ -63,6 +63,7 @@ async def test_failed_cross_tenant_writes_change_nothing(
     "path",
     [
         "/users",
+        "/departments",
         "/documents",
         "/conversations",
         "/approvals",

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% set active = "approvals" %}
+{% block title %}Approvals{% endblock %}
+{% block content %}
+<h1>Approvals</h1>
+<p class="muted">Requests from your department waiting for your decision. You never see your own.</p>
+{% for a in approvals %}
+  {% set args = a.action.args %}
+  <article class="card approval" id="approval-{{ a.id }}">
+    {% if a.tool == "create_reimbursement_request" and args.request_id %}
+      <h2>{{ args.category }} · {{ args.amount }} {{ args.currency }}</h2>
+      <dl class="facts">
+        <dt>Date</dt><dd>{{ args.expense_date }}</dd>
+        <dt>Description</dt><dd>{{ args.description }}</dd>
+        <dt>Policy</dt><dd>{{ args.policy or "" }}</dd>
+        <dt>Needs</dt><dd>{{ args.approval_level | replace("_", " ") }} approval</dd>
+      </dl>
+      {% if args.warnings %}
+      <ul class="warnings">{% for w in args.warnings %}<li>{{ w }}</li>{% endfor %}</ul>
+      {% endif %}
+    {% else %}
+      <h2>{{ a.tool | replace("_", " ") }}</h2>
+    {% endif %}
+    <p class="muted small">Expires {{ a.expires_at[:16] | replace("T", " ") }} UTC</p>
+    <form class="decide" hx-post="/approvals/{{ a.id }}/decide" hx-target="#approval-{{ a.id }}" hx-swap="outerHTML">
+      <label>Note (optional)
+        <input type="text" name="reason" maxlength="500">
+      </label>
+      <button type="submit" name="decision" value="approve" class="primary">Approve</button>
+      <button type="submit" name="decision" value="reject" class="danger">Reject</button>
+    </form>
+  </article>
+{% else %}
+  <p class="empty">Nothing is waiting for you.</p>
+{% endfor %}
+{% endblock %}

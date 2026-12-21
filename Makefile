@@ -29,6 +29,9 @@ test-all: ## Run everything incl. migration tests against the compose Postgres
 run: ## Start the API with auto-reload on :8000
 	uv run uvicorn nexusai.api.app:create_app --factory --reload --port 8000
 
+ui: ## Start the web UI on :8200 (UI_* settings in .env; needs the API on :8000)
+	uv run uvicorn apps.ui.app:create_app --factory --reload --port 8200
+
 erp: ## Start the mock ERP on :8100 (MOCK_ERP_* settings in .env)
 	uv run uvicorn apps.mock_erp.app:create_app --factory --reload --port 8100
 

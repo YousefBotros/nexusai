@@ -252,3 +252,11 @@ async def test_a_receipt_over_the_upload_limit_is_413(setup: Setup) -> None:
     )
 
     assert resp.status_code == 413
+
+
+async def test_departments_lists_only_your_own_organization(setup: Setup) -> None:
+    mine = await setup.http.get("/api/v1/departments", headers=headers(setup, "employee"))
+    theirs = await setup.http.get("/api/v1/departments", headers=headers(setup, "other_org_admin"))
+
+    assert [d["name"] for d in mine.json()] == ["Finance", "HR"]
+    assert theirs.json() == []

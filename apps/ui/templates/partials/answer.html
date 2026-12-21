@@ -1,0 +1,12 @@
+<div class="answer">
+{% if answer.status == "answered" %}
+  <p class="text">{{ answer.answer }}</p>
+  {% if answer.citations %}
+  <ol class="sources" aria-label="Sources">
+    {% for c in answer.citations %}<li>{{ c.title }}{% if c.page %}, p. {{ c.page }}{% endif %}</li>{% endfor %}
+  </ol>
+  {% endif %}
+{% else %}
+  <p class="text muted">The documents you can access don't answer this.</p>
+{% endif %}
+</div>
