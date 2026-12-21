@@ -4,7 +4,7 @@ Enterprise intelligence and agentic workflow platform: document intelligence,
 advanced RAG with citations, LangGraph agents with human approval, multi-tenant
 security, evaluation, observability, and cloud deployment.
 
-**Status:** Phases 0–7 complete (advanced RAG; a LangGraph agent with validated intent routing, audited tools, planned workflows, human approval of sensitive steps, Postgres checkpoints and conversation memory). Phase 5 (token lifecycle, permissions, rate limits, audit, guardrails and security test suites) is complete; see [docs/reports/security-report.md](docs/reports/security-report.md). Phase 6 (expense reimbursements from a chat message to the ERP, with deterministic policy rules, tiered human approval and idempotent submission; plus the web UI) is complete; see [ADR-0014](docs/adr/0014-llm-proposes-code-validates-human-approves.md). Phase 7 (golden set, LLM judge, agent evaluation, CI regression gate, coverage floors, load tests) is complete; see [docs/reports/evaluation-report.md](docs/reports/evaluation-report.md) and [docs/reports/load-report.md](docs/reports/load-report.md). Phase 8 is next. See [docs/execution-plan.md](docs/execution-plan.md) and [docs/project-plan.md](docs/project-plan.md).
+**Status:** Phases 0–8 complete (advanced RAG; a LangGraph agent with validated intent routing, audited tools, planned workflows, human approval of sensitive steps, Postgres checkpoints and conversation memory). Phase 5 (token lifecycle, permissions, rate limits, audit, guardrails and security test suites) is complete; see [docs/reports/security-report.md](docs/reports/security-report.md). Phase 6 (expense reimbursements from a chat message to the ERP, with deterministic policy rules, tiered human approval and idempotent submission; plus the web UI) is complete; see [ADR-0014](docs/adr/0014-llm-proposes-code-validates-human-approves.md). Phase 7 (golden set, LLM judge, agent evaluation, CI regression gate, coverage floors, load tests) is complete; see [docs/reports/evaluation-report.md](docs/reports/evaluation-report.md) and [docs/reports/load-report.md](docs/reports/load-report.md). Phase 8 (request-correlated, redacted logs; provider cost per request and per organization; Prometheus metrics with Grafana dashboards and alerts; optional Sentry) is complete; see the Observability section below. Phase 9 is next. See [docs/execution-plan.md](docs/execution-plan.md) and [docs/project-plan.md](docs/project-plan.md).
 
 ## Repository layout
 
@@ -96,10 +96,10 @@ Prometheus runs in Docker and scrapes the API on the host, so start the API with
 `make run HOST=0.0.0.0`. It also scrapes the load-test stack on :8300.
 
 Everything is provisioned from `infra/observability/`: the datasource and four dashboards (API
-health, RAG, agents and cost, workers and security) under `grafana/`, and eight alert rules in
+health, RAG, agents and cost, workers and security) under `grafana/`, and nine alert rules in
 `prometheus/alerts.yml`:
 - API down, p95 above 5 s, 5xx above 5%;
-- queue backlog, ingestion failures, stale worker gauges;
+- queue backlog or unreadable queue, ingestion failures, stale worker gauges;
 - cost spike, repeated high-severity security events.
 
 Firing alerts show on Prometheus's Alerts page; no Alertmanager is configured. A unit test checks

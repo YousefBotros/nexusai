@@ -142,8 +142,9 @@ class StageClock:
 def set_worker_gauges(
     *, queue_depth: int | None, jobs_by_status: Mapping[str, int], failed_recent: int
 ) -> None:
-    if queue_depth is not None:
-        CELERY_QUEUE_DEPTH.set(queue_depth)
+    # An unreadable queue becomes NaN rather than keeping the last value, which would look
+    # current next to the fresh refresh timestamp (P8 review). The backlog panel then shows a gap.
+    CELERY_QUEUE_DEPTH.set(float("nan") if queue_depth is None else queue_depth)
     for status, count in jobs_by_status.items():
         INGESTION_JOBS.labels(status).set(count)
     INGESTION_FAILED_RECENT.set(failed_recent)
