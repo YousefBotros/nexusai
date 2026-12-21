@@ -1,0 +1,7 @@
+<div class="result result-{{ run.status }}">
+  <p class="status status-{{ run.status }}">{{ run.status | replace("_", " ") }}</p>
+  {% if run.reply %}<p class="text">{{ run.reply }}</p>{% endif %}
+  {% if run.status == "awaiting_approval" %}
+  <p class="muted">You'll find the outcome under Expenses once someone decides.</p>
+  {% endif %}
+</div>

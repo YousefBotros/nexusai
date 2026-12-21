@@ -26,6 +26,7 @@ dependencies = [
   "langgraph>=1.3.5",
   "langgraph-checkpoint-postgres>=3.3.0",
   "psycopg[binary]>=3.3.10",
+  "jinja2>=3.1",
 ]
 
 [dependency-groups]
@@ -57,7 +58,7 @@ select = ["E", "F", "I", "UP", "B", "SIM", "ASYNC"]
 [tool.mypy]
 python_version = "3.11"
 strict = true
-files = ["src", "scripts"]
+files = ["src", "scripts", "apps"]
 exclude = ["src/nexusai/db/migrations/"]
 ignore_missing_imports = true
 

@@ -30,6 +30,7 @@ from nexusai.db.models.conversation import Conversation, Message
 from nexusai.db.models.user import User
 from nexusai.db.repositories.agent import ApprovalRepository, WorkflowRunRepository
 from nexusai.db.repositories.conversation import ConversationRepository, MessageRepository
+from nexusai.db.repositories.unscoped import ExpiredApprovalLookup
 from nexusai.db.repositories.user import UserRepository
 from nexusai.security.guardrails.pii import redact
 from nexusai.services.audit import audit_entry
@@ -49,17 +50,30 @@ def _utcnow() -> datetime:
     return datetime.now(UTC)
 
 
-def may_approve(approver: Actor, requester: User) -> bool:
+def may_approve(approver: Actor, requester: User, level: str = "manager") -> bool:
     """Needs `workflow:approve` (manager, dept_admin, org_admin). Nobody approves their own
     request. An org admin may approve across the organization; anyone else only requests from
-    their own department."""
+    their own department.
+
+    `level` is the approval level the policy sets for a reimbursement's amount (P6-04): a
+    `head_of_department` claim needs the department's dept_admin (or an org admin), and an
+    `executive` claim needs an org admin."""
     if not approver.can(Permission.WORKFLOW_APPROVE):
         return False
     if approver.user_id == requester.id or approver.org_id != requester.org_id:
         return False
     if approver.is_org_admin:
         return True
+    if level == "executive" or (level == "head_of_department" and not approver.is_dept_admin):
+        return False
     return requester.department_id is not None and approver.department_id == requester.department_id
+
+
+def approval_level(approval: Approval) -> str:
+    """The level stored on the approval card; generic tool approvals are manager level."""
+    args = approval.action.get("args") if isinstance(approval.action, dict) else None
+    level = args.get("approval_level") if isinstance(args, dict) else None
+    return level if level in ("manager", "head_of_department", "executive") else "manager"
 
 
 class AgentRunService:
@@ -87,6 +101,7 @@ class AgentRunService:
         *,
         request_id: str | None = None,
         conversation_id: uuid.UUID | None = None,
+        receipt_text: str | None = None,
     ) -> WorkflowRun:
         """Start a run in one of the caller's conversations (a new one when none is given).
         Another user's conversation is reported as missing.
@@ -129,6 +144,7 @@ class AgentRunService:
             "request_id": request_id,
             "message": message,
             "history": history.to_state() if history is not None else [],
+            "receipt_text": receipt_text,
         }
         await self._advance(actor.org_id, run_id, state)
         return await self._load(actor.org_id, run_id)
@@ -148,7 +164,7 @@ class AgentRunService:
                 raise NotFoundError("Approval not found")
             run = await WorkflowRunRepository(session, actor.org_id).require(approval.run_id)
             requester = await UserRepository(session, actor.org_id).get(run.user_id)
-            if requester is None or not may_approve(actor, requester):
+            if requester is None or not may_approve(actor, requester, approval_level(approval)):
                 raise NotFoundError("Approval not found")
             expired = now >= _aware(approval.expires_at)
             status = (
@@ -180,9 +196,50 @@ class AgentRunService:
             )
             await session.commit()
             run_id = run.id
-        decision = "approved" if status is ApprovalStatus.APPROVED else "rejected"
-        await self._advance(actor.org_id, run_id, Command(resume={"decision": decision}))
+        resume = {
+            "decision": "approved" if status is ApprovalStatus.APPROVED else "rejected",
+            "decided_by": None if expired else str(actor.user_id),
+            "expired": expired,
+        }
+        await self._advance(actor.org_id, run_id, Command(resume=resume))
         return await self._load(actor.org_id, run_id)
+
+    async def expire_stale(self, *, limit: int = 100) -> int:
+        """Settle pending approvals past their deadline as expired and resume their runs as
+        rejected, so nothing waits forever (run periodically by the worker). Returns how many."""
+        now = self._clock()
+        async with self._sessions() as session:
+            stale = await ExpiredApprovalLookup(session).due(now, limit=limit)
+            batch = [(a.org_id, a.id, a.run_id, a.tool) for a in stale]
+        done = 0
+        for org_id, approval_id, run_id, tool in batch:
+            async with self._sessions() as session:
+                settled = await ApprovalRepository(session, org_id).settle(
+                    approval_id,
+                    status=ApprovalStatus.EXPIRED,
+                    decided_by=None,
+                    decided_at=now,
+                    reason=None,
+                )
+                if not settled:
+                    continue  # decided in the meantime
+                run = await WorkflowRunRepository(session, org_id).require(run_id)
+                run.status = RunStatus.RUNNING
+                session.add(
+                    audit_entry(
+                        org_id=org_id,
+                        actor_user_id=None,
+                        action="approval.decided",
+                        resource_type="approval",
+                        resource_id=approval_id,
+                        detail={"run_id": str(run_id), "tool": tool, "status": "expired"},
+                    )
+                )
+                await session.commit()
+            resume = {"decision": "rejected", "decided_by": None, "expired": True}
+            await self._advance(org_id, run_id, Command(resume=resume))
+            done += 1
+        return done
 
     # -- internals -------------------------------------------------------------------------
 
@@ -239,6 +296,9 @@ class AgentRunService:
             )
             run.status = RunStatus.AWAITING_APPROVAL
             run.intent = "workflow_request"
+            # The reimbursement path explains what it is waiting for (a fixed template).
+            if isinstance(pending.get("reply"), str):
+                run.reply = pending["reply"]
             session.add(
                 audit_entry(
                     org_id=org_id,
@@ -322,9 +382,11 @@ async def get_visible_run(session: AsyncSession, actor: Actor, run_id: uuid.UUID
         raise NotFoundError("Run not found")
     if run.user_id == actor.user_id:
         return run
-    has_approval = bool(await ApprovalRepository(session, actor.org_id).for_run(run.id))
+    approvals = await ApprovalRepository(session, actor.org_id).for_run(run.id)
     requester = await _requester(session, run)
-    if has_approval and requester is not None and may_approve(actor, requester):
+    if requester is not None and any(
+        may_approve(actor, requester, approval_level(a)) for a in approvals
+    ):
         return run
     raise NotFoundError("Run not found")
 
@@ -340,6 +402,6 @@ async def decidable_approvals(session: AsyncSession, actor: Actor) -> list[Appro
     for approval in pending:
         run = await runs.require(approval.run_id)
         requester = await users.get(run.user_id)
-        if requester is not None and may_approve(actor, requester):
+        if requester is not None and may_approve(actor, requester, approval_level(approval)):
             visible.append(approval)
     return visible

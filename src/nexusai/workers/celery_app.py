@@ -27,7 +27,17 @@ celery_app.conf.update(
         "dispatch-pending-ingestion-jobs": {
             "task": "nexusai.dispatch_pending_ingestion_jobs",
             "schedule": schedule(run_every=20.0),
-        }
+        },
+        # Approvals nobody decided in time (P6-05): settled as expired, runs end as rejected.
+        "expire-stale-approvals": {
+            "task": "nexusai.expire_stale_approvals",
+            "schedule": schedule(run_every=300.0),
+        },
+        # Submissions whose worker died mid-way (P6-05 review): carried on with the same key.
+        "recover-stalled-submissions": {
+            "task": "nexusai.recover_stalled_submissions",
+            "schedule": schedule(run_every=300.0),
+        },
     },
     timezone="UTC",
     enable_utc=True,

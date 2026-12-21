@@ -366,17 +366,17 @@ Request → classify → retrieve applicable policy → extract requirements
 ```
 
 **Tasks**
-- [ ] **Mock ERP service** (`apps/mock_erp`): create/get/cancel reimbursement, with auth, latency, and a configurable failure mode for testing.
-- [ ] **Structured extraction:** Pydantic schemas for expense request/receipt; extract from text, CSV, and PDF receipts; confidence + missing-field reporting.
-- [ ] **Business-rules engine:** deterministic Python rules (category limits from policy tables, per-diem, submission window, duplicate claim check). The LLM never decides eligibility.
-- [ ] **Approval flow:** approvals inbox for managers (`GET /approvals?status=pending`), decision endpoint, approver must be authorized *for that request's org/department*; approval expiry.
-- [ ] **Idempotent submission:** idempotency key per request so retries never double-submit.
-- [ ] **Execution tracking:** status machine (`draft → validated → pending_approval → approved → submitted → completed | rejected | failed`).
-- [ ] **Failure recovery:** if ERP fails after approval, retry with backoff; if still failing, mark `failed`, keep the approval, allow manual resume; no duplicate submissions.
-- [ ] **Audit:** every state transition, approval, and external call logged with actor and reason.
-- [ ] **Second workflow (Tier 2):** e.g., IT access request or leave request, to prove the framework is generic and not hard-coded to one process.
-- [ ] **UI:** Streamlit pages for chat, approvals inbox, workflow run viewer, and document management.
-- [ ] **Tests:** rule-engine unit tests (boundary values), end-to-end workflow tests with the mock ERP (happy path, rejection, ERP failure, duplicate submission, unauthorized approver).
+- [x] **Mock ERP service** (`apps/mock_erp`): create/get/cancel reimbursement, with auth, latency, and a configurable failure mode for testing. *(P6-01: also loses replies after storing, the case idempotency exists for.)*
+- [x] **Structured extraction:** Pydantic schemas for expense request/receipt; extract from text, CSV, and PDF receipts; confidence + missing-field reporting.
+- [x] **Business-rules engine:** deterministic Python rules (category limits from policy tables, per-diem, submission window, duplicate claim check). The LLM never decides eligibility. *(P6-04; each rule value carries its source sentence, AMD-042.)*
+- [x] **Approval flow:** approvals inbox for managers (`GET /approvals?status=pending`), decision endpoint, approver must be authorized *for that request's org/department*; approval expiry. *(`GET /approvals` lists pending ones; levels from the policy tiers; expiry swept by Celery beat, AMD-043.)*
+- [x] **Idempotent submission:** idempotency key per request so retries never double-submit.
+- [x] **Execution tracking:** status machine (`draft → validated → pending_approval → approved → submitted → completed | rejected | failed`).
+- [x] **Failure recovery:** if ERP fails after approval, retry with backoff; if still failing, mark `failed`, keep the approval, allow manual resume; no duplicate submissions.
+- [x] **Audit:** every state transition, approval, and external call logged with actor and reason.
+- [ ] **Second workflow (Tier 2):** e.g., IT access request or leave request, to prove the framework is generic and not hard-coded to one process. *(Not in the Phase 6 tickets; deferred.)*
+- [x] **UI:** Streamlit pages for chat, approvals inbox, workflow run viewer, and document management. *(Built with FastAPI + Jinja2 + HTMX instead, owner decision 2026-12-21; P6-06, AMD-044.)*
+- [x] **Tests:** rule-engine unit tests (boundary values), end-to-end workflow tests with the mock ERP (happy path, rejection, ERP failure, duplicate submission, unauthorized approver).
 
 **Exit criteria:** the full reimbursement scenario runs from a natural-language request to ERP submission after approval, with a complete audit trail and correct behavior on every failure path.
 
@@ -757,7 +757,7 @@ Cut in this order — each cut still leaves a coherent, defensible project:
 - [ ] Phase 3 — Advanced RAG
 - [x] Phase 4 — LangGraph Agent Orchestration
 - [x] Phase 5 — Enterprise Auth & AI Security
-- [ ] Phase 6 — Business Workflow Automation
+- [x] Phase 6 — Business Workflow Automation
 - [ ] Phase 7 — AI Evaluation & Testing
 - [ ] Phase 8 — Observability & Monitoring
 - [ ] Phase 9 — Reliability & Scalability

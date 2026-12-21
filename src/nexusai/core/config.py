@@ -84,6 +84,17 @@ class Settings(BaseSettings):
     max_zip_entries: int = 2000
     max_zip_uncompressed_bytes: int = 200 * 1024 * 1024
     max_zip_ratio: int = 100
+    # ERP submission (P6-05). The mock ERP (`make erp`) listens on :8100 with this dev key.
+    erp_base_url: str = "http://localhost:8100"
+    erp_api_key: str = "dev-erp-key"
+    erp_timeout_seconds: float = 10.0
+    # Attempts inside one submission before the request is parked as `failed` for manual resume.
+    erp_max_attempts: int = 3
+    erp_retry_base_seconds: float = 1.0
+    approval_ttl_hours: int = 24
+    # A submission untouched this long is taken to have lost its worker and is carried on by the
+    # recovery sweep. Well above one attempt (timeout) plus its backoff.
+    erp_stalled_after_minutes: int = 10
 
     @model_validator(mode="after")
     def _validate_secrets(self) -> "Settings":

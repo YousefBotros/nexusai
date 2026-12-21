@@ -7,7 +7,9 @@ from nexusai.api.v1 import (
     audit,
     auth,
     conversations,
+    departments,
     documents,
+    reimbursements,
     security_events,
     users,
 )
@@ -15,10 +17,12 @@ from nexusai.api.v1 import (
 api_router = APIRouter(dependencies=[Depends(enforce_rate_limit)])
 api_router.include_router(auth.router)
 api_router.include_router(users.router)
+api_router.include_router(departments.router)
 api_router.include_router(documents.router)
 api_router.include_router(answers.router)
 api_router.include_router(conversations.router)
 api_router.include_router(agent.runs_router)
 api_router.include_router(agent.approvals_router)
+api_router.include_router(reimbursements.router)
 api_router.include_router(audit.router)
 api_router.include_router(security_events.router)
