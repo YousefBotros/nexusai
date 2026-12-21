@@ -89,6 +89,25 @@ Set `METRICS_TOKEN` to require `Authorization: Bearer <token>` on scrapes; witho
 `/metrics` on the internal network. Labels never carry org or user ids. Metrics are per process,
 so run one API process per container.
 
+**Dashboards and alerts.** `make obs-up` starts Prometheus (http://localhost:9090) and Grafana
+(http://localhost:3000, user `admin`, password `GRAFANA_ADMIN_PASSWORD`, default
+`nexus-dev-only`). This is the compose profile `observability`; both UIs are bound to localhost.
+Prometheus runs in Docker and scrapes the API on the host, so start the API with
+`make run HOST=0.0.0.0`. It also scrapes the load-test stack on :8300.
+
+Everything is provisioned from `infra/observability/`: the datasource and four dashboards (API
+health, RAG, agents and cost, workers and security) under `grafana/`, and eight alert rules in
+`prometheus/alerts.yml`:
+- API down, p95 above 5 s, 5xx above 5%;
+- queue backlog, ingestion failures, stale worker gauges;
+- cost spike, repeated high-severity security events.
+
+Firing alerts show on Prometheus's Alerts page; no Alertmanager is configured. A unit test checks
+that every dashboard query and alert uses a metric the application exports.
+
+Checked on 2026-12-21 with the load stack on :8000: a Locust run filled every panel of the four
+dashboards, and stopping the API fired `NexusApiDown` after a minute.
+
 ## Evaluation (Phase 7)
 
 ```

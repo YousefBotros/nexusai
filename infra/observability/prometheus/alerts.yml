@@ -1,0 +1,67 @@
+# Alert rules (P8-04). Thresholds are first guesses for a single small deployment; tune them on
+# real traffic. Alerts are visible on Prometheus's /alerts page (no Alertmanager is configured).
+groups:
+  - name: nexusai-api
+    rules:
+      - alert: NexusApiDown
+        expr: up{job="nexusai-api"} == 0
+        for: 1m
+        labels: {severity: critical}
+        annotations:
+          summary: "The API is not answering /metrics"
+
+      - alert: NexusHighP95Latency
+        expr: >
+          histogram_quantile(0.95, sum by (le) (
+            rate(nexusai_http_request_duration_seconds_bucket{route!="/metrics"}[5m])
+          )) > 5
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "p95 request latency above 5 s for 5 minutes"
+
+      - alert: NexusHigh5xxRate
+        expr: >
+          sum by (job) (rate(nexusai_http_requests_total{status_class="5xx"}[5m]))
+          / sum by (job) (rate(nexusai_http_requests_total[5m])) > 0.05
+        for: 2m
+        labels: {severity: critical}
+        annotations:
+          summary: "More than 5% of requests fail with 5xx"
+
+  - name: nexusai-workers
+    rules:
+      - alert: NexusQueueBacklog
+        expr: nexusai_celery_queue_depth > 50
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: "More than 50 tasks waiting in the Celery queue for 10 minutes"
+
+      - alert: NexusIngestionFailures
+        expr: nexusai_ingestion_jobs_failed_recent > 3
+        labels: {severity: warning}
+        annotations:
+          summary: "More than 3 ingestion jobs failed in the last 15 minutes"
+
+      - alert: NexusWorkerGaugesStale
+        expr: time() - nexusai_worker_gauges_refreshed_timestamp_seconds > 120
+        for: 2m
+        labels: {severity: warning}
+        annotations:
+          summary: "Queue and ingestion gauges not refreshed for 2 minutes (Postgres down?)"
+
+  - name: nexusai-cost-security
+    rules:
+      - alert: NexusCostSpike
+        # USD per hour at the current price table; see GET /api/v1/usage/cost for per-org detail.
+        expr: sum(increase(nexusai_provider_cost_usd_total[1h])) > 5
+        labels: {severity: warning}
+        annotations:
+          summary: "Provider cost above $5 in the last hour"
+
+      - alert: NexusRepeatedSecurityEvents
+        expr: sum(increase(nexusai_security_events_total{severity="high"}[10m])) > 10
+        labels: {severity: warning}
+        annotations:
+          summary: "More than 10 high-severity security events in 10 minutes"
