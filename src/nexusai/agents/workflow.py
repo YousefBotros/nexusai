@@ -1,25 +1,178 @@
-"""The workflow subgraph (ADR-0010 decision 1): plan_workflow -> execute_steps.
+"""The workflow subgraph (ADR-0010 decisions 1, 4 and 6): plan_workflow -> run_step* -> finish.
 
-Placeholder until P4-05 adds the planner and executor.
+The validated plan lives in state and `run_step` executes exactly one step per pass, routing back
+through `_next` each time. That keeps execution resumable from a checkpoint after any step and
+lets an approval pause (P4-06) sit between steps without ever re-running finished ones.
+
+The final reply is composed here from the tools' typed outputs, never from model text.
 """
 
+import asyncio
+from collections.abc import Callable
 from typing import Any
 
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 
-from nexusai.agents.graph import AgentDeps, counted
+from nexusai.agents.graph import (
+    ABSTAIN_REPLY,
+    LOST_ACCESS_REPLY,
+    STEP_LIMIT_REPLY,
+    AgentDeps,
+    LostAccess,
+    Node,
+    counted,
+    tool_context,
+)
 from nexusai.agents.state import AgentState
+from nexusai.agents.tools.errors import ToolError
 
-WORKFLOW_UNAVAILABLE_REPLY = "I can't carry out actions yet."
+PLAN_REJECTED_REPLY = (
+    "I couldn't work out a safe way to do that, so nothing was done. Could you rephrase the "
+    "request?"
+)
+
+
+def _failed(reply: str) -> dict[str, Any]:
+    return {"reply": reply, "status": "failed", "citations": []}
+
+
+# -- reply composition -------------------------------------------------------------------------
+
+
+def _policy_summary(out: dict[str, Any]) -> str:
+    if not out["available"]:
+        return "Your organization has no expense policy on file."
+    if not out["categories"]:
+        return "No matching expense category was found in the expense policy."
+    lines = [f"Expense limits ({out['document_code']} v{out['version']}):"]
+    lines += [f"- {c['category']}: {c['rendered_limit']}" for c in out["categories"]]
+    return "\n".join(lines)
+
+
+def _profile_summary(out: dict[str, Any]) -> str:
+    department = out["department"] or "none"
+    roles = ", ".join(out["roles"]) or "none"
+    return f"{out['full_name']} ({out['email']}), department: {department}, roles: {roles}."
+
+
+def _search_summary(out: dict[str, Any]) -> str:
+    answer = out.get("answer")
+    return answer if out["status"] == "answered" and answer else ABSTAIN_REPLY
+
+
+_SUMMARIES: dict[str, Callable[[dict[str, Any]], str]] = {
+    "search_knowledge_base": _search_summary,
+    "get_policy_requirements": _policy_summary,
+    "get_employee_profile": _profile_summary,
+}
+
+
+def _summary(tool: str, out: dict[str, Any]) -> str:
+    formatter = _SUMMARIES.get(tool)
+    if formatter is not None:
+        return formatter(out)
+    message = out.get("message")
+    return message if isinstance(message, str) and message else f"Done: {tool}."
+
+
+def _completed_summaries(state: AgentState) -> list[str]:
+    results = state.get("step_results", {})
+    return [
+        _summary(step["tool"], results[step["id"]]["output"])
+        for step in state.get("plan", [])
+        if step["id"] in results
+    ]
+
+
+def _citations(state: AgentState) -> list[dict[str, Any]]:
+    results = state.get("step_results", {})
+    return [
+        citation
+        for step in state.get("plan", [])
+        if step["tool"] == "search_knowledge_base" and step["id"] in results
+        for citation in results[step["id"]]["output"].get("citations", [])
+    ]
+
+
+# -- nodes ---------------------------------------------------------------------------------------
+
+
+def _plan_workflow(deps: AgentDeps) -> Node:
+    async def plan_workflow(state: AgentState) -> dict[str, Any]:
+        result = deps.planner.plan(state["message"], deps.registry)
+        if not result.accepted:
+            return _failed(PLAN_REJECTED_REPLY)
+        return {
+            "plan": [step.to_state() for step in result.steps],
+            "next_step": 0,
+            "step_results": {},
+        }
+
+    return plan_workflow
+
+
+def _run_step(deps: AgentDeps) -> Node:
+    async def run_step(state: AgentState) -> dict[str, Any]:
+        step = state["plan"][state["next_step"]]
+        try:
+            ctx = await tool_context(deps, state)
+        except LostAccess:
+            return _failed(LOST_ACCESS_REPLY)
+        for attempt in range(1, deps.tool_attempts + 1):
+            try:
+                out = await deps.registry.invoke(step["tool"], step["args"], ctx)
+                break
+            except ToolError as exc:
+                if not exc.recoverable or attempt == deps.tool_attempts:
+                    done = _completed_summaries(state)
+                    stop = f"I couldn't finish your request: the step '{step['tool']}' failed."
+                    return _failed("\n\n".join([*done, stop]))
+                await asyncio.sleep(deps.tool_retry_backoff_s * attempt)
+        results = {
+            **state.get("step_results", {}),
+            step["id"]: {"tool": step["tool"], "output": out.model_dump(mode="json")},
+        }
+        return {"step_results": results, "next_step": state["next_step"] + 1}
+
+    return run_step
+
+
+async def finish(state: AgentState) -> dict[str, Any]:
+    return {
+        "reply": "\n\n".join(_completed_summaries(state)),
+        "status": "completed",
+        "citations": _citations(state),
+    }
+
+
+async def step_limit(state: AgentState) -> dict[str, Any]:
+    return _failed(STEP_LIMIT_REPLY)
+
+
+def _next(deps: AgentDeps) -> Callable[[AgentState], str]:
+    def route(state: AgentState) -> str:
+        if state.get("status"):
+            return END  # a node already ended the run (rejected plan or failed step)
+        if state["next_step"] >= len(state["plan"]):
+            return "finish"
+        if state.get("steps_taken", 0) >= deps.max_steps:
+            return "step_limit"
+        return "run_step"
+
+    return route
 
 
 def build_workflow_subgraph(deps: AgentDeps) -> CompiledStateGraph[Any, Any, Any, Any]:
-    async def plan_workflow(state: AgentState) -> dict[str, Any]:
-        return {"reply": WORKFLOW_UNAVAILABLE_REPLY, "status": "failed", "citations": []}
-
     g = StateGraph(AgentState)
-    g.add_node("plan_workflow", counted(plan_workflow))
+    g.add_node("plan_workflow", counted(_plan_workflow(deps)))
+    g.add_node("run_step", counted(_run_step(deps)))
+    g.add_node("finish", counted(finish))
+    g.add_node("step_limit", step_limit)
     g.add_edge(START, "plan_workflow")
-    g.add_edge("plan_workflow", END)
+    destinations = ["run_step", "finish", "step_limit", END]
+    g.add_conditional_edges("plan_workflow", _next(deps), destinations)
+    g.add_conditional_edges("run_step", _next(deps), destinations)
+    g.add_edge("finish", END)
+    g.add_edge("step_limit", END)
     return g.compile()

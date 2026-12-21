@@ -13,19 +13,22 @@ from nexusai.agents.graph import (
     LOST_ACCESS_REPLY,
     MAX_REPLY_CHARS,
     REFUSAL_REPLY,
-    AgentDeps,
     build_agent_graph,
     validate_output,
 )
-from nexusai.agents.intent import IntentClassifier
 from nexusai.agents.state import AgentState
-from nexusai.agents.tools.builtin import build_tool_registry
 from nexusai.db.models.audit import AuditLog
 from nexusai.db.models.user import User
 from nexusai.llm.base import LLMTimeout
-from nexusai.llm.fake import FakeLLM
-from nexusai.services.answers import AnswerResult, AnswerService, AnswerUnavailableError
-from tests.agents.fakes import ANSWERED, FakeAnswerService, Member, seed_member, seed_org
+from nexusai.services.answers import AnswerResult, AnswerUnavailableError
+from tests.agents.fakes import (
+    ANSWERED,
+    FakeAnswerService,
+    Member,
+    make_deps,
+    seed_member,
+    seed_org,
+)
 
 
 def intent(name: str, confidence: float = 0.9) -> str:
@@ -55,12 +58,7 @@ async def run(
     answers: FakeAnswerService | None = None,
     message: str = "What is the hotel limit?",
 ) -> dict[str, Any]:
-    service = answers or FakeAnswerService(ANSWERED)
-    deps = AgentDeps(
-        registry=build_tool_registry(answer_service=cast(AnswerService, service)),
-        classifier=IntentClassifier(FakeLLM(llm_script)),
-        session_factory=factory,
-    )
+    deps = make_deps(factory, llm_script, answers=answers)
     return cast(dict[str, Any], await build_agent_graph(deps).ainvoke(start(member, message)))
 
 

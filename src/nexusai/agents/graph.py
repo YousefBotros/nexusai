@@ -19,6 +19,7 @@ from langgraph.types import Checkpointer
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from nexusai.agents.intent import IntentClassifier
+from nexusai.agents.planner import WorkflowPlanner
 from nexusai.agents.state import FINAL_STATUSES, AgentState
 from nexusai.agents.tools.errors import ToolError
 from nexusai.agents.tools.registry import ToolContext, ToolRegistry
@@ -55,8 +56,12 @@ class Node(Protocol):
 class AgentDeps:
     registry: ToolRegistry
     classifier: IntentClassifier
+    planner: WorkflowPlanner
     session_factory: async_sessionmaker[AsyncSession]
     max_steps: int = DEFAULT_MAX_STEPS
+    # A recoverable tool error is retried; the backoff grows linearly with the attempt number.
+    tool_attempts: int = 2
+    tool_retry_backoff_s: float = 0.5
 
 
 class LostAccess(Exception):
