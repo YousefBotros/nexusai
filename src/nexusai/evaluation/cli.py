@@ -22,6 +22,7 @@ from nexusai.evaluation.dataset import load_golden
 from nexusai.evaluation.live import dense_search_fn, load_eval_context, require_section_metadata
 from nexusai.evaluation.runner import evaluate, write_report
 from nexusai.ingestion.embeddings import EmbeddingSettings, JinaEmbeddingClient
+from nexusai.observability.budget import configure_provider_budget
 from nexusai.rag.dense import DenseRetriever
 
 EXIT_NOT_CONFIGURED = 2
@@ -48,6 +49,7 @@ def dense_main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     settings = get_settings()
+    configure_provider_budget(settings)  # live runs count against the daily caps too
     if not settings.jina_api_key:
         print(
             "Live evaluation needs JINA_API_KEY. Nothing was measured and no report was written.",
