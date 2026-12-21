@@ -27,6 +27,33 @@ def test_the_checked_in_limits_match_the_source_policy_table(org_slug: str) -> N
     assert [(c.category, c.rendered_limit(), c.notes) for c in policy.categories] == expected
 
 
+def _paragraphs(path: Path) -> str:
+    return "\n".join(p.text for p in docx.Document(str(path)).paragraphs)
+
+
+@pytest.mark.parametrize("org_slug", ["acmebank", "telcoco"])
+def test_every_rule_value_is_quoted_from_the_source_policy(org_slug: str) -> None:
+    policy = load_expense_policy(org_slug)
+    assert policy is not None
+    text = _paragraphs(REPO_ROOT / policy.source_path)
+    rules = policy.rules
+
+    assert rules.receipt_required_over.source in text
+    assert f"over ${rules.receipt_required_over.amount}" in rules.receipt_required_over.source
+    assert rules.submission_window.source in text
+    assert f"within {rules.submission_window.days} days" in rules.submission_window.source
+    assert rules.approval_tiers.source in text
+    for tier in rules.approval_tiers.tiers:
+        if tier.up_to is not None:
+            assert f"${tier.up_to:,}" in rules.approval_tiers.source
+    if rules.per_diem is not None:
+        assert rules.per_diem.source in text
+        assert f"${rules.per_diem.amount}" in rules.per_diem.source
+    notes = {c.category: c.notes for c in policy.categories}
+    for category in rules.receipt_exempt_categories:
+        assert "no receipt" in notes[category].lower()
+
+
 def test_an_organization_without_a_policy_file_gets_none() -> None:
     assert load_expense_policy("noorg") is None
 

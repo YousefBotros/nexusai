@@ -1,7 +1,8 @@
 """Reimbursement requests, tenant-scoped (P6-02)."""
 
 import uuid
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
+from datetime import date
 from typing import Any
 
 from sqlalchemy import update
@@ -35,6 +36,20 @@ class ReimbursementRepository(TenantRepository[ReimbursementRequest]):
         )
         result = await self._session.execute(stmt)
         return bool(result.rowcount)  # type: ignore[attr-defined]
+
+    async def same_day_claims(
+        self, user_id: uuid.UUID, expense_date: date, *, exclude: uuid.UUID | None = None
+    ) -> Sequence[ReimbursementRequest]:
+        """The person's other claims for that date that are still alive (not rejected): the
+        input to the duplicate-claim rule."""
+        stmt = self._select().where(
+            ReimbursementRequest.user_id == user_id,
+            ReimbursementRequest.expense_date == expense_date,
+            ReimbursementRequest.status != ReimbursementStatus.REJECTED,
+        )
+        if exclude is not None:
+            stmt = stmt.where(ReimbursementRequest.id != exclude)
+        return (await self._session.scalars(stmt)).all()
 
     async def refresh(self, request: ReimbursementRequest) -> None:
         await self._session.refresh(request)
