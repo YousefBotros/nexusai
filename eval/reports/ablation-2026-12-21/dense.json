@@ -2,7 +2,7 @@
   "config": "dense",
   "label": "live",
   "embedder": "jina:jina-embeddings-v3:1024",
-  "created_at": "2026-12-21T00:57:43.110993+00:00",
+  "created_at": "2026-12-21T01:00:18.767186+00:00",
   "n_questions": 38,
   "summary": {
     "precision_at_5": {
@@ -26,8 +26,8 @@
       "ci95_high": 0.6467531064023176
     },
     "latency_ms": {
-      "p50": 381.960071001231,
-      "p95": 620.4517530022713
+      "p50": 391.24500599791645,
+      "p95": 572.0441150006081
     }
   },
   "questions": [
@@ -38,7 +38,7 @@
       "recall_at_5": 1.0,
       "reciprocal_rank": 1.0,
       "ndcg_at_10": 1.0,
-      "latency_ms": 637.3859519990219,
+      "latency_ms": 1236.460131000058,
       "top_document_ids": [
         "ACB-FIN-007",
         "ACB-FIN-006",
@@ -54,7 +54,7 @@
       "recall_at_5": 1.0,
       "reciprocal_rank": 0.25,
       "ndcg_at_10": 0.43067655807339306,
-      "latency_ms": 364.48987199764815,
+      "latency_ms": 456.1086119974789,
       "top_document_ids": [
         "ACB-FIN-007",
         "ACB-HR-005",
@@ -70,7 +70,7 @@
       "recall_at_5": 0.0,
       "reciprocal_rank": 0.14285714285714285,
       "ndcg_at_10": 0.3333333333333333,
-      "latency_ms": 424.1132679999282,
+      "latency_ms": 376.2803099998564,
       "top_document_ids": [
         "ACB-HR-004",
         "ACB-HR-004",
@@ -86,7 +86,7 @@
       "recall_at_5": 0.0,
       "reciprocal_rank": 0.0,
       "ndcg_at_10": 0.0,
-      "latency_ms": 381.5604720002739,
+      "latency_ms": 394.0222099990933,
       "top_document_ids": [
         "ACB-HR-016",
         "ACB-FIN-007",
@@ -102,7 +102,7 @@
       "recall_at_5": 0.0,
       "reciprocal_rank": 0.125,
       "ndcg_at_10": 0.31546487678572877,
-      "latency_ms": 372.36287199993967,
+      "latency_ms": 488.4923120007443,
       "top_document_ids": [
         "ACB-FIN-007",
         "ACB-FIN-007",
@@ -118,7 +118,7 @@
       "recall_at_5": 1.0,
       "reciprocal_rank": 0.5,
       "ndcg_at_10": 0.6309297535714575,
-      "latency_ms": 356.6594730000361,
+      "latency_ms": 459.0916120032489,
       "top_document_ids": [
         "ACB-FIN-007",
         "ACB-FIN-007",
@@ -134,7 +134,7 @@
       "recall_at_5": 1.0,
       "reciprocal_rank": 0.25,
       "ndcg_at_10": 0.43067655807339306,
-      "latency_ms": 400.55796900196583,
+      "latency_ms": 572.0441150006081,
       "top_document_ids": [
         "ACB-HR-007",
         "ACB-HR-006",
@@ -150,7 +150,7 @@
       "recall_at_5": 1.0,
       "reciprocal_rank": 0.5,
       "ndcg_at_10": 0.6309297535714575,
-      "latency_ms": 371.1180719983531,
+      "latency_ms": 378.63820900020073,
       "top_document_ids": [
         "ACB-HR-007",
         "ACB-HR-007",
@@ -166,7 +166,7 @@
       "recall_at_5": 1.0,
       "reciprocal_rank": 0.25,
       "ndcg_at_10": 0.43067655807339306,
-      "latency_ms": 365.47087299913983,
+      "latency_ms": 389.26220900248154,
       "top_document_ids": [
         "ACB-HR-007",
         "ACB-HR-006",
@@ -182,7 +182,7 @@
       "recall_at_5": 1.0,
       "reciprocal_rank": 0.3333333333333333,
       "ndcg_at_10": 0.5,
-      "latency_ms": 395.0854700015043,
+      "latency_ms": 384.0299059993413,
       "top_document_ids": [
         "ACB-HR-007",
         "ACB-HR-006",
@@ -198,7 +198,7 @@
       "recall_at_5": 1.0,
       "reciprocal_rank": 1.0,
       "ndcg_at_10": 1.0,
-      "latency_ms": 330.9013750003942,
+      "latency_ms": 378.48630599910393,
       "top_document_ids": [
         "ACB-FIN-011",
         "ACB-HR-005",
@@ -214,7 +214,7 @@
       "recall_at_5": 1.0,
       "reciprocal_rank": 0.5,
       "ndcg_at_10": 0.6309297535714575,
-      "latency_ms": 468.6789650004357,
+      "latency_ms": 409.5022069996048,
       "top_document_ids": [
         "ACB-FIN-011",
         "ACB-FIN-011",
@@ -230,7 +230,7 @@
       "recall_at_5": 1.0,
       "reciprocal_rank": 0.3333333333333333,
       "ndcg_at_10": 0.5,
-      "latency_ms": 371.75527199724456,
+      "latency_ms": 326.01350599725265,
       "top_document_ids": [
         "ACB-HR-005",
         "ACB-FIN-004",
@@ -246,7 +246,7 @@
       "recall_at_5": 1.0,
       "reciprocal_rank": 1.0,
       "ndcg_at_10": 1.0,
-      "latency_ms": 302.6371769992693,
+      "latency_ms": 380.5418060001102,
       "top_document_ids": [
         "ACB-FIN-004",
         "ACB-FIN-004",
@@ -262,7 +262,7 @@
       "recall_at_5": 1.0,
       "reciprocal_rank": 0.25,
       "ndcg_at_10": 0.43067655807339306,
-      "latency_ms": 371.50087199916015,
+      "latency_ms": 423.4812069989857,
       "top_document_ids": [
         "ACB-FIN-004",
         "ACB-FIN-007",
@@ -278,7 +278,7 @@
       "recall_at_5": 1.0,
       "reciprocal_rank": 0.3333333333333333,
       "ndcg_at_10": 0.5,
-      "latency_ms": 620.4517530022713,
+      "latency_ms": 385.8097060001455,
       "top_document_ids": [
         "ACB-FIN-004",
         "ACB-IT-016",
@@ -294,7 +294,7 @@
       "recall_at_5": 0.5,
       "reciprocal_rank": 1.0,
       "ndcg_at_10": 0.6131471927654584,
-      "latency_ms": 381.960071001231,
+      "latency_ms": 425.953607998963,
       "top_document_ids": [
         "ACB-FIN-004",
         "ACB-HR-005",
@@ -310,7 +310,7 @@
       "recall_at_5": 1.0,
       "reciprocal_rank": 0.25,
       "ndcg_at_10": 0.43067655807339306,
-      "latency_ms": 472.7845650013478,
+      "latency_ms": 374.57230599829927,
       "top_document_ids": [
         "ACB-HR-016",
         "ACB-HR-017",
@@ -326,7 +326,7 @@
       "recall_at_5": 0.0,
       "reciprocal_rank": 0.0,
       "ndcg_at_10": 0.0,
-      "latency_ms": 356.098355998256,
+      "latency_ms": 418.7561069993535,
       "top_document_ids": [
         "ACB-HR-016",
         "ACB-HR-017",
@@ -342,7 +342,7 @@
       "recall_at_5": 1.0,
       "reciprocal_rank": 0.3333333333333333,
       "ndcg_at_10": 0.8154648767857288,
-      "latency_ms": 473.811535997811,
+      "latency_ms": 422.2947069974907,
       "top_document_ids": [
         "TEL-FIN-006",
         "TEL-FIN-005",
@@ -358,7 +358,7 @@
       "recall_at_5": 0.0,
       "reciprocal_rank": 0.14285714285714285,
       "ndcg_at_10": 0.3333333333333333,
-      "latency_ms": 363.5139500001969,
+      "latency_ms": 378.17110600008164,
       "top_document_ids": [
         "TEL-HR-003",
         "TEL-FIN-005",
@@ -374,7 +374,7 @@
       "recall_at_5": 1.0,
       "reciprocal_rank": 0.5,
       "ndcg_at_10": 0.6309297535714575,
-      "latency_ms": 462.82603700092295,
+      "latency_ms": 360.77070600003935,
       "top_document_ids": [
         "TEL-FIN-005",
         "TEL-FIN-006",
@@ -390,7 +390,7 @@
       "recall_at_5": 0.0,
       "reciprocal_rank": 0.0,
       "ndcg_at_10": 0.0,
-      "latency_ms": 363.1764509991626,
+      "latency_ms": 400.10460700068506,
       "top_document_ids": [
         "TEL-HR-012",
         "TEL-FIN-014",
@@ -406,7 +406,7 @@
       "recall_at_5": 1.0,
       "reciprocal_rank": 0.25,
       "ndcg_at_10": 0.43067655807339306,
-      "latency_ms": 380.7067480011028,
+      "latency_ms": 391.24500599791645,
       "top_document_ids": [
         "TEL-IT-011",
         "TEL-FIN-014",
@@ -422,7 +422,7 @@
       "recall_at_5": 1.0,
       "reciprocal_rank": 1.0,
       "ndcg_at_10": 1.0,
-      "latency_ms": 392.400347001967,
+      "latency_ms": 435.301908000838,
       "top_document_ids": [
         "TEL-FIN-011",
         "TEL-HR-003",
@@ -438,7 +438,7 @@
       "recall_at_5": 1.0,
       "reciprocal_rank": 1.0,
       "ndcg_at_10": 1.0,
-      "latency_ms": 376.9072489994869,
+      "latency_ms": 388.8236059974588,
       "top_document_ids": [
         "TEL-HR-017",
         "TEL-HR-002",
@@ -454,7 +454,7 @@
       "recall_at_5": 1.0,
       "reciprocal_rank": 0.5,
       "ndcg_at_10": 0.6309297535714575,
-      "latency_ms": 359.3043510009011,
+      "latency_ms": 394.6962070003792,
       "top_document_ids": [
         "TEL-HR-017",
         "TEL-HR-017",
@@ -470,7 +470,7 @@
       "recall_at_5": 1.0,
       "reciprocal_rank": 0.5,
       "ndcg_at_10": 0.6309297535714575,
-      "latency_ms": 378.0774480001128,
+      "latency_ms": 385.4481059970567,
       "top_document_ids": [
         "TEL-IT-001",
         "TEL-IT-002",
@@ -486,7 +486,7 @@
       "recall_at_5": 0.0,
       "reciprocal_rank": 0.16666666666666666,
       "ndcg_at_10": 0.3562071871080222,
-      "latency_ms": 460.63613800288294,
+      "latency_ms": 393.92641100130277,
       "top_document_ids": [
         "TEL-HR-008",
         "TEL-IT-013",
@@ -502,7 +502,7 @@
       "recall_at_5": 0.0,
       "reciprocal_rank": 0.0,
       "ndcg_at_10": 0.0,
-      "latency_ms": 548.9293249993352,
+      "latency_ms": 385.46743800179684,
       "top_document_ids": [
         "TEL-IT-003",
         "TEL-HR-010",
@@ -518,7 +518,7 @@
       "recall_at_5": 1.0,
       "reciprocal_rank": 1.0,
       "ndcg_at_10": 1.0,
-      "latency_ms": 386.45764800094184,
+      "latency_ms": 375.3804379994108,
       "top_document_ids": [
         "TEL-IT-016",
         "TEL-IT-016",
@@ -534,7 +534,7 @@
       "recall_at_5": 1.0,
       "reciprocal_rank": 1.0,
       "ndcg_at_10": 1.0,
-      "latency_ms": 597.4146180014941,
+      "latency_ms": 340.65833299973747,
       "top_document_ids": [
         "TEL-IT-016",
         "TEL-IT-016",
@@ -550,7 +550,7 @@
       "recall_at_5": 1.0,
       "reciprocal_rank": 0.3333333333333333,
       "ndcg_at_10": 0.5,
-      "latency_ms": 437.2639409994008,
+      "latency_ms": 445.9776449984929,
       "top_document_ids": [
         "ACB-IT-009",
         "ACB-IT-008",
@@ -566,7 +566,7 @@
       "recall_at_5": 1.0,
       "reciprocal_rank": 0.5,
       "ndcg_at_10": 0.6309297535714575,
-      "latency_ms": 373.71094899935997,
+      "latency_ms": 449.8154450011498,
       "top_document_ids": [
         "ACB-IT-008",
         "ACB-IT-009",
@@ -582,7 +582,7 @@
       "recall_at_5": 1.0,
       "reciprocal_rank": 0.3333333333333333,
       "ndcg_at_10": 0.5,
-      "latency_ms": 511.6470310022123,
+      "latency_ms": 545.9710539980733,
       "top_document_ids": [
         "ACB-IT-007",
         "ACB-IT-007",
@@ -598,7 +598,7 @@
       "recall_at_5": 1.0,
       "reciprocal_rank": 1.0,
       "ndcg_at_10": 1.0,
-      "latency_ms": 412.52564400201663,
+      "latency_ms": 376.05873700158554,
       "top_document_ids": [
         "ACB-IT-007",
         "ACB-IT-016",
@@ -614,7 +614,7 @@
       "recall_at_5": 1.0,
       "reciprocal_rank": 0.5,
       "ndcg_at_10": 0.6309297535714575,
-      "latency_ms": 511.28393600083655,
+      "latency_ms": 398.86313999886625,
       "top_document_ids": [
         "TEL-HR-017",
         "TEL-IT-016",
@@ -630,7 +630,7 @@
       "recall_at_5": 0.0,
       "reciprocal_rank": 0.0,
       "ndcg_at_10": 0.0,
-      "latency_ms": 459.88159500120673,
+      "latency_ms": 376.8453379998391,
       "top_document_ids": [
         "ACB-HR-007",
         "ACB-HR-006",

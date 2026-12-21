@@ -1,0 +1,643 @@
+{
+  "config": "hybrid+multiquery",
+  "label": "live",
+  "embedder": "jina:jina-embeddings-v3:1024",
+  "created_at": "2026-12-21T01:03:41.605393+00:00",
+  "n_questions": 38,
+  "summary": {
+    "precision_at_5": {
+      "mean": 0.14736842105263165,
+      "ci95_low": 0.11578947368421055,
+      "ci95_high": 0.17894736842105272
+    },
+    "recall_at_5": {
+      "mean": 0.6973684210526315,
+      "ci95_low": 0.5526315789473685,
+      "ci95_high": 0.8421052631578947
+    },
+    "mrr": {
+      "mean": 0.5259398496240602,
+      "ci95_low": 0.3976190476190476,
+      "ci95_high": 0.6555137844611529
+    },
+    "ndcg_at_10": {
+      "mean": 0.6100172834443843,
+      "ci95_low": 0.4909857650025697,
+      "ci95_high": 0.7253221646914324
+    },
+    "latency_ms": {
+      "p50": 4943.674867001391,
+      "p95": 5350.259889000881
+    }
+  },
+  "questions": [
+    {
+      "id": "G001",
+      "organization": "AcmeBank",
+      "precision_at_5": 0.4,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "ndcg_at_10": 1.0,
+      "latency_ms": 2413.287310002488,
+      "top_document_ids": [
+        "ACB-FIN-007",
+        "ACB-FIN-006",
+        "ACB-FIN-007",
+        "ACB-FIN-007",
+        "ACB-HR-005"
+      ]
+    },
+    {
+      "id": "G002",
+      "organization": "AcmeBank",
+      "precision_at_5": 0.0,
+      "recall_at_5": 0.0,
+      "reciprocal_rank": 0.14285714285714285,
+      "ndcg_at_10": 0.3333333333333333,
+      "latency_ms": 4943.674867001391,
+      "top_document_ids": [
+        "ACB-FIN-007",
+        "ACB-HR-005",
+        "ACB-HR-005",
+        "ACB-FIN-002",
+        "ACB-IT-009"
+      ]
+    },
+    {
+      "id": "G003",
+      "organization": "AcmeBank",
+      "precision_at_5": 0.0,
+      "recall_at_5": 0.0,
+      "reciprocal_rank": 0.0,
+      "ndcg_at_10": 0.0,
+      "latency_ms": 5350.259889000881,
+      "top_document_ids": [
+        "ACB-HR-004",
+        "ACB-HR-016",
+        "ACB-HR-004",
+        "ACB-IT-003",
+        "ACB-HR-005"
+      ]
+    },
+    {
+      "id": "G004",
+      "organization": "AcmeBank",
+      "precision_at_5": 0.0,
+      "recall_at_5": 0.0,
+      "reciprocal_rank": 0.0,
+      "ndcg_at_10": 0.0,
+      "latency_ms": 4670.090290997905,
+      "top_document_ids": [
+        "ACB-HR-016",
+        "ACB-FIN-004",
+        "ACB-FIN-007",
+        "ACB-HR-004",
+        "ACB-FIN-006"
+      ]
+    },
+    {
+      "id": "G005",
+      "organization": "AcmeBank",
+      "precision_at_5": 0.0,
+      "recall_at_5": 0.0,
+      "reciprocal_rank": 0.1,
+      "ndcg_at_10": 0.2890648263178879,
+      "latency_ms": 4907.7945169992745,
+      "top_document_ids": [
+        "ACB-HR-002",
+        "ACB-FIN-007",
+        "ACB-HR-010",
+        "ACB-FIN-006",
+        "ACB-FIN-013"
+      ]
+    },
+    {
+      "id": "G006",
+      "organization": "AcmeBank",
+      "precision_at_5": 0.2,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 0.3333333333333333,
+      "ndcg_at_10": 0.5,
+      "latency_ms": 5191.953069999727,
+      "top_document_ids": [
+        "ACB-HR-005",
+        "ACB-FIN-007",
+        "ACB-FIN-007",
+        "ACB-FIN-016",
+        "ACB-FIN-006"
+      ]
+    },
+    {
+      "id": "G007",
+      "organization": "AcmeBank",
+      "precision_at_5": 0.2,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 0.5,
+      "ndcg_at_10": 0.6309297535714575,
+      "latency_ms": 5173.459120000189,
+      "top_document_ids": [
+        "ACB-HR-005",
+        "ACB-HR-007",
+        "ACB-HR-007",
+        "ACB-HR-006",
+        "ACB-HR-006"
+      ]
+    },
+    {
+      "id": "G008",
+      "organization": "AcmeBank",
+      "precision_at_5": 0.2,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 0.2,
+      "ndcg_at_10": 0.38685280723454163,
+      "latency_ms": 5346.485390000453,
+      "top_document_ids": [
+        "ACB-HR-007",
+        "ACB-HR-006",
+        "ACB-HR-006",
+        "ACB-HR-005",
+        "ACB-HR-007"
+      ]
+    },
+    {
+      "id": "G009",
+      "organization": "AcmeBank",
+      "precision_at_5": 0.2,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 0.25,
+      "ndcg_at_10": 0.43067655807339306,
+      "latency_ms": 4735.211689003336,
+      "top_document_ids": [
+        "ACB-HR-005",
+        "ACB-HR-007",
+        "ACB-HR-006",
+        "ACB-HR-007",
+        "ACB-HR-006"
+      ]
+    },
+    {
+      "id": "G010",
+      "organization": "AcmeBank",
+      "precision_at_5": 0.2,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "ndcg_at_10": 1.0,
+      "latency_ms": 4761.069613003201,
+      "top_document_ids": [
+        "ACB-HR-007",
+        "ACB-HR-005",
+        "ACB-HR-007",
+        "ACB-HR-006",
+        "ACB-HR-006"
+      ]
+    },
+    {
+      "id": "G011",
+      "organization": "AcmeBank",
+      "precision_at_5": 0.2,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "ndcg_at_10": 1.0,
+      "latency_ms": 4922.152759998426,
+      "top_document_ids": [
+        "ACB-FIN-011",
+        "ACB-FIN-011",
+        "ACB-HR-005",
+        "ACB-HR-002",
+        "ACB-HR-016"
+      ]
+    },
+    {
+      "id": "G012",
+      "organization": "AcmeBank",
+      "precision_at_5": 0.2,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 0.5,
+      "ndcg_at_10": 0.6309297535714575,
+      "latency_ms": 4917.383072999655,
+      "top_document_ids": [
+        "ACB-FIN-011",
+        "ACB-FIN-011",
+        "ACB-FIN-011",
+        "ACB-FIN-007",
+        "ACB-FIN-013"
+      ]
+    },
+    {
+      "id": "G013",
+      "organization": "AcmeBank",
+      "precision_at_5": 0.2,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "ndcg_at_10": 1.0,
+      "latency_ms": 4891.287744998408,
+      "top_document_ids": [
+        "ACB-FIN-011",
+        "ACB-HR-005",
+        "ACB-FIN-004",
+        "ACB-FIN-007",
+        "ACB-HR-005"
+      ]
+    },
+    {
+      "id": "G014",
+      "organization": "AcmeBank",
+      "precision_at_5": 0.2,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "ndcg_at_10": 1.0,
+      "latency_ms": 5254.308305997256,
+      "top_document_ids": [
+        "ACB-FIN-004",
+        "ACB-HR-007",
+        "ACB-FIN-004",
+        "ACB-HR-005",
+        "ACB-FIN-004"
+      ]
+    },
+    {
+      "id": "G015",
+      "organization": "AcmeBank",
+      "precision_at_5": 0.2,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 0.5,
+      "ndcg_at_10": 0.6309297535714575,
+      "latency_ms": 5079.955509998399,
+      "top_document_ids": [
+        "ACB-FIN-004",
+        "ACB-FIN-004",
+        "ACB-FIN-011",
+        "ACB-FIN-004",
+        "ACB-FIN-004"
+      ]
+    },
+    {
+      "id": "G016",
+      "organization": "AcmeBank",
+      "precision_at_5": 0.0,
+      "recall_at_5": 0.0,
+      "reciprocal_rank": 0.16666666666666666,
+      "ndcg_at_10": 0.3562071871080222,
+      "latency_ms": 4677.805723000347,
+      "top_document_ids": [
+        "ACB-FIN-004",
+        "ACB-HR-005",
+        "ACB-FIN-004",
+        "ACB-IT-016",
+        "ACB-HR-005"
+      ]
+    },
+    {
+      "id": "G017",
+      "organization": "AcmeBank",
+      "precision_at_5": 0.2,
+      "recall_at_5": 0.5,
+      "reciprocal_rank": 0.2,
+      "ndcg_at_10": 0.42177340954886444,
+      "latency_ms": 5124.658143999113,
+      "top_document_ids": [
+        "ACB-IT-012",
+        "ACB-HR-005",
+        "ACB-HR-017",
+        "ACB-FIN-010",
+        "ACB-FIN-004"
+      ]
+    },
+    {
+      "id": "G018",
+      "organization": "AcmeBank",
+      "precision_at_5": 0.2,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 0.2,
+      "ndcg_at_10": 0.38685280723454163,
+      "latency_ms": 5288.934265001444,
+      "top_document_ids": [
+        "ACB-HR-016",
+        "ACB-HR-017",
+        "ACB-HR-005",
+        "ACB-HR-016",
+        "ACB-HR-017"
+      ]
+    },
+    {
+      "id": "G019",
+      "organization": "AcmeBank",
+      "precision_at_5": 0.0,
+      "recall_at_5": 0.0,
+      "reciprocal_rank": 0.0,
+      "ndcg_at_10": 0.0,
+      "latency_ms": 4822.277347000636,
+      "top_document_ids": [
+        "ACB-HR-016",
+        "ACB-HR-016",
+        "ACB-HR-017",
+        "ACB-HR-004",
+        "ACB-FIN-003"
+      ]
+    },
+    {
+      "id": "G020",
+      "organization": "TelcoCo",
+      "precision_at_5": 0.2,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 0.25,
+      "ndcg_at_10": 0.43067655807339306,
+      "latency_ms": 5247.786984997219,
+      "top_document_ids": [
+        "TEL-FIN-006",
+        "TEL-FIN-005",
+        "TEL-FIN-007",
+        "TEL-FIN-006",
+        "TEL-FIN-005"
+      ]
+    },
+    {
+      "id": "G021",
+      "organization": "TelcoCo",
+      "precision_at_5": 0.0,
+      "recall_at_5": 0.0,
+      "reciprocal_rank": 0.0,
+      "ndcg_at_10": 0.0,
+      "latency_ms": 4657.7343009994365,
+      "top_document_ids": [
+        "TEL-FIN-005",
+        "TEL-HR-003",
+        "TEL-HR-013",
+        "TEL-FIN-006",
+        "TEL-IT-003"
+      ]
+    },
+    {
+      "id": "G022",
+      "organization": "TelcoCo",
+      "precision_at_5": 0.2,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 0.5,
+      "ndcg_at_10": 0.6309297535714575,
+      "latency_ms": 5060.320049000438,
+      "top_document_ids": [
+        "TEL-FIN-005",
+        "TEL-FIN-006",
+        "TEL-HR-013",
+        "TEL-FIN-007",
+        "TEL-HR-009"
+      ]
+    },
+    {
+      "id": "G023",
+      "organization": "TelcoCo",
+      "precision_at_5": 0.0,
+      "recall_at_5": 0.0,
+      "reciprocal_rank": 0.0,
+      "ndcg_at_10": 0.0,
+      "latency_ms": 4899.172958997951,
+      "top_document_ids": [
+        "TEL-FIN-012",
+        "TEL-HR-012",
+        "TEL-FIN-009",
+        "TEL-FIN-006",
+        "TEL-FIN-003"
+      ]
+    },
+    {
+      "id": "G024",
+      "organization": "TelcoCo",
+      "precision_at_5": 0.2,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 0.5,
+      "ndcg_at_10": 0.6309297535714575,
+      "latency_ms": 5049.215387000004,
+      "top_document_ids": [
+        "TEL-IT-011",
+        "TEL-FIN-011",
+        "TEL-FIN-014",
+        "TEL-HR-004",
+        "TEL-FIN-014"
+      ]
+    },
+    {
+      "id": "G025",
+      "organization": "TelcoCo",
+      "precision_at_5": 0.2,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "ndcg_at_10": 1.0,
+      "latency_ms": 5224.670750998484,
+      "top_document_ids": [
+        "TEL-FIN-011",
+        "TEL-HR-003",
+        "TEL-HR-013",
+        "TEL-FIN-011",
+        "TEL-FIN-006"
+      ]
+    },
+    {
+      "id": "G026",
+      "organization": "TelcoCo",
+      "precision_at_5": 0.2,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "ndcg_at_10": 1.0,
+      "latency_ms": 4594.025316000625,
+      "top_document_ids": [
+        "TEL-HR-017",
+        "TEL-HR-004",
+        "TEL-HR-002",
+        "TEL-HR-002",
+        "TEL-HR-001"
+      ]
+    },
+    {
+      "id": "G027",
+      "organization": "TelcoCo",
+      "precision_at_5": 0.2,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "ndcg_at_10": 1.0,
+      "latency_ms": 5094.798026002536,
+      "top_document_ids": [
+        "TEL-HR-017",
+        "TEL-HR-017",
+        "TEL-HR-017",
+        "TEL-HR-017",
+        "TEL-HR-003"
+      ]
+    },
+    {
+      "id": "G028",
+      "organization": "TelcoCo",
+      "precision_at_5": 0.2,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "ndcg_at_10": 1.0,
+      "latency_ms": 5224.648531002458,
+      "top_document_ids": [
+        "TEL-IT-002",
+        "TEL-IT-001",
+        "TEL-IT-001",
+        "TEL-IT-007",
+        "TEL-IT-009"
+      ]
+    },
+    {
+      "id": "G029",
+      "organization": "TelcoCo",
+      "precision_at_5": 0.2,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "ndcg_at_10": 1.0,
+      "latency_ms": 4978.549792002013,
+      "top_document_ids": [
+        "TEL-IT-002",
+        "TEL-HR-008",
+        "TEL-IT-001",
+        "TEL-FIN-003",
+        "TEL-FIN-011"
+      ]
+    },
+    {
+      "id": "G030",
+      "organization": "TelcoCo",
+      "precision_at_5": 0.0,
+      "recall_at_5": 0.0,
+      "reciprocal_rank": 0.0,
+      "ndcg_at_10": 0.0,
+      "latency_ms": 4861.508601999958,
+      "top_document_ids": [
+        "TEL-IT-003",
+        "TEL-IT-003",
+        "TEL-HR-010",
+        "TEL-IT-003",
+        "TEL-FIN-010"
+      ]
+    },
+    {
+      "id": "G031",
+      "organization": "TelcoCo",
+      "precision_at_5": 0.2,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "ndcg_at_10": 1.0,
+      "latency_ms": 4941.752463997545,
+      "top_document_ids": [
+        "TEL-IT-016",
+        "TEL-IT-016",
+        "TEL-IT-007",
+        "TEL-IT-006",
+        "TEL-IT-016"
+      ]
+    },
+    {
+      "id": "G032",
+      "organization": "TelcoCo",
+      "precision_at_5": 0.2,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "ndcg_at_10": 1.0,
+      "latency_ms": 4910.818824999296,
+      "top_document_ids": [
+        "TEL-IT-016",
+        "TEL-IT-006",
+        "TEL-IT-016",
+        "TEL-IT-007",
+        "TEL-HR-017"
+      ]
+    },
+    {
+      "id": "G033",
+      "organization": "AcmeBank",
+      "precision_at_5": 0.2,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "ndcg_at_10": 1.0,
+      "latency_ms": 5094.056430996716,
+      "top_document_ids": [
+        "ACB-IT-009",
+        "ACB-IT-009",
+        "ACB-IT-012",
+        "ACB-IT-016",
+        "ACB-IT-009"
+      ]
+    },
+    {
+      "id": "G034",
+      "organization": "AcmeBank",
+      "precision_at_5": 0.2,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 0.3333333333333333,
+      "ndcg_at_10": 0.5,
+      "latency_ms": 4961.712533997343,
+      "top_document_ids": [
+        "ACB-IT-012",
+        "ACB-IT-008",
+        "ACB-IT-009",
+        "ACB-IT-016",
+        "ACB-IT-011"
+      ]
+    },
+    {
+      "id": "G035",
+      "organization": "AcmeBank",
+      "precision_at_5": 0.0,
+      "recall_at_5": 0.0,
+      "reciprocal_rank": 0.14285714285714285,
+      "ndcg_at_10": 0.6343633289973145,
+      "latency_ms": 5620.430847000534,
+      "top_document_ids": [
+        "ACB-IT-007",
+        "ACB-IT-007",
+        "ACB-IT-016",
+        "ACB-IT-007",
+        "ACB-IT-012"
+      ]
+    },
+    {
+      "id": "G036",
+      "organization": "AcmeBank",
+      "precision_at_5": 0.2,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "ndcg_at_10": 1.0,
+      "latency_ms": 4313.332180998259,
+      "top_document_ids": [
+        "ACB-IT-007",
+        "ACB-IT-007",
+        "ACB-IT-016",
+        "ACB-HR-005",
+        "ACB-HR-017"
+      ]
+    },
+    {
+      "id": "G039",
+      "organization": "TelcoCo",
+      "precision_at_5": 0.2,
+      "recall_at_5": 1.0,
+      "reciprocal_rank": 1.0,
+      "ndcg_at_10": 1.0,
+      "latency_ms": 5247.386302999075,
+      "top_document_ids": [
+        "TEL-IT-016",
+        "TEL-FIN-002",
+        "TEL-HR-017",
+        "TEL-HR-017",
+        "TEL-IT-009"
+      ]
+    },
+    {
+      "id": "G040",
+      "organization": "AcmeBank",
+      "precision_at_5": 0.0,
+      "recall_at_5": 0.0,
+      "reciprocal_rank": 0.16666666666666666,
+      "ndcg_at_10": 0.3562071871080222,
+      "latency_ms": 4848.805885001639,
+      "top_document_ids": [
+        "ACB-HR-005",
+        "ACB-HR-007",
+        "ACB-HR-006",
+        "ACB-HR-005",
+        "ACB-HR-017"
+      ]
+    }
+  ]
+}

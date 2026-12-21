@@ -56,8 +56,8 @@ class Settings(BaseSettings):
     gemini_api_key: str = ""
     gemini_model: str = "gemini-3.5-flash-lite"
     llm_timeout_seconds: float = 20.0
-    # Left empty on purpose: the reranker model name must be confirmed in Jina's documentation.
-    jina_rerank_model: str = ""
+    # Confirmed live (P3-06); the default pipeline is hybrid + rerank (ADR-0020).
+    jina_rerank_model: str = "jina-reranker-v2-base-multilingual"
     rerank_candidates: int = 30
     rerank_top_k: int = 8
     # Multi-query retrieval (P3-03). Off by default: retrieval is unchanged until this is enabled.
@@ -71,7 +71,7 @@ class Settings(BaseSettings):
     qdrant_collection: str = "nexusai_documents"
     # Hybrid (dense + sparse, IDF) collection. The answer path reads only this collection.
     qdrant_hybrid_collection: str = "nexusai_documents_v2"
-    chunking_strategy: str = "recursive"
+    chunking_strategy: str = "structure"
     max_zip_entries: int = 2000
     max_zip_uncompressed_bytes: int = 200 * 1024 * 1024
     max_zip_ratio: int = 100

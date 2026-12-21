@@ -4,7 +4,7 @@ Enterprise intelligence and agentic workflow platform: document intelligence,
 advanced RAG with citations, LangGraph agents with human approval, multi-tenant
 security, evaluation, observability, and cloud deployment.
 
-**Status:** Phase 2, Tasks 1-2 (document identity, versions, supersession and access schema). See [docs/project-plan.md](docs/project-plan.md) for the full plan.
+**Status:** Phases 0–3 complete (advanced RAG: hybrid retrieval, reranking, conversations, streaming, ablation). Phase 4 (LangGraph agents) is next. See [docs/execution-plan.md](docs/execution-plan.md) and [docs/project-plan.md](docs/project-plan.md).
 
 ## Repository layout
 
