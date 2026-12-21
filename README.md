@@ -4,7 +4,7 @@ Enterprise intelligence and agentic workflow platform: document intelligence,
 advanced RAG with citations, LangGraph agents with human approval, multi-tenant
 security, evaluation, observability, and cloud deployment.
 
-**Status:** Phases 0–4 complete (advanced RAG; a LangGraph agent with validated intent routing, audited tools, planned workflows, human approval of sensitive steps, Postgres checkpoints and conversation memory). Phase 5 (auth, RBAC and AI security) is next. See [docs/execution-plan.md](docs/execution-plan.md) and [docs/project-plan.md](docs/project-plan.md).
+**Status:** Phases 0–5 complete (advanced RAG; a LangGraph agent with validated intent routing, audited tools, planned workflows, human approval of sensitive steps, Postgres checkpoints and conversation memory). Phase 5 (token lifecycle, permissions, rate limits, audit, guardrails and security test suites) is complete; see [docs/reports/security-report.md](docs/reports/security-report.md). Phase 6 is next. See [docs/execution-plan.md](docs/execution-plan.md) and [docs/project-plan.md](docs/project-plan.md).
 
 ## Repository layout
 
@@ -52,7 +52,10 @@ Run `make help` for all targets. Architecture decisions live in [docs/adr/](docs
 
 Defaults for every upload: access `NEEDS_REVIEW`, lifecycle `UNDETERMINED`, nothing searchable.
 Files are stored under `STORAGE_ROOT`. Limits are set with `MAX_UPLOAD_BYTES` and the `MAX_ZIP_*` variables.
-Permissions are temporary until Phase 5 RBAC (AMD-013).
+Who can call which endpoint comes from the role → permission matrix (AMD-033). These routes need
+`documents:write` (org_admin, dept_admin), and classification needs `documents:classify`
+(org_admin). The table also shows each role's data scope. Request bodies other than uploads are
+capped by `MAX_JSON_BODY_BYTES` (64 KiB; 413 `payload_too_large`).
 
 ## Agent API (Phase 4)
 
@@ -72,10 +75,14 @@ the LangGraph Postgres checkpointer and survive restarts. Design: ADR-0010, ADR-
 | Endpoint | Purpose |
 |----------|---------|
 | `POST /api/v1/auth/register` | Create an organization + its first `org_admin` |
-| `POST /api/v1/auth/token` | OAuth2 password login → JWT (`sub`, `org_id`, `roles`) |
+| `POST /api/v1/auth/token` | OAuth2 password login → short-lived JWT (`sub`, `org_id`, `jti`) + opaque refresh token |
+| `POST /api/v1/auth/refresh` | Rotate the refresh token; reusing a spent one revokes its whole family |
+| `POST /api/v1/auth/logout` | Revoke the access token (Redis, by `jti`) and optionally the refresh family |
 | `GET /api/v1/auth/me` | Current user |
-| `GET /api/v1/users` | Paginated users of the caller's org (`org_admin`, `auditor`) |
-| `POST /api/v1/users` | Add a user to the caller's org (`org_admin`) |
+| `GET /api/v1/users` | Paginated users of the caller's org (`users:read`: `org_admin`, `auditor`) |
+| `POST /api/v1/users` | Add a user to the caller's org (`users:manage`: `org_admin`) |
+| `GET /api/v1/audit-logs` | The org's append-only audit log, newest first, filterable (`audit:read`: `org_admin`, `auditor`) |
+| `GET /api/v1/security-events` | Refused inputs, PII redactions, withheld replies and limiter outages for the org (`audit:read`) |
 | `GET /health/live`, `GET /health/ready` | Liveness / readiness (Postgres, Redis, Qdrant) |
 
 

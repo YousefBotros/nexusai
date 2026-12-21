@@ -3,6 +3,7 @@
 from nexusai.db.models.access import DocumentAcl
 from nexusai.db.models.agent import Approval, WorkflowRun, WorkflowStep
 from nexusai.db.models.audit import AuditLog
+from nexusai.db.models.auth import RefreshToken
 from nexusai.db.models.conversation import Conversation, Message
 from nexusai.db.models.document import (
     Document,
@@ -11,7 +12,8 @@ from nexusai.db.models.document import (
     IngestionJob,
 )
 from nexusai.db.models.organization import Department, Organization
-from nexusai.db.models.user import Role, User, UserRole
+from nexusai.db.models.security import SecurityEvent
+from nexusai.db.models.user import Permission, Role, RolePermission, User, UserRole
 
 __all__ = [
     "Approval",
@@ -25,7 +27,11 @@ __all__ = [
     "IngestionJob",
     "Message",
     "Organization",
+    "Permission",
+    "RefreshToken",
     "Role",
+    "RolePermission",
+    "SecurityEvent",
     "User",
     "UserRole",
     "WorkflowRun",

@@ -178,7 +178,7 @@ async def test_a_fatal_failure_is_not_retried(
             input_model=_NoArgs,
             output_model=_NoArgs,
             risk=Risk.READ,
-            required_roles=None,
+            required_permission=None,
             handler=handler,
         )
     )

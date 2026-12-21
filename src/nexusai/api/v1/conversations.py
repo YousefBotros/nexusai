@@ -9,7 +9,8 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
-from nexusai.api.deps import PrincipalDep, SessionDep
+from nexusai.api.deps import SessionDep
+from nexusai.api.v1.answers import ChatUser
 from nexusai.core.exceptions import NotFoundError
 from nexusai.core.pagination import Page, PageParams, page_params
 from nexusai.db.repositories.conversation import ConversationRepository, MessageRepository
@@ -36,7 +37,7 @@ class ConversationDetailOut(ConversationOut):
 
 @router.get("", response_model=Page[ConversationOut], summary="List your conversations")
 async def list_conversations(
-    principal: PrincipalDep,
+    principal: ChatUser,
     session: SessionDep,
     params: Annotated[PageParams, Depends(page_params)],
 ) -> Page[ConversationOut]:
@@ -51,7 +52,7 @@ async def list_conversations(
     "/{conversation_id}", response_model=ConversationDetailOut, summary="Read one conversation"
 )
 async def get_conversation(
-    conversation_id: uuid.UUID, principal: PrincipalDep, session: SessionDep
+    conversation_id: uuid.UUID, principal: ChatUser, session: SessionDep
 ) -> ConversationDetailOut:
     conversation = await ConversationRepository(session, principal.org_id).get_for_user(
         conversation_id, principal.user_id

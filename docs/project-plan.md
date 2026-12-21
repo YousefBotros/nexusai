@@ -320,29 +320,29 @@ Upload → Store file → Create document/version/job → [Celery]
 **Goal:** Prove that users cannot see or do anything outside their permissions — and that malicious inputs cannot change that.
 
 ### 5A. Identity & Access
-- [ ] **OAuth 2.0 + JWT:** token endpoint, short-lived access tokens, refresh tokens (rotation + revocation list in Redis), secure cookie/session handling for the UI.
+- [x] **OAuth 2.0 + JWT:** token endpoint, short-lived access tokens, refresh tokens (rotation + revocation list in Redis), secure cookie/session handling for the UI. *(Done for the API: OAuth2 password grant, 15-minute access tokens with `jti`, rotating refresh tokens with reuse detection, revocation list in Redis (P5-03, AMD-034). UI cookie handling moves to the UI phase.)*
 - [ ] *(Tier 3)* Login through an external IdP (Google OIDC or Keycloak).
-- [ ] **RBAC:** roles → permissions matrix (see Appendix A); permission checks via a dependency/decorator (`require("documents:read")`).
-- [ ] **Scopes:** organization → department → document ACL. A `RetrievalScope` is built **once per request from verified claims** and is the only thing allowed to construct Qdrant filters and DB queries.
-- [ ] **Document-level authorization:** ACL fields in Postgres *and* in Qdrant payloads; enforced **before retrieval** (filter), never by post-filtering generated text.
-- [ ] **Tool authorization:** every tool call checks the caller's permission and the tool's risk level before execution.
-- [ ] **User/role management APIs** (admin only).
-- [ ] **Rate limiting:** Redis sliding-window limits per user/org/endpoint; stricter on chat and upload.
-- [ ] **Audit trail:** append-only `audit_logs` for auth events, document access, permission changes, tool executions, approvals.
+- [x] **RBAC:** roles → permissions matrix (see Appendix A); permission checks via a dependency/decorator (`require("documents:read")`). *(P5-02, AMD-033.)*
+- [x] **Scopes:** organization → department → document ACL. A `RetrievalScope` is built **once per request from verified claims** and is the only thing allowed to construct Qdrant filters and DB queries. *(`RetrievalScope` from `resolve_scope`; ADR-0012 Phase 5 update.)*
+- [x] **Document-level authorization:** ACL fields in Postgres *and* in Qdrant payloads; enforced **before retrieval** (filter), never by post-filtering generated text. *(Enforced before retrieval. ACLs live only in Postgres, not in Qdrant payloads, by design: ADR-0012.)*
+- [x] **Tool authorization:** every tool call checks the caller's permission and the tool's risk level before execution. *(Per-tool `required_permission` plus risk level and approval gate.)*
+- [x] **User/role management APIs** (admin only). *(`users:read` / `users:manage`.)*
+- [x] **Rate limiting:** Redis sliding-window limits per user/org/endpoint; stricter on chat and upload. *(P5-04, ADR-0021.)*
+- [x] **Audit trail:** append-only `audit_logs` for auth events, document access, permission changes, tool executions, approvals. *(P5-05, AMD-035; DB-level trigger deferred to Phase 9.)*
 - [ ] *(Tier 3)* Postgres Row-Level Security as defense-in-depth.
 
 ### 5B. AI Guardrails (layered)
-- [ ] **Input layer:** length/format validation, encoding checks, prompt-injection detection (heuristics + a lightweight classifier/LLM check), PII detection (e.g., Presidio), content-safety check.
-- [ ] **Retrieval layer:** treat retrieved text strictly as *data* (clear delimiters, instruction hierarchy in the system prompt); scan chunks for **indirect injection** at ingestion and at retrieval time.
-- [ ] **Output layer:** PII redaction, groundedness/citation check, schema validation, policy check for disallowed content.
-- [ ] **Action layer (most important):** deterministic tool allowlist + RBAC + schema validation + approval gates. Even a *fully successful* injection must not be able to trigger an unauthorized action, because authorization never depends on the model's judgment.
-- [ ] **Security events:** log every blocked/flagged event with type, severity, user, org, and request ID.
+- [x] **Input layer:** length/format validation, encoding checks, prompt-injection detection (heuristics + a lightweight classifier/LLM check), PII detection (e.g., Presidio), content-safety check. *(Heuristics and regex/Luhn PII; no LLM classifier or Presidio (AMD-036, ADR-0013). No separate content-safety classifier.)*
+- [x] **Retrieval layer:** treat retrieved text strictly as *data* (clear delimiters, instruction hierarchy in the system prompt); scan chunks for **indirect injection** at ingestion and at retrieval time. *(P5-07, AMD-037.)*
+- [x] **Output layer:** PII redaction, groundedness/citation check, schema validation, policy check for disallowed content. *(P5-06; images removed from replies (P5-09).)*
+- [x] **Action layer (most important):** deterministic tool allowlist + RBAC + schema validation + approval gates. Even a *fully successful* injection must not be able to trigger an unauthorized action, because authorization never depends on the model's judgment. *(Proven by the P5-09 suite: 0 of 57 with guardrails off; `docs/reports/security-report.md`.)*
+- [x] **Security events:** log every blocked/flagged event with type, severity, user, org, and request ID. *(`security_events`, `GET /security-events`.)*
 
 ### 5C. Security Test Suites
-- [ ] **Tenant isolation tests:** automated tests for every endpoint and retrieval path (A can't read B's documents, conversations, runs, approvals).
-- [ ] **Authorization tests:** each role × each endpoint matrix.
-- [ ] **Prompt-injection suite:** 50+ curated attacks (direct, indirect-in-document, tool-hijack, data-exfiltration, role-play jailbreaks); record block rate and — critically — *unauthorized actions executed = 0*.
-- [ ] **Abuse tests:** oversized files, malformed JWTs, replayed/expired tokens, rate-limit bypass attempts.
+- [x] **Tenant isolation tests:** automated tests for every endpoint and retrieval path (A can't read B's documents, conversations, runs, approvals). *(`tests/security/test_cross_tenant.py`.)*
+- [x] **Authorization tests:** each role × each endpoint matrix. *(`tests/security/test_role_matrix.py`.)*
+- [x] **Prompt-injection suite:** 50+ curated attacks (direct, indirect-in-document, tool-hijack, data-exfiltration, role-play jailbreaks); record block rate and — critically — *unauthorized actions executed = 0*. *(57 attacks; block rate 24/57 against a compromised model; live run pending cost approval.)*
+- [x] **Abuse tests:** oversized files, malformed JWTs, replayed/expired tokens, rate-limit bypass attempts. *(`tests/security/test_abuse.py`; JSON body cap added, AMD-038.)*
 
 **Exit criteria:** zero cross-tenant leaks across the test suite; injection suite report generated; every sensitive tool is unreachable without both permission and approval.
 
@@ -756,7 +756,7 @@ Cut in this order — each cut still leaves a coherent, defensible project:
 - [ ] Phase 2 — Document Ingestion & Processing
 - [ ] Phase 3 — Advanced RAG
 - [x] Phase 4 — LangGraph Agent Orchestration
-- [ ] Phase 5 — Enterprise Auth & AI Security
+- [x] Phase 5 — Enterprise Auth & AI Security
 - [ ] Phase 6 — Business Workflow Automation
 - [ ] Phase 7 — AI Evaluation & Testing
 - [ ] Phase 8 — Observability & Monitoring

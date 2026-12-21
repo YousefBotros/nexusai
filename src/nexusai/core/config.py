@@ -1,5 +1,6 @@
 from enum import StrEnum
 from functools import lru_cache
+from typing import Literal
 
 from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -37,12 +38,20 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     jwt_issuer: str = "nexusai"
     jwt_access_ttl_minutes: int = 15
+    jwt_refresh_ttl_days: int = 14
+    # Where revoked access-token ids (P5-03) and rate-limit windows (P5-04) live. "memory" is for
+    # tests and single-process dev only: it is not shared between workers and is refused in prod.
+    security_state_backend: Literal["redis", "memory"] = "redis"
+    rate_limit_enabled: bool = True
 
     health_check_timeout_seconds: float = 2.0
 
     # Document ingestion (Phase 2)
     storage_root: str = "./storage"
     max_upload_bytes: int = 25 * 1024 * 1024
+    # Every other request body (JSON, forms). The largest real one is a question or message of a
+    # few KB; uploads are capped by max_upload_bytes instead.
+    max_json_body_bytes: int = 64 * 1024
     ingestion_lease_seconds: int = 300
     ingestion_max_attempts: int = 5
     ingestion_retry_base_seconds: int = 30
@@ -81,6 +90,8 @@ class Settings(BaseSettings):
         if self.app_env is Environment.PROD:
             if len(self.jwt_secret_key) < 32:
                 raise ValueError("JWT_SECRET_KEY must be set (>= 32 chars) when APP_ENV=prod")
+            if self.security_state_backend != "redis":
+                raise ValueError("SECURITY_STATE_BACKEND must be redis when APP_ENV=prod")
         elif not self.jwt_secret_key:
             self.jwt_secret_key = _DEV_JWT_SECRET
         return self

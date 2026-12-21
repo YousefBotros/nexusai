@@ -1,7 +1,7 @@
 # ADR-0012: Fail-closed document authorization, resolved in Postgres
 
 - **Status:** Accepted
-- **Phase:** 2 (interim rules; full RBAC and guardrails in Phase 5)
+- **Phase:** 2; updated in Phase 5 (P5-10)
 - **Date:** 2026-12-03
 - **Plan reference:** ADR backlog item #12 (authorization model: RBAC + document ACL, and where enforced)
 
@@ -57,3 +57,32 @@ named recipients").
 - Grants do not yet record a time window (for example, a temporary grant expires). Possible Phase 5 work.
 - Rules are implemented in `nexusai.services.access` and covered by tests on the real manifest and
   on synthetic tenants.
+
+## Phase 5 update (2026-12-21)
+What Phase 5 changed in this model, and what it decided not to change:
+
+1. **A permission gate before the document rules.** Roles now carry permissions (P5-02, AMD-033).
+   `resolve_scope` returns an empty scope when the user's roles lack `documents:read`, before any
+   access level or grant is checked. All five roles hold it today. The gate exists so a future
+   role without it (for example a service account) fails closed instead of inheriting the
+   access-level rules.
+2. **Roles and permissions are read from Postgres on every request** (P5-01), not only during
+   resolution. The token carries identity only, so removing a role takes effect on the next
+   request.
+3. **Model output cannot widen the scope.** The scope is resolved before retrieval and passed to
+   the store as a filter. Citations are kept only when their chunk id was in the retrieved set.
+   The P5-09 suite (`docs/reports/security-report.md`) runs a model that forges citations to
+   restricted and cross-tenant chunks; none of their text reached a prompt or a response, and
+   widening the scope in a deliberately broken build made the suite fail.
+4. **`ALL_EMPLOYEES` across departments (AMD-003): kept.** Phase 5 revisited it, as planned. The
+   access level is the document's own label, and in the corpus it means every employee.
+   Department-limited documents use `ROLE_RESTRICTED` or `NAMED_RESTRICTED` with department or
+   role grants. Narrowing `ALL_EMPLOYEES` to the owning department would hide company-wide
+   policies, such as travel and expenses, from most of the people they apply to. The owner can
+   still reverse this; it would be a one-line change in `nexusai.services.access`, plus its tests.
+5. **Still deferred.**
+   - Postgres row-level security as a second line of defence is a Tier 3 deferral (AMD-025).
+     Tenant isolation rests on `TenantRepository` and the cross-tenant suite in
+     `tests/security/`.
+   - Time-limited grants were not built.
+   - Caching the visibility set remains Phase 9 work.

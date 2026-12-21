@@ -23,7 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from nexusai.agents.graph import FAILURE_REPLY, STEP_LIMIT_REPLY
 from nexusai.agents.memory import ConversationMemory
 from nexusai.agents.state import AgentState
-from nexusai.core.constants import RoleName
+from nexusai.core.constants import Permission
 from nexusai.core.exceptions import ConflictError, NotFoundError
 from nexusai.db.models.agent import Approval, ApprovalStatus, RunStatus, WorkflowRun
 from nexusai.db.models.conversation import Conversation, Message
@@ -31,6 +31,8 @@ from nexusai.db.models.user import User
 from nexusai.db.repositories.agent import ApprovalRepository, WorkflowRunRepository
 from nexusai.db.repositories.conversation import ConversationRepository, MessageRepository
 from nexusai.db.repositories.user import UserRepository
+from nexusai.security.guardrails.pii import redact
+from nexusai.services.audit import audit_entry
 from nexusai.services.documents import Actor
 
 logger = logging.getLogger(__name__)
@@ -48,17 +50,16 @@ def _utcnow() -> datetime:
 
 
 def may_approve(approver: Actor, requester: User) -> bool:
-    """Nobody approves their own request. An org admin may approve any request in the org; a
-    manager only requests from their own department."""
+    """Needs `workflow:approve` (manager, dept_admin, org_admin). Nobody approves their own
+    request. An org admin may approve across the organization; anyone else only requests from
+    their own department."""
+    if not approver.can(Permission.WORKFLOW_APPROVE):
+        return False
     if approver.user_id == requester.id or approver.org_id != requester.org_id:
         return False
     if approver.is_org_admin:
         return True
-    return (
-        RoleName.MANAGER.value in approver.roles
-        and requester.department_id is not None
-        and approver.department_id == requester.department_id
-    )
+    return requester.department_id is not None and approver.department_id == requester.department_id
 
 
 class AgentRunService:
@@ -88,12 +89,17 @@ class AgentRunService:
         conversation_id: uuid.UUID | None = None,
     ) -> WorkflowRun:
         """Start a run in one of the caller's conversations (a new one when none is given).
-        Another user's conversation is reported as missing."""
+        Another user's conversation is reported as missing.
+
+        Only a PII-redacted copy of the message is stored (run, conversation title, and the
+        history later runs send to the model). The graph gets the original, so `guard_input`
+        makes the screening decision and records it (P5-06)."""
+        stored = redact(message).text
         async with self._sessions() as session:
             conversations = ConversationRepository(session, actor.org_id)
             if conversation_id is None:
                 conversation = await conversations.add(
-                    Conversation(user_id=actor.user_id, title=message.strip()[:TITLE_CHARS])
+                    Conversation(user_id=actor.user_id, title=stored.strip()[:TITLE_CHARS])
                 )
             else:
                 found = await conversations.get_for_user(conversation_id, actor.user_id)
@@ -105,7 +111,7 @@ class AgentRunService:
                 user_id=actor.user_id,
                 conversation_id=conversation.id,
                 status=RunStatus.RUNNING,
-                message=message,
+                message=stored,
                 request_id=request_id,
             )
             session.add(run)
@@ -162,6 +168,16 @@ class AgentRunService:
             if not settled:
                 raise ConflictError("This approval has already been decided")
             run.status = RunStatus.RUNNING
+            session.add(
+                audit_entry(
+                    org_id=actor.org_id,
+                    actor_user_id=actor.user_id,
+                    action="approval.decided",
+                    resource_type="approval",
+                    resource_id=approval_id,
+                    detail={"run_id": str(run.id), "tool": approval.tool, "status": status.value},
+                )
+            )
             await session.commit()
             run_id = run.id
         decision = "approved" if status is ApprovalStatus.APPROVED else "rejected"
@@ -208,8 +224,10 @@ class AgentRunService:
     async def _pause(self, org_id: uuid.UUID, run_id: uuid.UUID, pending: dict[str, Any]) -> None:
         async with self._sessions() as session:
             run = await WorkflowRunRepository(session, org_id).require(run_id)
+            approval_id = uuid.uuid4()
             session.add(
                 Approval(
+                    id=approval_id,
                     org_id=org_id,
                     run_id=run_id,
                     step_id=pending["step_id"],
@@ -221,6 +239,16 @@ class AgentRunService:
             )
             run.status = RunStatus.AWAITING_APPROVAL
             run.intent = "workflow_request"
+            session.add(
+                audit_entry(
+                    org_id=org_id,
+                    actor_user_id=run.user_id,
+                    action="approval.requested",
+                    resource_type="approval",
+                    resource_id=approval_id,
+                    detail={"run_id": str(run_id), "tool": pending["tool"]},
+                )
+            )
             await session.commit()
 
     async def _finish(

@@ -30,6 +30,7 @@ from nexusai.core.constants import (
     IngestionStatus,
     JobStatus,
     LifecycleStatus,
+    Permission,
     RoleName,
 )
 from nexusai.core.exceptions import (
@@ -78,6 +79,10 @@ class Actor:
     org_id: uuid.UUID
     department_id: uuid.UUID | None
     roles: frozenset[str]
+    permissions: frozenset[str] = frozenset()
+
+    def can(self, permission: str) -> bool:
+        return permission in self.permissions
 
     @property
     def is_org_admin(self) -> bool:
@@ -86,10 +91,6 @@ class Actor:
     @property
     def is_dept_admin(self) -> bool:
         return RoleName.DEPT_ADMIN.value in self.roles
-
-    @property
-    def has_document_role(self) -> bool:
-        return self.is_org_admin or self.is_dept_admin
 
 
 async def load_actor(session: AsyncSession, principal: Principal) -> Actor:
@@ -108,31 +109,37 @@ async def find_actor(
     user = await LoginLookupRepository(session).get_active_user(user_id, org_id)
     if user is None:
         return None
-    roles = (await UserRepository(session, user.org_id).roles_by_user_ids([user.id])).get(
-        user.id, []
-    )
+    users = UserRepository(session, user.org_id)
+    roles = (await users.roles_by_user_ids([user.id])).get(user.id, [])
     return Actor(
         user_id=user.id,
         org_id=user.org_id,
         department_id=user.department_id,
         roles=frozenset(roles),
+        permissions=await users.permissions_of(user.id),
     )
 
 
+# The permission says whether; the role says how far: org_admin across the organization,
+# dept_admin within their own department (AMD-033, replacing AMD-013).
 def may_upload(actor: Actor, department_id: uuid.UUID) -> bool:
+    if not actor.can(Permission.DOCUMENTS_WRITE):
+        return False
     if actor.is_org_admin:
         return True
     return actor.is_dept_admin and actor.department_id == department_id
 
 
 def may_read_metadata(actor: Actor, document: Document) -> bool:
+    if not actor.can(Permission.DOCUMENTS_WRITE):
+        return False
     if actor.is_org_admin:
         return document.org_id == actor.org_id
     return actor.is_dept_admin and actor.department_id == document.department_id
 
 
 def may_classify(actor: Actor) -> bool:
-    return actor.is_org_admin
+    return actor.can(Permission.DOCUMENTS_CLASSIFY)
 
 
 def limits_from_settings(settings: Settings) -> UploadLimits:
@@ -464,8 +471,8 @@ async def list_documents(
     *,
     department_id: uuid.UUID | None,
 ) -> "Page[DocumentView]":
-    if not actor.has_document_role:
-        raise PermissionDeniedError("documents are visible to org_admin and dept_admin only")
+    if not actor.can(Permission.DOCUMENTS_WRITE):
+        raise PermissionDeniedError("listing documents needs documents:write")
     filters: dict[str, object] = {}
     if actor.is_dept_admin and not actor.is_org_admin:
         if department_id is not None and department_id != actor.department_id:

@@ -45,6 +45,7 @@ from nexusai.ingestion.errors import ParseError
 from nexusai.ingestion.hybrid_index import build_hybrid_index
 from nexusai.ingestion.metadata import DocumentMetadata, detect_language
 from nexusai.ingestion.pipeline import process_document
+from nexusai.security.guardrails.injection import find_injection
 from nexusai.storage import LocalObjectStorage
 
 logger = logging.getLogger("nexusai.ingestion.worker")
@@ -302,6 +303,7 @@ async def _complete(
     document_id: uuid.UUID,
     owner: str,
     language: str | None,
+    injection_patterns: Sequence[str] = (),
 ) -> None:
     """Commit success atomically: job SUCCEEDED, new version READY and current, old current RETIRED.
 
@@ -334,6 +336,10 @@ async def _complete(
         version.ingestion_status = IngestionStatus.READY.value
         version.is_current = True
         version.indexed_at = now
+        # Union with flags recorded earlier (the corpus manifest); retrieval labels these chunks.
+        if injection_patterns:
+            known = [str(p) for p in version.injection_patterns_matched or []]
+            version.injection_patterns_matched = sorted({*known, *injection_patterns})
         if document.language in {None, "", "unknown"} and language is not None:
             document.language = language
         job.status = JobStatus.SUCCEEDED.value
@@ -482,8 +488,14 @@ async def process_ingestion_job(
             for previous in previous_ids:
                 await asyncio.to_thread(index.set_version_current, previous, False)
 
-            await _complete(factory, job.id, version.id, document.id, owner, language)
-            _log("ingestion_succeeded", **context, chunks=len(processed.chunks))
+            patterns = sorted({p for c in processed.chunks for p in find_injection(c.text)})
+            await _complete(factory, job.id, version.id, document.id, owner, language, patterns)
+            _log(
+                "ingestion_succeeded",
+                **context,
+                chunks=len(processed.chunks),
+                injection_patterns=patterns,
+            )
             return "succeeded"
         except LeaseLost:
             logger.warning("ingestion stopped: lease lost", extra={"job_id": str(job.id)})

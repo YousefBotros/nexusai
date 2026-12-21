@@ -20,7 +20,8 @@ from datetime import date
 from qdrant_client import models
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from nexusai.core.constants import LifecycleStatus
+from nexusai.core.constants import LifecycleStatus, Permission
+from nexusai.db.repositories.user import UserRepository
 from nexusai.services.access import DEFAULT_LIFECYCLES, readable_document_ids
 
 
@@ -120,6 +121,11 @@ async def resolve_scope(
         raise RetrievalScopeError("organization scope is required; refusing unscoped retrieval")
     if user_id is None:
         raise RetrievalScopeError("user scope is required")
+    # Fail closed (P5-02): without documents:read the caller can read nothing, whatever the
+    # document access levels would otherwise allow.
+    permissions = await UserRepository(session, org_id).permissions_of(user_id)
+    if Permission.DOCUMENTS_READ.value not in permissions:
+        return RetrievalScope(org_id=org_id, user_id=user_id, document_ids=frozenset())
     readable = await readable_document_ids(
         session, org_id=org_id, user_id=user_id, lifecycles=lifecycles
     )
