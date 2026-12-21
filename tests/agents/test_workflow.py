@@ -194,8 +194,8 @@ async def test_the_step_limit_stops_a_long_plan_gracefully(
 ) -> None:
     six = plan(*[(f"s{i}", "get_employee_profile", {}, []) for i in range(6)])
 
-    # guard_input, classify_intent and plan_workflow use 3 of the 5 allowed steps.
-    out = await run(session_factory, member, six, max_steps=5)
+    # guard_input, contextualize, classify_intent and plan_workflow use 4 of the 6 allowed steps.
+    out = await run(session_factory, member, six, max_steps=6)
 
     assert (out["status"], out["reply"]) == ("failed", STEP_LIMIT_REPLY)
     assert len(await tool_calls(session_factory)) == 2

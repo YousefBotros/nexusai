@@ -197,6 +197,7 @@ async def test_events_stream_every_step_in_order_then_the_run(
     events = parse_sse(resp.text)
     assert [(e, d.get("node")) for e, d in events] == [
         ("step", "guard_input"),
+        ("step", "contextualize"),
         ("step", "classify_intent"),
         ("step", "chit_chat"),
         ("step", "validate_output"),
@@ -223,3 +224,32 @@ async def test_without_a_configured_model_the_agent_is_unavailable(
         resp = await c.post("/api/v1/agent/runs", headers=admin.headers, json={"message": "hi"})
 
     assert resp.status_code == 503
+
+
+async def test_a_follow_up_run_continues_the_conversation_it_names(
+    http: AsyncClient, people: People
+) -> None:
+    first = await start(http, people.requester, "hello")
+
+    resp = await http.post(
+        "/api/v1/agent/runs",
+        headers=people.requester.headers,
+        json={"message": "hello again", "conversation_id": first["conversation_id"]},
+    )
+
+    assert resp.status_code == 201
+    assert resp.json()["conversation_id"] == first["conversation_id"]
+
+
+async def test_continuing_someone_elses_conversation_is_a_404(
+    http: AsyncClient, people: People
+) -> None:
+    theirs = await start(http, people.peer, "hello")
+
+    resp = await http.post(
+        "/api/v1/agent/runs",
+        headers=people.requester.headers,
+        json={"message": "hi", "conversation_id": theirs["conversation_id"]},
+    )
+
+    assert resp.status_code == 404

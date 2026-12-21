@@ -171,8 +171,8 @@ async def test_every_node_on_the_path_is_counted(
 ) -> None:
     out = await run(session_factory, member, [intent("chit_chat")])
 
-    # guard_input, classify_intent, chit_chat, validate_output
-    assert out["steps_taken"] == 4
+    # guard_input, contextualize, classify_intent, chit_chat, validate_output
+    assert out["steps_taken"] == 5
 
 
 @pytest.mark.parametrize(

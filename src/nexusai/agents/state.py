@@ -27,6 +27,9 @@ class AgentState(TypedDict, total=False):
     # Input.
     message: str
     history: list[dict[str, str]]
+    # Standalone form of `message` after contextualize (equal to it without history).
+    query: str
+    rewritten: bool
     # Routing (validated by IntentClassifier).
     route: str
     intent: str | None

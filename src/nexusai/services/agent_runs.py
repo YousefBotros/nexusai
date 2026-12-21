@@ -3,6 +3,9 @@
 Every operation loads the org-scoped `workflow_runs` or `approvals` row first; the checkpoint is
 only ever addressed with that row's id as the thread id. A decision is recorded (and can only be
 recorded once) before the graph resumes, so the audit trail never lags behind what ran.
+
+Every run belongs to one of its owner's conversations (P4-08): history is loaded from it when the
+run starts, and the message and final reply are appended to it when the run finishes.
 """
 
 import logging
@@ -18,12 +21,15 @@ from langgraph.types import Command
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from nexusai.agents.graph import FAILURE_REPLY, STEP_LIMIT_REPLY
+from nexusai.agents.memory import ConversationMemory
 from nexusai.agents.state import AgentState
 from nexusai.core.constants import RoleName
 from nexusai.core.exceptions import ConflictError, NotFoundError
 from nexusai.db.models.agent import Approval, ApprovalStatus, RunStatus, WorkflowRun
+from nexusai.db.models.conversation import Conversation, Message
 from nexusai.db.models.user import User
 from nexusai.db.repositories.agent import ApprovalRepository, WorkflowRunRepository
+from nexusai.db.repositories.conversation import ConversationRepository, MessageRepository
 from nexusai.db.repositories.user import UserRepository
 from nexusai.services.documents import Actor
 
@@ -32,6 +38,7 @@ logger = logging.getLogger(__name__)
 DEFAULT_APPROVAL_TTL = timedelta(hours=24)
 # LangGraph's own super-step cap, a backstop above AgentDeps.max_steps.
 DEFAULT_RECURSION_LIMIT = 60
+TITLE_CHARS = 80
 
 AgentGraph = CompiledStateGraph[Any, Any, Any, Any]
 
@@ -63,9 +70,11 @@ class AgentRunService:
         approval_ttl: timedelta = DEFAULT_APPROVAL_TTL,
         recursion_limit: int = DEFAULT_RECURSION_LIMIT,
         clock: Callable[[], datetime] = _utcnow,
+        memory: ConversationMemory | None = None,
     ) -> None:
         self._graph = graph
         self._sessions = session_factory
+        self._memory = memory
         self._approval_ttl = approval_ttl
         self._recursion_limit = recursion_limit
         self._clock = clock
@@ -78,24 +87,42 @@ class AgentRunService:
         request_id: str | None = None,
         conversation_id: uuid.UUID | None = None,
     ) -> WorkflowRun:
+        """Start a run in one of the caller's conversations (a new one when none is given).
+        Another user's conversation is reported as missing."""
         async with self._sessions() as session:
+            conversations = ConversationRepository(session, actor.org_id)
+            if conversation_id is None:
+                conversation = await conversations.add(
+                    Conversation(user_id=actor.user_id, title=message.strip()[:TITLE_CHARS])
+                )
+            else:
+                found = await conversations.get_for_user(conversation_id, actor.user_id)
+                if found is None:
+                    raise NotFoundError("Conversation not found")
+                conversation = found
             run = WorkflowRun(
                 org_id=actor.org_id,
                 user_id=actor.user_id,
-                conversation_id=conversation_id,
+                conversation_id=conversation.id,
                 status=RunStatus.RUNNING,
                 message=message,
                 request_id=request_id,
             )
             session.add(run)
             await session.commit()
-            run_id = run.id
+            run_id, conv_id = run.id, conversation.id
+            history = (
+                await self._memory.load(session, actor.org_id, conv_id)
+                if self._memory is not None
+                else None
+            )
         state: AgentState = {
             "run_id": str(run_id),
             "org_id": str(actor.org_id),
             "user_id": str(actor.user_id),
             "request_id": request_id,
             "message": message,
+            "history": history.to_state() if history is not None else [],
         }
         await self._advance(actor.org_id, run_id, state)
         return await self._load(actor.org_id, run_id)
@@ -213,11 +240,38 @@ class AgentRunService:
             run.citations = citations or []
             if intent is not None:
                 run.intent = intent
+            if run.conversation_id is not None:
+                await _append_exchange(session, run)
             await session.commit()
 
     async def _load(self, org_id: uuid.UUID, run_id: uuid.UUID) -> WorkflowRun:
         async with self._sessions() as session:
             return await WorkflowRunRepository(session, org_id).require(run_id)
+
+
+async def _append_exchange(session: AsyncSession, run: WorkflowRun) -> None:
+    """The run's message and final reply, with strictly increasing timestamps so the question
+    always reads back before its answer."""
+    assert run.conversation_id is not None
+    messages = MessageRepository(session, run.org_id)
+    asked_at = datetime.now(UTC)
+    await messages.add(
+        Message(
+            conversation_id=run.conversation_id,
+            role="user",
+            content=run.message,
+            created_at=asked_at,
+        )
+    )
+    await messages.add(
+        Message(
+            conversation_id=run.conversation_id,
+            role="assistant",
+            content=run.reply or "",
+            citations=run.citations,
+            created_at=asked_at + timedelta(microseconds=1),
+        )
+    )
 
 
 def _aware(moment: datetime) -> datetime:

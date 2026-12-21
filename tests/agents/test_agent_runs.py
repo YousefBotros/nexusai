@@ -14,6 +14,7 @@ from nexusai.core.exceptions import ConflictError, NotFoundError
 from nexusai.db.models.agent import Approval, WorkflowRun
 from nexusai.db.models.audit import AuditLog
 from nexusai.db.repositories.agent import ApprovalRepository, WorkflowStepRepository
+from nexusai.db.repositories.conversation import MessageRepository
 from nexusai.services.agent_runs import AgentRunService
 from nexusai.services.documents import Actor, find_actor
 from tests.agents.fakes import Member, make_deps, seed_member, seed_org
@@ -135,11 +136,13 @@ async def test_a_completed_run_stores_its_reply_and_one_step_row_per_node(world:
         steps = await WorkflowStepRepository(s, run.org_id).for_run(run.id)
     assert [(st.seq, st.node) for st in steps] == [
         (1, "guard_input"),
-        (2, "classify_intent"),
-        (3, "chit_chat"),
-        (4, "validate_output"),
+        (2, "contextualize"),
+        (3, "classify_intent"),
+        (4, "chit_chat"),
+        (5, "validate_output"),
     ]
-    assert steps[1].summary == {"route": "chit_chat", "intent": "chit_chat"}
+    assert steps[1].summary == {"rewritten": False}
+    assert steps[2].summary == {"route": "chit_chat", "intent": "chit_chat"}
     assert all(SECRET not in json.dumps(st.summary) for st in steps)
 
 
@@ -242,9 +245,26 @@ async def test_an_expired_approval_ends_the_run_as_rejected(world: World) -> Non
 
 
 async def test_hitting_the_recursion_limit_fails_the_run_gracefully(world: World) -> None:
-    # The chit-chat path takes five graph steps.
+    # The chit-chat path takes six graph steps.
     service = world.service([CHIT_CHAT], recursion_limit=3)
 
     run = await service.start(await world.actor(world.requester), "hi")
 
     assert (run.status, run.reply) == ("failed", STEP_LIMIT_REPLY)
+
+
+async def test_a_paused_run_writes_to_its_conversation_only_once_decided(world: World) -> None:
+    run = await world.submit()
+    assert run.conversation_id is not None
+    async with world.factory() as s:
+        before = await MessageRepository(s, run.org_id).list_for_conversation(run.conversation_id)
+    approval = await world.approval(run)
+
+    done = await world.service([]).decide(
+        await world.actor(world.manager), approval.id, approve=True, reason=None
+    )
+
+    async with world.factory() as s:
+        after = await MessageRepository(s, run.org_id).list_for_conversation(run.conversation_id)
+    assert before == []
+    assert [(m.role, m.content) for m in after] == [("user", SECRET), ("assistant", done.reply)]

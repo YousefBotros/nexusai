@@ -18,7 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from nexusai.agents.checkpoint import open_checkpointer
-from nexusai.agents.factory import build_production_graph
+from nexusai.agents.factory import build_agent_run_service
 from nexusai.api.deps import PrincipalDep, SessionDep
 from nexusai.api.v1.answers import get_answer_service
 from nexusai.core.exceptions import ServiceUnavailableError
@@ -48,6 +48,8 @@ EVENT_MAX_WAIT_S = 120.0
 class RunCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
     message: str = Field(min_length=1, max_length=2000)
+    # Continue one of your conversations; omitted, the run starts a new one.
+    conversation_id: uuid.UUID | None = None
 
 
 class ApprovalOut(BaseModel):
@@ -80,6 +82,7 @@ class ApprovalOut(BaseModel):
 
 class RunOut(BaseModel):
     id: uuid.UUID
+    conversation_id: uuid.UUID | None
     status: str
     intent: str | None
     message: str
@@ -140,13 +143,12 @@ async def get_agent_runs(request: Request) -> AgentRunService:
             if not settings.gemini_api_key:
                 raise ServiceUnavailableError("The agent is not configured on this server.")
             checkpointer = await state.exit_stack.enter_async_context(open_checkpointer(settings))
-            graph = build_production_graph(
+            state.agent_runs = build_agent_run_service(
                 settings,
                 answer_service=answer_service,
                 session_factory=state.session_factory,
                 checkpointer=checkpointer,
             )
-            state.agent_runs = AgentRunService(graph, state.session_factory)
     built: AgentRunService = state.agent_runs
     return built
 
@@ -158,6 +160,7 @@ async def _run_out(session: AsyncSession, run: WorkflowRun) -> RunOut:
     approvals = await ApprovalRepository(session, run.org_id).for_run(run.id)
     return RunOut(
         id=run.id,
+        conversation_id=run.conversation_id,
         status=run.status,
         intent=run.intent,
         message=run.message,
@@ -182,7 +185,12 @@ async def start_run(
     session: SessionDep,
     service: AgentRunsDep,
 ) -> RunOut:
-    run = await service.start(actor, body.message, request_id=_request_id(request))
+    run = await service.start(
+        actor,
+        body.message,
+        request_id=_request_id(request),
+        conversation_id=body.conversation_id,
+    )
     return await _run_out(session, run)
 
 
