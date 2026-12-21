@@ -26,6 +26,7 @@ from nexusai.evaluation.ablation import (
 from nexusai.evaluation.dataset import GoldenItem
 from nexusai.evaluation.live import EvalContext, EvaluationError
 from nexusai.evaluation.runner import QuestionResult, Report
+from nexusai.llm.base import LLMRateLimited, LLMRejected, LLMResponse, LLMTimeout
 from nexusai.llm.fake import FakeLLM
 from nexusai.rag.dense import RetrievedChunk
 from nexusai.rag.rerank import RerankResult
@@ -560,3 +561,80 @@ def test_a_full_run_writes_reports_markdown_and_experiments(
 def test_a_pool_larger_than_the_candidates_is_rejected() -> None:
     with pytest.raises(ValueError, match="candidates"):
         AblationParams(pool_k=10, candidates=5)
+
+
+# ---------------------------------------------------------------- free-tier pacing
+
+
+class _ScriptedLLM:
+    """Raises the scripted errors in order, then answers with valid query variants."""
+
+    model = "scripted"
+
+    def __init__(self, errors: list[Exception]) -> None:
+        self._errors = list(errors)
+        self.attempts = 0
+
+    def complete(self, *, system: str, user: str, json_mode: bool, timeout_s: float) -> LLMResponse:
+        self.attempts += 1
+        if self._errors:
+            raise self._errors.pop(0)
+        return LLMResponse(text=json.dumps({"queries": ["a", "b"]}), model=self.model)
+
+
+class _ManualClock:
+    def __init__(self) -> None:
+        self.now = 0.0
+        self.sleeps: list[float] = []
+
+    def __call__(self) -> float:
+        return self.now
+
+    def sleep(self, seconds: float) -> None:
+        self.sleeps.append(seconds)
+        self.now += seconds
+
+
+def _paced(inner: _ScriptedLLM, clock: _ManualClock, **kwargs: float) -> ablation._CountingLLM:
+    return ablation._CountingLLM(inner, sleep=clock.sleep, clock=clock, **kwargs)  # type: ignore[arg-type]
+
+
+def _ask(llm: ablation._CountingLLM) -> LLMResponse:
+    return llm.complete(system="s", user="u", json_mode=True, timeout_s=1.0)
+
+
+def test_calls_are_spaced_by_the_interval() -> None:
+    clock = _ManualClock()
+    llm = _paced(_ScriptedLLM([]), clock, interval_s=5.0)
+    _ask(llm)
+    clock.now += 2.0
+    _ask(llm)
+    assert clock.sleeps == [3.0]
+
+
+def test_a_rate_limit_is_retried_and_the_call_succeeds() -> None:
+    clock = _ManualClock()
+    inner = _ScriptedLLM([LLMRateLimited("quota")])
+    llm = _paced(inner, clock, interval_s=4.0, retries=2)
+    _ask(llm)
+    assert inner.attempts == 2
+    assert llm.failures == 0
+    assert clock.sleeps == [8.0]  # backs off further on each retry
+
+
+def test_a_non_retryable_error_is_not_retried_and_counts_as_a_failure() -> None:
+    inner = _ScriptedLLM([LLMRejected("bad request")])
+    llm = _paced(inner, _ManualClock(), retries=3)
+    with pytest.raises(LLMRejected):
+        _ask(llm)
+    assert inner.attempts == 1
+    assert llm.failures == 1
+
+
+def test_retries_are_bounded() -> None:
+    inner = _ScriptedLLM([LLMTimeout("slow")] * 5)
+    llm = _paced(inner, _ManualClock(), retries=2)
+    with pytest.raises(LLMTimeout):
+        _ask(llm)
+    assert inner.attempts == 3
+    assert llm.failures == 1

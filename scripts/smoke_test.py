@@ -90,7 +90,7 @@ def check_gemini() -> str:
     key = os.getenv("GEMINI_API_KEY")
     if not key:
         return SKIP
-    model = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")  # verify in Gemini docs
+    model = os.getenv("GEMINI_MODEL", "gemini-3.5-flash")
     resp = httpx.post(
         f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
         headers={"x-goog-api-key": key},

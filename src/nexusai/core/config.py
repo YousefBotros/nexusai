@@ -54,7 +54,7 @@ class Settings(BaseSettings):
     jina_base_url: str = "https://api.jina.ai"
     # Generation and reranking (Phase 3). Defaults are inert: nothing calls a provider until set.
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-2.5-flash"
+    gemini_model: str = "gemini-3.5-flash"
     llm_timeout_seconds: float = 20.0
     # Left empty on purpose: the reranker model name must be confirmed in Jina's documentation.
     jina_rerank_model: str = ""
