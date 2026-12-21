@@ -11,6 +11,7 @@ from typing import Any
 import httpx
 
 from nexusai.db.models.usage import UsageOperation
+from nexusai.observability.budget import ProviderBudgetExceeded, check_provider_budget
 from nexusai.observability.usage import jina_tokens, record_usage
 
 
@@ -65,6 +66,10 @@ class JinaEmbeddingClient:
             "normalized": True,
             "input": texts,
         }
+        try:
+            check_provider_budget("jina")
+        except ProviderBudgetExceeded as exc:  # not retried: the cap resets at 00:00 UTC
+            raise PermanentEmbeddingError(str(exc)) from exc
         for attempt in range(self.settings.max_retries + 1):
             try:
                 response = self.client.post(

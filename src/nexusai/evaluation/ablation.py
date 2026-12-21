@@ -49,6 +49,7 @@ from nexusai.evaluation.runner import Report, evaluate, write_report
 from nexusai.ingestion.embeddings import EmbeddingSettings, JinaEmbeddingClient
 from nexusai.llm.base import LLMClient, LLMError, LLMResponse
 from nexusai.llm.gemini import GeminiClient
+from nexusai.observability.budget import configure_provider_budget
 from nexusai.rag.compression import compress, estimate_tokens, query_terms
 from nexusai.rag.dense import RetrievedChunk
 from nexusai.rag.hybrid import HybridRetriever
@@ -688,6 +689,7 @@ def main(
     args = parser.parse_args(argv)
 
     settings = get_settings()
+    configure_provider_budget(settings)  # live runs count against the daily caps too
     names: list[str] = args.configs
     refusal = preflight(settings, names)
     if refusal is not None:

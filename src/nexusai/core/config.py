@@ -78,6 +78,10 @@ class Settings(BaseSettings):
     # Evaluation judge (D6, AMD-027): the strongest flash model the free tier's daily quota allows.
     eval_judge_model: str = "gemini-3.5-flash-lite"
     llm_timeout_seconds: float = 20.0
+    # Daily token caps per provider (UTC day), shared by the API and workers through Redis, so
+    # free-tier credit cannot drain. Past the cap calls fail as "provider unavailable". 0 = no cap.
+    gemini_daily_token_cap: int = Field(default=500_000, ge=0)
+    jina_daily_token_cap: int = Field(default=500_000, ge=0)
     # Confirmed live (P3-06); the default pipeline is hybrid + rerank (ADR-0020).
     jina_rerank_model: str = "jina-reranker-v2-base-multilingual"
     rerank_candidates: int = 30

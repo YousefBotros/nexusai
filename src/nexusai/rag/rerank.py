@@ -23,6 +23,7 @@ from nexusai.llm.base import (
     LLMTimeout,
     LLMUnavailable,
 )
+from nexusai.observability.budget import check_provider_budget
 from nexusai.observability.usage import jina_tokens, record_usage
 
 DEFAULT_BASE_URL = "https://api.jina.ai"
@@ -61,6 +62,7 @@ class JinaReranker:
             raise ValueError("top_n must be at least 1")
         if not documents:
             return []
+        check_provider_budget("jina")
         body: dict[str, Any] = {
             "model": self.model,
             "query": query,
