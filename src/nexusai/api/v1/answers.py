@@ -26,6 +26,7 @@ from nexusai.db.repositories.conversation import ConversationRepository
 from nexusai.security.guardrails.screen import screen_input
 from nexusai.security.principal import Principal
 from nexusai.services.answers import (
+    ABSTAIN_MESSAGE,
     AnswerResult,
     AnswerService,
     AnswerUnavailableError,
@@ -62,6 +63,8 @@ class AnswerOut(BaseModel):
     status: Literal["answered", "abstained"]
     reason: str | None
     answer: str | None
+    # Set when the answer is withheld: what to tell the user, including who to ask instead.
+    message: str | None
     claims: list[ClaimOut]
     citations: list[CitationOut]
     conversation_id: str
@@ -86,6 +89,7 @@ def _to_out(result: AnswerResult, conversation_id: uuid.UUID) -> AnswerOut:
         status=result.status,
         reason=result.reason,
         answer=result.answer,
+        message=ABSTAIN_MESSAGE if result.status == "abstained" else None,
         claims=[ClaimOut(text=c.text, chunk_ids=list(c.chunk_ids)) for c in result.claims],
         citations=[
             CitationOut(

@@ -32,6 +32,7 @@ from nexusai.agents.tools.registry import ToolContext, ToolRegistry
 from nexusai.core.exceptions import InputRejectedError
 from nexusai.db.models.agent import StepStatus, WorkflowStep
 from nexusai.rag.rewrite import QueryRewriter
+from nexusai.services.answers import ABSTAIN_MESSAGE
 from nexusai.services.documents import find_actor
 from nexusai.services.guardrails import Guardrails
 from nexusai.workflows.intake import ReimbursementDeps
@@ -51,7 +52,7 @@ CLARIFY_REPLY = (
     "I'm not sure what you need. Could you rephrase? For example, ask about a company policy, "
     "or ask me to check or submit an expense."
 )
-ABSTAIN_REPLY = "I couldn't find an answer to that in the documents you can access."
+ABSTAIN_REPLY = ABSTAIN_MESSAGE
 INPUT_REFUSAL_REPLY = "I can't process that request. Please rephrase it as a question or task."
 OUTPUT_BLOCKED_REPLY = "I can't share that response. Please rephrase your request."
 FAILURE_REPLY = "Something went wrong while handling your request. Please try again later."
