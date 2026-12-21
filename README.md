@@ -101,6 +101,16 @@ reranker is not cached. Answers themselves are never cached. With Redis down, th
 bypassed. Settings: `CACHE_ENABLED`, `EMBEDDING_CACHE_TTL_SECONDS`,
 `RETRIEVAL_CACHE_TTL_SECONDS`. The hit ratio is on the RAG dashboard.
 
+**Readiness.** `/health/ready` gives 503 only when a critical dependency fails: Postgres or
+Qdrant. With Redis down it returns 200 with `"status": "degraded"`, because the degradation
+matrix covers Redis. Failing readiness on Redis would take every instance out of rotation at once.
+Each check has its own timeout (`HEALTH_CHECK_TIMEOUT_SECONDS`).
+
+**Statement timeout.** Every Postgres connection sets `statement_timeout` to
+`DB_STATEMENT_TIMEOUT_MS` (default 15000; 0 turns it off). A runaway query is cancelled instead
+of holding a pooled connection and its locks. Plans for the hot queries, with notes on the ones
+that grow with an organization's size, are in `docs/reports/query-plans.md`.
+
 **Dead letters.** An ingestion job that fails for good (attempts used up, or a permanent error)
 is recorded in `failed_tasks` in the same transaction. An org admin lists them with
 `GET /api/v1/failed-tasks` (`?status=dead|replayed`) and replays one with
@@ -302,7 +312,7 @@ second sweep once it has been untouched for `ERP_STALLED_AFTER_MINUTES`.
 | `POST /api/v1/users` | Add a user to the caller's org (`users:manage`: `org_admin`) |
 | `GET /api/v1/audit-logs` | The org's append-only audit log, newest first, filterable (`audit:read`: `org_admin`, `auditor`) |
 | `GET /api/v1/security-events` | Refused inputs, PII redactions, withheld replies and limiter outages for the org (`audit:read`) |
-| `GET /health/live`, `GET /health/ready` | Liveness / readiness (Postgres, Redis, Qdrant) |
+| `GET /health/live`, `GET /health/ready` | Liveness / readiness (Postgres, Qdrant critical; Redis degrades) |
 
 
 ## Phase 2 document ingestion

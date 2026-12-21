@@ -34,6 +34,10 @@ def create_engine(settings: Settings) -> AsyncEngine:
             pool_recycle=settings.db_pool_recycle_seconds,
             pool_pre_ping=True,
         )
+        if settings.db_statement_timeout_ms and url.get_driver_name() == "asyncpg":
+            kwargs["connect_args"] = {
+                "server_settings": {"statement_timeout": str(settings.db_statement_timeout_ms)}
+            }
     engine = create_async_engine(url, **kwargs)
     if is_sqlite:
         event.listen(engine.sync_engine, "connect", _enable_sqlite_fk)
