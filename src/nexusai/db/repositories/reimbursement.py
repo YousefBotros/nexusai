@@ -1,0 +1,43 @@
+"""Reimbursement requests, tenant-scoped (P6-02)."""
+
+import uuid
+from collections.abc import Mapping
+from typing import Any
+
+from sqlalchemy import update
+
+from nexusai.db.models.audit import AuditLog
+from nexusai.db.models.reimbursement import ReimbursementRequest, ReimbursementStatus
+from nexusai.db.repositories.base import TenantRepository
+
+
+class ReimbursementRepository(TenantRepository[ReimbursementRequest]):
+    model = ReimbursementRequest
+
+    async def compare_and_set(
+        self,
+        request_id: uuid.UUID,
+        *,
+        expected: ReimbursementStatus,
+        target: ReimbursementStatus,
+        values: Mapping[str, Any],
+    ) -> bool:
+        """Change the status only if it is still `expected`. False means someone moved it."""
+        stmt = (
+            update(ReimbursementRequest)
+            .where(
+                ReimbursementRequest.org_id == self.org_id,
+                ReimbursementRequest.id == request_id,
+                ReimbursementRequest.status == expected,
+            )
+            .values(status=target, **values)
+            .execution_options(synchronize_session=False)
+        )
+        result = await self._session.execute(stmt)
+        return bool(result.rowcount)  # type: ignore[attr-defined]
+
+    async def refresh(self, request: ReimbursementRequest) -> None:
+        await self._session.refresh(request)
+
+    def add_audit(self, entry: AuditLog) -> None:
+        self._session.add(entry)
