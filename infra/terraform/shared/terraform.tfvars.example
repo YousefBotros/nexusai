@@ -1,0 +1,9 @@
+# Copy to terraform.tfvars (git-ignored) and fill in. No secrets go here.
+project_id           = "your-project-id"
+region               = "us-central1"
+github_repository    = "owner/nexusai"
+github_repository_id = "123456789"
+billing_account      = "XXXXXX-XXXXXX-XXXXXX"
+budget_amount        = 60
+budget_currency      = "USD"
+alert_email          = "you@example.com"
