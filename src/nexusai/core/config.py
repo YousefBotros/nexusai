@@ -54,18 +54,24 @@ class Settings(BaseSettings):
     jina_base_url: str = "https://api.jina.ai"
     # Generation and reranking (Phase 3). Defaults are inert: nothing calls a provider until set.
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-2.5-flash"
+    gemini_model: str = "gemini-3.5-flash-lite"
     llm_timeout_seconds: float = 20.0
-    # Left empty on purpose: the reranker model name must be confirmed in Jina's documentation.
-    jina_rerank_model: str = ""
+    # Confirmed live (P3-06); the default pipeline is hybrid + rerank (ADR-0020).
+    jina_rerank_model: str = "jina-reranker-v2-base-multilingual"
     rerank_candidates: int = 30
     rerank_top_k: int = 8
+    # Multi-query retrieval (P3-03). Off by default: retrieval is unchanged until this is enabled.
+    multi_query_enabled: bool = False
+    multi_query_variants: int = 3
+    # Context compression (P3-04). Off by default: the prompt holds whole chunks until this is on.
+    context_compression_enabled: bool = False
+    context_token_budget: int = 2000
     abstention_min_dense_score: float | None = None
     abstention_min_evidence_chunks: int = 1
     qdrant_collection: str = "nexusai_documents"
     # Hybrid (dense + sparse, IDF) collection. The answer path reads only this collection.
     qdrant_hybrid_collection: str = "nexusai_documents_v2"
-    chunking_strategy: str = "recursive"
+    chunking_strategy: str = "structure"
     max_zip_entries: int = 2000
     max_zip_uncompressed_bytes: int = 200 * 1024 * 1024
     max_zip_ratio: int = 100

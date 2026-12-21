@@ -31,6 +31,10 @@
 
 **Phase end.** Full test suite plus `debate-review --local` (Sonnet main, Opus challenger), fix what's real, update docs and the master-plan checkboxes, then a phase summary for the owner: what was built, checks passed, what's incomplete, interview talking points. "Go" means merge into `main` (no rebase) and push.
 
+### Where tickets live
+
+Every ticket is a GitHub Issue in `YousefBotros/nexusai` (#4–#68). The title starts with the ticket ID, there is one milestone per phase, and labels show the implementer (`impl:haiku`, `impl:sonnet`, `impl:opus`) and the flags (`live-api`, `migration`, `auth`, `dependency`, `owner`). This file stays the overview; the Issues track status. Each commit references its Issue, and the phase pull request closes them (`Closes #N`).
+
 ### Ticket legend
 
 `H` / `S` / `O` = implementer · **LIVE** = calls Gemini/Jina, needs owner approval with a cost estimate first · **MIG** = new Alembic migration · **AUTH** = touches authentication, authorization or tenant scope · **DEP** = adds a dependency from list D1.
@@ -58,12 +62,12 @@
 
 | ID | Decision | Recommendation |
 |----|----------|----------------|
-| **D1** | **New dependencies.** Runtime: `langgraph`, `langgraph-checkpoint-postgres`, `psycopg[binary]` (needed by the checkpointer), `streamlit`, `prometheus-client`. Dev: `locust`. Optional Tier 2: `sentry-sdk`; `opentelemetry-sdk` + `-exporter-otlp` + `-instrumentation-fastapi`/`-httpx`. Tooling outside the project: Terraform CLI in `~/.local/bin`. | Approve the runtime and dev list. Approve Sentry. **Skip OpenTelemetry** (6 packages + a trace backend); use request-ID logs + Prometheus. |
+| **D1** | **New dependencies.** Runtime: `langgraph`, `langgraph-checkpoint-postgres`, `psycopg[binary]` (needed by the checkpointer), `jinja2` (UI templates; HTMX is one vendored JS file, no Node), `prometheus-client`. Dev: `locust`. Optional Tier 2: `sentry-sdk`; `opentelemetry-sdk` + `-exporter-otlp` + `-instrumentation-fastapi`/`-httpx`. Tooling outside the project: Terraform CLI in `~/.local/bin`. | Approve the runtime and dev list. Approve Sentry. **Skip OpenTelemetry** (6 packages + a trace backend); use request-ID logs + Prometheus. |
 | **D2** | **Fix role freshness (AUTH):** read roles from Postgres on every request for every endpoint, like the document endpoints already do. Costs one indexed query per request. | Yes, first ticket of Phase 5 (P5-01). |
 | **D3** | **One full re-index**, structure-aware (AMD-022), of all 100 documents into a staging collection, validated, then promoted to `nexusai_documents_v2`. This also finishes the 54 unindexed documents, so the corpus is embedded only once. **LIVE (Jina).** | Yes. Estimated a few cents to under $1 of Jina embeddings (~3k chunks); exact estimate given before running. |
 | **D4** | **Reranker model:** set `JINA_RERANK_MODEL=jina-reranker-v2-base-multilingual` (Jina's general-purpose reranker; the name is confirmed with one live call before use). | Yes. |
 | **D5** | **Backup LLM provider:** none. If Gemini is down, the answer degrades to "retrieved passages + notice" (the plan's own degradation rule). A second provider adds a key, a bill and a second output-schema path. | No second provider. Interface stays provider-neutral so one can be added later. |
-| **D6** | **LLM judge for generation metrics (Phase 7):** `gemini-2.5-pro` as judge (a stronger model than the `flash` generator, as the plan requires). Calibrated against 30 samples that Opus hand-labels and you spot-check (10 min). | Yes. RAGAS is **not** used: it pulls in LangChain and an OpenAI default; a small in-house judge with 2 metrics (faithfulness, answer correctness) is easier to defend. |
+| **D6** | **LLM judge for generation metrics (Phase 7):** ~~`gemini-2.5-pro`~~ retired. Now the strongest free-tier flash model with a strict rubric, validated against ~15 hand-labelled answers (AMD-027). No RAGAS. |
 | **D7** | **Golden set size:** grow v0 (40) to **v1 ≈ 90** items (the cut list's floor is 80). Sonnet drafts from the corpus, Opus reviews every item, you spot-check 15. | Yes. |
 | **D8** | **Streaming design:** answers are verified *after* generation (citation check), so streaming raw tokens would show unverified text. SSE streams **stage events** (`rewrite`, `retrieve`, `rerank`, `generate`) and then the **verified answer** with citations as the final event. | Yes. Recorded in ADR-0020; a good interview point ("we chose verifiability over time-to-first-token"). |
 | **D9** | **Rate limiter when Redis is down:** fail **open** for read/chat endpoints (log a security event), fail **closed** for upload and workflow submission. | Yes. |
@@ -147,7 +151,7 @@ Each ticket lists acceptance criteria (AC). "Tests" always means new tests that 
 | P6-03 | **Structured extraction:** Pydantic `ExpenseRequest`/`Receipt`; from text (LLM JSON mode), CSV, and PDF receipts (existing parser → LLM); missing-field and confidence report. | H | |
 | P6-04 | **Rules engine** (deterministic, never the LLM): category limits loaded from the corpus policy tables, per diem, submission window, receipt required above a threshold, duplicate-claim check. Boundary-value tests. | S | |
 | P6-05 | **Wire into the agent:** extract → validate → (fail: explain what's missing) → approval gate (approver must be a manager of that org/department; approval expiry) → submit with idempotency key and retry/backoff → `submission_retrying`/`failed` with manual resume, never double-submitting → notify → audit. | S | AUTH |
-| P6-06 | **Streamlit UI** (`apps/ui`): login, chat with streaming, approvals inbox, run viewer, document list/upload. | H | DEP |
+| P6-06 | **Web UI** (`apps/ui`, FastAPI + Jinja2 + HTMX, owner decision 2026-12-21): a separate small app that calls the API. Pages: login, chat with streamed stages and citations (SSE), approvals inbox, live run viewer (SSE), document list/upload. Session cookie is HttpOnly + SameSite=Strict with CSRF tokens on every form (Sonnet does this part). | H (+S for auth) | DEP, AUTH |
 | P6-07 | **End-to-end tests** with the mock ERP: happy path, rule rejection, ERP failure + resume, duplicate submission, unauthorized approver. | S | |
 | P6-08 | ADR-0014 ("LLM proposes, code validates, human approves, API executes"). | O | |
 
@@ -234,4 +238,4 @@ Everything else (all unit, API, integration and CI tests) uses the fake LLM and 
 
 ## 8. Honest timing
 
-There are 65 tickets. With delegation and the review gates, expect **3–4 working days of wall time**, not 2. The long poles are review loops on S tickets and waiting for live-run approvals. If time runs short, the cut order is §4 first, then P8-05, P9-06, P9-07, P7-07, P6-06 polish, never the items the master plan marks "never cut".
+There are 65 tickets. With delegation and the review gates, expect **3–4 working days of wall time**, not 2. The long poles are review loops on S tickets and waiting for live-run approvals. If time runs short, the cut order is §4 first, then P8-05, P9-06, P9-07, P7-07, UI polish in P6-06, never the items the master plan marks "never cut".

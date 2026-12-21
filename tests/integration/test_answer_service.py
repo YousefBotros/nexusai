@@ -330,3 +330,35 @@ async def test_retrieval_failure_raises_a_safe_error_not_a_crash(session: AsyncS
         await AnswerService(retriever=store, llm=FakeLLM([])).answer(
             session, org_id=org.id, user_id=user.id, question="q"
         )
+
+
+async def test_with_compression_on_the_prompt_keeps_the_relevant_sentence_only(
+    session: AsyncSession,
+) -> None:
+    org, depts, user = await tenant(session, "ans-compress")
+    doc = await make_doc(
+        session,
+        org,
+        depts["HR"],
+        "TRAVEL-POL-8",
+        access=AccessLevel.ALL_EMPLOYEES,
+    )
+    store = FakeStore()
+    chunk = store.add(
+        org.id,
+        doc.id,
+        "The hotel limit is 5000 EGP per night. Staff parking is behind the building.",
+        page=3,
+    )
+    llm = FakeLLM([answer_json(("The hotel limit is 5000 EGP per night.", [chunk]))])
+    service = AnswerService(retriever=store, llm=llm, compress_context=True)
+
+    result = await service.answer(
+        session, org_id=org.id, user_id=user.id, question="What is the hotel limit?"
+    )
+    prompt = llm.calls[0][1]
+    assert "The hotel limit is 5000 EGP per night." in prompt
+    assert "Staff parking" not in prompt
+    assert result.status == "answered"
+    assert [c.rendered for c in result.citations] == ["[TRAVEL-POL-8, p.3]"]
+    assert result.claims[0].chunk_ids == (chunk,)

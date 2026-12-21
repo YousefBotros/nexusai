@@ -166,16 +166,16 @@ Write one short ADR (Context → Options → Decision → Consequences) per item
 **Goal:** A clean, reproducible workspace so later phases never fight tooling.
 
 **Tasks**
-- [ ] Create GitHub repo, `README` skeleton, license, `.gitignore`, `.env.example`.
-- [ ] Set up Python environment (3.11/3.12), dependency manager, `ruff`, `mypy`, `pre-commit`.
-- [ ] Create `docker-compose.yml` with **PostgreSQL, Redis, Qdrant** (+ named volumes, healthchecks).
-- [ ] Create `Makefile` targets: `up`, `down`, `test`, `lint`, `migrate`, `seed`, `fmt`.
-- [ ] Add GitHub Actions workflow: lint + type-check + unit tests (will run almost nothing at first — that is fine).
-- [ ] Create GitHub Project board; convert this plan's phases into milestones and the first 2 phases into issues.
-- [ ] Create `docs/adr/0000-template.md` and write ADR-1.
-- [ ] Create API keys (Gemini/OpenAI, Jina, LangSmith) and store them only in `.env`; confirm nothing secret is committed.
-- [ ] Smoke-test each external service with a 10-line script (embed one sentence with Jina; call the LLM once; write/read one Qdrant point).
-- [ ] Decide the demo domain and start generating seed documents (Section 4).
+- [x] Create GitHub repo, `README` skeleton, license, `.gitignore`, `.env.example`.
+- [x] Set up Python environment (3.11/3.12), dependency manager, `ruff`, `mypy`, `pre-commit`.
+- [x] Create `docker-compose.yml` with **PostgreSQL, Redis, Qdrant** (+ named volumes, healthchecks).
+- [x] Create `Makefile` targets: `up`, `down`, `test`, `lint`, `migrate`, `seed`, `fmt`.
+- [x] Add GitHub Actions workflow: lint + type-check + unit tests (will run almost nothing at first — that is fine).
+- [x] Create GitHub Project board; convert this plan's phases into milestones and the first 2 phases into issues. *(milestones and Issues #4–#68 on GitHub; no Project board)*
+- [x] Create `docs/adr/0000-template.md` and write ADR-1.
+- [ ] Create API keys (Gemini/OpenAI, Jina, LangSmith) and store them only in `.env`; confirm nothing secret is committed. *(deferred: AMD-025 for LangSmith; Gemini and Jina keys in use)*
+- [x] Smoke-test each external service with a 10-line script (embed one sentence with Jina; call the LLM once; write/read one Qdrant point).
+- [x] Decide the demo domain and start generating seed documents (Section 4).
 
 **Deliverables:** repo skeleton, running local stack, green CI, ADR template, smoke-test script.
 
@@ -194,13 +194,13 @@ Write one short ADR (Context → Options → Decision → Consequences) per item
 - [x] **Error handling:** centralized exception handlers returning a consistent error schema (code, message, request_id).
 - [x] **Database:** async SQLAlchemy engine/session, connection pooling configured, dependency-injected session.
 - [x] **Models (v1):** organizations, departments, users, roles, user_roles, documents (metadata), conversations, messages, audit_logs (see Appendix A).
-- [ ] **Alembic:** initial migration; migration check in CI.
+- [x] **Alembic:** initial migration; migration check in CI.
 - [x] **Layers:** repository layer (with a tenant-scoped base repository that *always* filters by `org_id`) and service layer; routers stay thin.
 - [x] **Auth-lite:** register/login endpoints, password hashing (argon2/bcrypt), JWT access token containing `sub`, `org_id`, `roles`; `get_current_user` dependency.
 - [x] **Pagination & filtering:** reusable pagination (cursor or page/size) and filter helpers.
 - [x] **Health endpoints:** `/health/live` and `/health/ready` (checks Postgres, Redis, Qdrant).
 - [x] **Tests:** pytest + HTTPX async client; test DB (testcontainers or compose); fixtures for orgs/users; first API tests.
-- [ ] **CI:** run tests against service containers in GitHub Actions.
+- [ ] **CI:** run tests against service containers in GitHub Actions. *(open)*
 
 **Deliverables:** running API with Swagger docs, migrations, seeded demo users, passing tests.
 
@@ -221,22 +221,22 @@ Upload → Store file → Create document/version/job → [Celery]
 ```
 
 **Tasks**
-- [ ] **Upload API:** `POST /documents` (multipart), file type + size validation, store file via a storage abstraction (local volume now; GCS-ready later).
-- [ ] **Parsers:** PDF (text-based; note OCR as out of scope or Tier 3), DOCX, TXT, CSV (row/column-aware, not blindly flattened).
-- [ ] **Cleaning:** whitespace/encoding normalization, header/footer removal heuristics, hyphenation fixes.
-- [ ] **Chunking:** implement at least two strategies (recursive + structure/heading-aware); compare them with the retrieval metric once golden set v0 exists. Keep page/section/heading in chunk metadata.
-- [ ] **Metadata:** title, document type, department, language, page, section, effective date, version, ACL fields.
-- [ ] **Embeddings:** Jina client with batching, rate-limit handling, and a pinned model version in config (verify the current model name in Jina's docs).
-- [ ] **Qdrant:** create collection with dense vectors (+ plan sparse vector field now for Phase 3); payload indexes on `org_id`, `department_id`, `document_id`, `version`, `is_active`; deterministic point IDs (e.g., hash of `doc_id + version + chunk_idx`) so re-runs overwrite instead of duplicating.
-- [ ] **Versioning:** uploading a changed file creates a new version; new version is indexed first, then old version is deactivated/removed (no search gap).
-- [ ] **Duplicate detection:** SHA-256 content hash per org; reject/link exact duplicates.
-- [ ] **Incremental ingestion:** skip unchanged documents on re-upload or bulk sync.
-- [ ] **Deletion & re-index:** `DELETE /documents/{id}` removes vectors + metadata + file; `POST /documents/{id}/reindex`.
-- [ ] **Celery:** worker app, task per document, retries with exponential backoff, `acks_late`, idempotent stages.
-- [ ] **Status tracking:** `ingestion_jobs` table with stage, status, error, attempts, timestamps; `GET /documents/{id}/status`.
-- [ ] **Failure recovery:** failed jobs keep their error; manual retry endpoint; resume from the failed stage where practical.
-- [ ] **Golden dataset v0:** write the first **30–40 question/answer pairs** with labeled source documents/pages while you ingest. Store in `eval/datasets/golden_v0.jsonl`.
-- [ ] **Tests:** parser fixtures per format; chunker property tests (no empty chunks, overlap correct, metadata preserved); idempotency (run twice → same point count); failure injection (Jina down → job fails cleanly and is retryable).
+- [x] **Upload API:** `POST /documents` (multipart), file type + size validation, store file via a storage abstraction (local volume now; GCS-ready later).
+- [x] **Parsers:** PDF (text-based; note OCR as out of scope or Tier 3), DOCX, TXT, CSV (row/column-aware, not blindly flattened).
+- [x] **Cleaning:** whitespace/encoding normalization, header/footer removal heuristics, hyphenation fixes.
+- [x] **Chunking:** implement at least two strategies (recursive + structure/heading-aware); compare them with the retrieval metric once golden set v0 exists. Keep page/section/heading in chunk metadata.
+- [x] **Metadata:** title, document type, department, language, page, section, effective date, version, ACL fields.
+- [x] **Embeddings:** Jina client with batching, rate-limit handling, and a pinned model version in config (verify the current model name in Jina's docs).
+- [x] **Qdrant:** create collection with dense vectors (+ plan sparse vector field now for Phase 3); payload indexes on `org_id`, `department_id`, `document_id`, `version`, `is_active`; deterministic point IDs (e.g., hash of `doc_id + version + chunk_idx`) so re-runs overwrite instead of duplicating.
+- [x] **Versioning:** uploading a changed file creates a new version; new version is indexed first, then old version is deactivated/removed (no search gap).
+- [x] **Duplicate detection:** SHA-256 content hash per org; reject/link exact duplicates.
+- [x] **Incremental ingestion:** skip unchanged documents on re-upload or bulk sync.
+- [x] **Deletion & re-index:** `DELETE /documents/{id}` removes vectors + metadata + file; `POST /documents/{id}/reindex`.
+- [x] **Celery:** worker app, task per document, retries with exponential backoff, `acks_late`, idempotent stages.
+- [x] **Status tracking:** `ingestion_jobs` table with stage, status, error, attempts, timestamps; `GET /documents/{id}/status`.
+- [x] **Failure recovery:** failed jobs keep their error; manual retry endpoint; resume from the failed stage where practical.
+- [x] **Golden dataset v0:** write the first **30–40 question/answer pairs** with labeled source documents/pages while you ingest. Store in `eval/datasets/golden_v0.jsonl`.
+- [x] **Tests:** parser fixtures per format; chunker property tests (no empty chunks, overlap correct, metadata preserved); idempotency (run twice → same point count); failure injection (Jina down → job fails cleanly and is retryable).
 
 **Deliverables:** ingestion pipeline, status API, seeded corpus indexed for both demo orgs, golden set v0.
 
@@ -252,20 +252,20 @@ Upload → Store file → Create document/version/job → [Celery]
 
 **Build in this order (measure after every step, log in `docs/experiments.md`):**
 
-1. [ ] **Baseline:** dense retrieval → top-K → generation. Record Precision@K, Recall@K, MRR, NDCG on golden v0. This is your "before" number.
-2. [ ] **Sparse retrieval:** add sparse vectors (BM25-style via FastEmbed or SPLADE) to Qdrant.
-3. [ ] **Hybrid search:** combine dense + sparse with fusion (RRF first; try weighted); use Qdrant's query/prefetch capabilities.
-4. [ ] **Metadata filtering:** filters by org (mandatory), department, document type, date, active version — built from a `RetrievalScope` object, never from user-supplied text.
-5. [ ] **Query rewriting:** conversation-aware rewrite into a standalone query (resolves "what about for managers?").
-6. [ ] **Multi-query retrieval:** generate 2–4 query variants, retrieve for each, fuse results.
-7. [ ] **Reranking:** Jina Reranker over the top 20–50 candidates → keep top 5–8. Measure latency vs. quality gain.
-8. [ ] **Context compression:** trim retrieved chunks to the sentences relevant to the question; enforce a token budget.
-9. [ ] **Generation with citations:** structured output where each claim cites chunk IDs; **post-verify** that every cited ID exists in the retrieved set; render `[Doc title, p.X]` in responses.
-10. [ ] **Abstention:** if retrieval confidence is low or context lacks the answer, say so instead of guessing. Test with unanswerable questions.
-11. [ ] **Multi-turn:** conversation history storage, history-aware rewriting, token-budgeted history.
-12. [ ] **Streaming:** SSE endpoint for token streaming plus a final event carrying citations.
-13. [ ] **Contextual retrieval (Tier 3):** prepend a short LLM-generated context to each chunk before embedding; measure the gain.
-14. [ ] **Prompt management:** prompts live in versioned files, not inline strings.
+1. [x] **Baseline:** dense retrieval → top-K → generation. Record Precision@K, Recall@K, MRR, NDCG on golden v0. This is your "before" number. *(`eval/reports/ablation-2026-12-21.md`, `dense` row)*
+2. [x] **Sparse retrieval:** add sparse vectors (BM25-style via FastEmbed or SPLADE) to Qdrant.
+3. [x] **Hybrid search:** combine dense + sparse with fusion (RRF first; try weighted); use Qdrant's query/prefetch capabilities. *(RRF built and measured, ADR-0007/0020; weighted fusion not compared)*
+4. [x] **Metadata filtering:** filters by org (mandatory), department, document type, date, active version — built from a `RetrievalScope` object, never from user-supplied text.
+5. [x] **Query rewriting:** conversation-aware rewrite into a standalone query (resolves "what about for managers?").
+6. [x] **Multi-query retrieval:** generate 2–4 query variants, retrieve for each, fuse results.
+7. [x] **Reranking:** Jina Reranker over the top 20–50 candidates → keep top 5–8. Measure latency vs. quality gain. *(ADR-0020: NDCG@10 0.662 → 0.756 for +0.6 s p95)*
+8. [x] **Context compression:** trim retrieved chunks to the sentences relevant to the question; enforce a token budget.
+9. [x] **Generation with citations:** structured output where each claim cites chunk IDs; **post-verify** that every cited ID exists in the retrieved set; render `[Doc title, p.X]` in responses.
+10. [x] **Abstention:** if retrieval confidence is low or context lacks the answer, say so instead of guessing. Test with unanswerable questions.
+11. [x] **Multi-turn:** conversation history storage, history-aware rewriting, token-budgeted history.
+12. [x] **Streaming:** SSE endpoint for token streaming plus a final event carrying citations.
+13. [ ] **Contextual retrieval (Tier 3):** prepend a short LLM-generated context to each chunk before embedding; measure the gain. *(deferred: AMD-025)*
+14. [x] **Prompt management:** prompts live in versioned files, not inline strings.
 
 **Ablation table to produce (this is the headline artifact):**
 
