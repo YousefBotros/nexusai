@@ -39,6 +39,9 @@ class Settings(BaseSettings):
     sentry_dsn: str = ""
     sentry_release: str = ""
     db_pool_recycle_seconds: int = 1800
+    # Server-side cap on one statement (P9-05), set per connection on Postgres. A runaway query
+    # is cancelled instead of holding a pooled connection and its locks. 0 turns it off.
+    db_statement_timeout_ms: int = Field(default=15_000, ge=0)
     db_echo: bool = False
 
     redis_url: str = "redis://localhost:6379/0"
