@@ -34,6 +34,10 @@ class Settings(BaseSettings):
     # only), and how often the API reads the worker queue and ingestion gauges (0: never).
     metrics_token: str = ""
     worker_gauges_interval_seconds: float = Field(default=15.0, ge=0)
+    # P8-05: Sentry error tracking, off unless a DSN is set. The release defaults to
+    # nexusai@<version>; CI can pass the git SHA instead.
+    sentry_dsn: str = ""
+    sentry_release: str = ""
     db_pool_recycle_seconds: int = 1800
     db_echo: bool = False
 

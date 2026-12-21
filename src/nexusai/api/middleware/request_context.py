@@ -8,7 +8,12 @@ from starlette.datastructures import Headers, MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from nexusai.core.constants import API_V1_PREFIX
-from nexusai.core.logging import request_id_ctx, reset_log_context, restore_log_context
+from nexusai.core.logging import (
+    attach_log_context,
+    request_id_ctx,
+    reset_log_context,
+    restore_log_context,
+)
 from nexusai.observability.metrics import observe_request
 from nexusai.observability.usage import UsageEvent, totals, usage_ledger
 
@@ -53,6 +58,9 @@ class RequestContextMiddleware:
             async with usage_ledger(factory) as usage:
                 try:
                     await self.app(scope, receive, send_wrapper)
+                except BaseException as exc:
+                    attach_log_context(exc)  # for the 500 handler and Sentry, which run outside
+                    raise
                 finally:
                     observe_request(
                         scope["method"],

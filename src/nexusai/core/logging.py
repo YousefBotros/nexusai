@@ -52,6 +52,33 @@ def log_context(**ids: object) -> Iterator[None]:
         _log_context.reset(token)
 
 
+_EXC_ATTR = "__nexusai_log_context__"
+
+
+def attach_log_context(exc: BaseException) -> None:
+    """Record the current ids on an exception leaving a request. Starlette handles unhandled
+    errors in its outermost middleware, after the request context has been cleared, so the
+    error log line and the Sentry event read the ids from the exception instead."""
+    if not hasattr(exc, _EXC_ATTR):
+        setattr(exc, _EXC_ATTR, (request_id_ctx.get(), _log_context.get()))
+
+
+@contextmanager
+def restored_log_context(exc: BaseException) -> Iterator[None]:
+    """Re-enter the ids recorded by `attach_log_context`, if any, for the block."""
+    saved = getattr(exc, _EXC_ATTR, None)
+    if saved is None:
+        yield
+        return
+    request_token = request_id_ctx.set(saved[0])
+    context_token = _log_context.set(saved[1])
+    try:
+        yield
+    finally:
+        _log_context.reset(context_token)
+        request_id_ctx.reset(request_token)
+
+
 def reset_log_context() -> object:
     """Start a request with no ids; returns the token for `restore_log_context`."""
     return _log_context.set(_EMPTY)

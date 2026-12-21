@@ -108,6 +108,15 @@ that every dashboard query and alert uses a metric the application exports.
 Checked on 2026-12-21 with the load stack on :8000: a Locust run filled every panel of the four
 dashboards, and stopping the API fired `NexusApiDown` after a minute.
 
+**Error tracking.** Set `SENTRY_DSN` to send unhandled errors from the API and the Celery
+workers to Sentry. Without it, nothing is started. Events carry the environment, the release
+(`SENTRY_RELEASE`, default `nexusai@<version>`) and the component, plus the request, org, user,
+conversation and run ids as tags, which lead to the matching log lines.
+
+The SDK's own collection of user info, cookies, request bodies, query strings, model inputs and
+outputs, query values and local variables is turned off. Every event then passes the same
+redaction as the logs. There is no tracing; latency is in Prometheus.
+
 ## Evaluation (Phase 7)
 
 ```
