@@ -1,0 +1,43 @@
+"""Agent graph state (ADR-0010 decision 2).
+
+Only plain JSON-friendly values, so the Postgres checkpointer (ADR-0011) can store every state
+without custom serialization. `org_id`, `user_id` and `request_id` are written by the server before
+the graph starts; no node ever sets them from model output or tool input.
+"""
+
+from typing import Any, Literal, TypedDict, get_args
+
+RunStatus = Literal[
+    "completed",
+    "abstained",
+    "clarification_needed",
+    "refused",
+    "rejected",
+    "failed",
+]
+FINAL_STATUSES: frozenset[str] = frozenset(get_args(RunStatus))
+
+
+class AgentState(TypedDict, total=False):
+    # Identity: server-set, read-only for nodes.
+    org_id: str
+    user_id: str
+    request_id: str | None
+    # Input.
+    message: str
+    history: list[dict[str, str]]
+    # Routing (validated by IntentClassifier).
+    route: str
+    intent: str | None
+    confidence: float | None
+    # Workflow (P4-05).
+    plan: list[dict[str, Any]]
+    next_step: int
+    step_results: dict[str, dict[str, Any]]
+    approvals: dict[str, str]
+    # Bookkeeping.
+    steps_taken: int
+    # Output.
+    reply: str
+    citations: list[dict[str, Any]]
+    status: str

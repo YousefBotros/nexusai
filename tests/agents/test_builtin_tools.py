@@ -1,7 +1,7 @@
 import logging
 import uuid
 from decimal import Decimal
-from typing import Any, cast
+from typing import cast
 
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -12,45 +12,11 @@ from nexusai.agents.tools.registry import Risk, ToolContext, ToolRegistry
 from nexusai.core.constants import RoleName
 from nexusai.db.models.organization import Department, Organization
 from nexusai.db.models.user import User
-from nexusai.services.answers import (
-    AnswerResult,
-    AnswerService,
-    AnswerUnavailableError,
-    Citation,
-)
+from nexusai.services.answers import AnswerResult, AnswerService, AnswerUnavailableError
 from nexusai.services.documents import Actor
+from tests.agents.fakes import ANSWERED, FakeAnswerService
 
 SECRET = "distinctive-user-text-5521"
-
-
-class FakeAnswerService:
-    """Stands in for the Phase 3 pipeline, which has its own tests; records what it was asked."""
-
-    def __init__(self, result: AnswerResult | Exception) -> None:
-        self.result = result
-        self.calls: list[dict[str, Any]] = []
-
-    async def answer(self, session: AsyncSession, **kwargs: Any) -> AnswerResult:
-        self.calls.append(kwargs)
-        if isinstance(self.result, Exception):
-            raise self.result
-        return self.result
-
-
-ANSWERED = AnswerResult(
-    status="answered",
-    reason=None,
-    answer="Hotels are capped at $260 per night.",
-    citations=(
-        Citation(
-            chunk_id="c-1",
-            document_id=uuid.UUID(int=7),
-            title="Expense Reimbursement Policy",
-            page=2,
-            rendered="[Expense Reimbursement Policy, p.2]",
-        ),
-    ),
-)
 
 
 async def make_ctx(
