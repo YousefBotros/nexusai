@@ -18,6 +18,8 @@ from typing import Any, Protocol
 
 import httpx
 
+from nexusai.resilience import CircuitOpenError, RetryPolicy, acall, breaker
+
 
 class ErpError(RuntimeError):
     retryable = False
@@ -25,6 +27,10 @@ class ErpError(RuntimeError):
 
 class ErpUnavailable(ErpError):
     retryable = True
+
+    def __init__(self, message: str, *, retry_after: float | None = None) -> None:
+        super().__init__(message)
+        self.retry_after = retry_after  # set when the circuit is open: wait at least this long
 
 
 class ErpRejected(ErpError):
@@ -85,6 +91,20 @@ class HttpErpClient:
     async def create_reimbursement(
         self, submission: ErpSubmission, *, idempotency_key: str
     ) -> ErpRecord:
+        """Behind the `erp` circuit breaker (P9-01), with one attempt per call: the workflow's
+        durable retry (`submission_retrying`, counted in Postgres) is the retry layer, and a
+        second layer here would only multiply failures. While the circuit is open the call fails
+        at once and says how long to wait, so the workflow does not spend its attempts."""
+        try:
+            return await acall(
+                lambda: self._post(submission, idempotency_key),
+                breaker=breaker("erp"),
+                policy=RetryPolicy(attempts=1),
+            )
+        except CircuitOpenError as exc:
+            raise ErpUnavailable("circuit_open", retry_after=exc.retry_after) from exc
+
+    async def _post(self, submission: ErpSubmission, idempotency_key: str) -> ErpRecord:
         headers = {"X-API-Key": self._api_key, "Idempotency-Key": idempotency_key}
         try:
             async with httpx.AsyncClient(

@@ -57,6 +57,29 @@ Who can call which endpoint comes from the role → permission matrix (AMD-033).
 (org_admin). The table also shows each role's data scope. Request bodies other than uploads are
 capped by `MAX_JSON_BODY_BYTES` (64 KiB; 413 `payload_too_large`).
 
+## Reliability (Phase 9)
+
+**Retries and circuit breakers.** Calls to Gemini, Jina (embeddings and reranker), Qdrant and the
+ERP go through `nexusai.resilience`:
+- Each call has a timeout.
+- Transient failures (timeouts, connection errors, 429, 5xx) are retried with jittered backoff,
+  up to `DEPENDENCY_RETRY_ATTEMPTS` tries (default 2). A 4xx is not retried.
+- After `CIRCUIT_FAILURE_THRESHOLD` consecutive transient failures (default 5), that
+  dependency's breaker opens: calls fail at once instead of waiting out timeouts. After
+  `CIRCUIT_RESET_SECONDS` (default 30) one probe call decides whether it closes again.
+
+Breaker state is the `nexusai_circuit_state` metric, on the API health dashboard, with the
+`NexusCircuitOpen` alert.
+
+The ERP is the exception to in-call retries: the reimbursement workflow already retries
+durably (`submission_retrying`, attempts counted in Postgres). So each ERP call is made once.
+While the ERP breaker is open, the workflow waits for the next probe instead of using up its
+attempts.
+
+On the answer path the question embedding uses the request timeout (`LLM_TIMEOUT_SECONDS`),
+not ingestion's 45 s and four retries, and Qdrant queries time out after
+`QDRANT_TIMEOUT_SECONDS` (default 5).
+
 ## Observability (Phase 8)
 
 **Logs.** One JSON line per event (`LOG_JSON=false` for plain text), from the API and the Celery

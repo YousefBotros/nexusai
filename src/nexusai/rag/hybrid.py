@@ -20,6 +20,7 @@ from qdrant_client import QdrantClient, models
 from nexusai.rag.dense import QueryEmbedder, RetrievedChunk, chunk_from_payload, enforce_scope
 from nexusai.rag.scope import RetrievalFilters, RetrievalScope, RetrievalScopeError
 from nexusai.rag.sparse import SparseEncoding, encode
+from nexusai.resilience.qdrant import qdrant_call
 
 DENSE = "dense"
 SPARSE = "sparse"
@@ -140,48 +141,54 @@ class HybridRetriever:
         sparse = encode(query)
 
         if mode == "dense" or (mode == "hybrid" and sparse.is_empty()):
-            result = self._client.query_points(
-                collection_name=self._collection,
-                query=dense_vector,
-                using=DENSE,
-                query_filter=flt,
-                limit=top_k,
-                with_payload=True,
-                with_vectors=False,
+            result = qdrant_call(
+                lambda: self._client.query_points(
+                    collection_name=self._collection,
+                    query=dense_vector,
+                    using=DENSE,
+                    query_filter=flt,
+                    limit=top_k,
+                    with_payload=True,
+                    with_vectors=False,
+                )
             )
             label = "dense"
         elif mode == "sparse":
             if sparse.is_empty():
                 return []  # a stop-word-only query has no lexical signal
-            result = self._client.query_points(
-                collection_name=self._collection,
-                query=sparse_to_query(sparse),
-                using=SPARSE,
-                query_filter=flt,
-                limit=top_k,
-                with_payload=True,
-                with_vectors=False,
+            result = qdrant_call(
+                lambda: self._client.query_points(
+                    collection_name=self._collection,
+                    query=sparse_to_query(sparse),
+                    using=SPARSE,
+                    query_filter=flt,
+                    limit=top_k,
+                    with_payload=True,
+                    with_vectors=False,
+                )
             )
             label = "sparse"
         elif mode == "hybrid":
-            result = self._client.query_points(
-                collection_name=self._collection,
-                prefetch=[
-                    models.Prefetch(
-                        query=dense_vector, using=DENSE, filter=flt, limit=self._candidates
-                    ),
-                    models.Prefetch(
-                        query=sparse_to_query(sparse),
-                        using=SPARSE,
-                        filter=flt,
-                        limit=self._candidates,
-                    ),
-                ],
-                query=models.FusionQuery(fusion=models.Fusion.RRF),
-                query_filter=flt,
-                limit=top_k,
-                with_payload=True,
-                with_vectors=False,
+            result = qdrant_call(
+                lambda: self._client.query_points(
+                    collection_name=self._collection,
+                    prefetch=[
+                        models.Prefetch(
+                            query=dense_vector, using=DENSE, filter=flt, limit=self._candidates
+                        ),
+                        models.Prefetch(
+                            query=sparse_to_query(sparse),
+                            using=SPARSE,
+                            filter=flt,
+                            limit=self._candidates,
+                        ),
+                    ],
+                    query=models.FusionQuery(fusion=models.Fusion.RRF),
+                    query_filter=flt,
+                    limit=top_k,
+                    with_payload=True,
+                    with_vectors=False,
+                )
             )
             label = "hybrid"
         else:

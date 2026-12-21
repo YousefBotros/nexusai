@@ -78,6 +78,12 @@ class Settings(BaseSettings):
     # Evaluation judge (D6, AMD-027): the strongest flash model the free tier's daily quota allows.
     eval_judge_model: str = "gemini-3.5-flash-lite"
     llm_timeout_seconds: float = 20.0
+    # Resilience (P9-01): tries per call (1 = no retry), and per-dependency circuit breakers that
+    # open after this many consecutive transient failures and probe again after the reset time.
+    dependency_retry_attempts: int = Field(default=2, ge=1, le=5)
+    circuit_failure_threshold: int = Field(default=5, ge=1)
+    circuit_reset_seconds: float = Field(default=30.0, gt=0)
+    qdrant_timeout_seconds: int = Field(default=5, ge=1)
     # Daily token caps per provider (UTC day), shared by the API and workers through Redis, so
     # free-tier credit cannot drain. Past the cap calls fail as "provider unavailable". 0 = no cap.
     gemini_daily_token_cap: int = Field(default=500_000, ge=0)

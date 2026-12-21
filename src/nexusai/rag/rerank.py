@@ -25,6 +25,7 @@ from nexusai.llm.base import (
 )
 from nexusai.observability.budget import check_provider_budget
 from nexusai.observability.usage import jina_tokens, record_usage
+from nexusai.resilience import CircuitOpenError, RetryPolicy, breaker, call, default_policy
 
 DEFAULT_BASE_URL = "https://api.jina.ai"
 
@@ -44,6 +45,7 @@ class JinaReranker:
         base_url: str = DEFAULT_BASE_URL,
         transport: httpx.BaseTransport | None = None,
         timeout_s: float = 10.0,
+        retry: RetryPolicy | None = None,
     ) -> None:
         if not api_key:
             raise LLMConfigurationError("JINA_API_KEY is not configured")
@@ -56,6 +58,7 @@ class JinaReranker:
         self._base_url = base_url.rstrip("/")
         self._transport = transport
         self._timeout = timeout_s
+        self._retry = retry
 
     def rerank(self, query: str, documents: Sequence[str], *, top_n: int) -> list[RerankResult]:
         if top_n < 1:
@@ -69,18 +72,27 @@ class JinaReranker:
             "documents": list(documents),
             "top_n": min(top_n, len(documents)),
         }
+
+        def attempt() -> list[RerankResult]:
+            try:
+                with httpx.Client(transport=self._transport, timeout=self._timeout) as client:
+                    response = client.post(
+                        f"{self._base_url}/v1/rerank",
+                        json=body,
+                        headers={"Authorization": f"Bearer {self._api_key}"},
+                    )
+            except httpx.TimeoutException as exc:
+                raise LLMTimeout("reranker request timed out") from exc
+            except httpx.HTTPError as exc:
+                raise LLMUnavailable("reranker request failed at the transport level") from exc
+            return self._parse(response, len(documents))
+
         try:
-            with httpx.Client(transport=self._transport, timeout=self._timeout) as client:
-                response = client.post(
-                    f"{self._base_url}/v1/rerank",
-                    json=body,
-                    headers={"Authorization": f"Bearer {self._api_key}"},
-                )
-        except httpx.TimeoutException as exc:
-            raise LLMTimeout("reranker request timed out") from exc
-        except httpx.HTTPError as exc:
-            raise LLMUnavailable("reranker request failed at the transport level") from exc
-        return self._parse(response, len(documents))
+            return call(
+                attempt, breaker=breaker("jina_rerank"), policy=self._retry or default_policy()
+            )
+        except CircuitOpenError as exc:
+            raise LLMUnavailable("reranker circuit is open") from exc
 
     def _parse(self, response: httpx.Response, document_count: int) -> list[RerankResult]:
         if response.status_code == 429:

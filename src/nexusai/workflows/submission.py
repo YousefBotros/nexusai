@@ -120,6 +120,9 @@ async def submit(
         except ErpError as exc:
             final = not exc.retryable or attempt_index == policy.max_attempts - 1
             delay = policy.retry_base_s * (2**attempt_index)
+            # An open circuit says when the ERP will be probed again; trying sooner only
+            # spends an attempt (P9-01).
+            delay = max(delay, getattr(exc, "retry_after", None) or 0.0)
             result = await _record_failure(
                 sessions,
                 org_id,
