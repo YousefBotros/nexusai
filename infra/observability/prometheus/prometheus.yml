@@ -1,0 +1,22 @@
+# Prometheus for the `observability` compose profile (P8-04).
+# The API runs on the host (`make run`, :8000); the load-test stack on :8300 (docs/reports/load-report.md).
+global:
+  scrape_interval: 10s
+  evaluation_interval: 10s
+
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+scrape_configs:
+  - job_name: nexusai-api
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["host.docker.internal:8000"]
+    # With METRICS_TOKEN set on the API, put the same value in ./metrics_token and uncomment:
+    # authorization:
+    #   credentials_file: /etc/prometheus/metrics_token
+
+  - job_name: nexusai-load
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["host.docker.internal:8300"]
