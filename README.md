@@ -78,6 +78,26 @@ stores the record and then loses the reply. These are the two cases a caller mus
 Needs `GEMINI_API_KEY` (and the answer pipeline's settings); otherwise 503. Paused runs are kept by
 the LangGraph Postgres checkpointer and survive restarts. Design: ADR-0010, ADR-0011.
 
+## Expense reimbursements (Phase 6)
+
+Ask the agent to file an expense, ideally with the receipt attached:
+
+| Endpoint | Who | Purpose |
+|----------|-----|---------|
+| `POST /api/v1/agent/runs/with-receipt` | `workflow:start` | Multipart: `message`, `file` (PDF/TXT receipt), optional `conversation_id`. |
+| `GET /api/v1/reimbursements` | `workflow:start` | Your own requests, newest first. |
+| `GET /api/v1/reimbursements/{id}` | the requester; its approvers | One request with its rule results and ERP reference. |
+| `POST /api/v1/reimbursements/{id}/resume` | the requester; its approvers | Retry a `failed` ERP submission (409 otherwise). |
+
+The model only extracts the claim, and only values the employee wrote (or the receipt shows)
+are kept. The rules engine (policy limits, per diem, 45/60-day window, receipt threshold,
+duplicates) decides whether it may go ahead and who approves it: AcmeBank up to $750 a manager,
+up to $3,000 the head of department (`dept_admin`), above that an `org_admin`; TelcoCo $1,500 /
+$7,500. After approval it is submitted to the ERP (`ERP_BASE_URL`, `ERP_API_KEY`) with an
+idempotency key fixed at creation, retried `ERP_MAX_ATTEMPTS` times, and parked as `failed` for
+manual resume; it is never submitted twice. Approvals expire after `APPROVAL_TTL_HOURS` (the
+worker's beat sweeps them every 5 minutes).
+
 ## API (Phase 1)
 
 | Endpoint | Purpose |

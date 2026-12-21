@@ -197,14 +197,20 @@ async def _get_employee_profile(
     )
 
 
-# -- expense stubs (Phase 6) -------------------------------------------------------------------
+# -- expense tools (P6-05) ----------------------------------------------------------------------
+#
+# A plan that uses either tool takes the agent's reimbursement path (`agents/workflow.py`), which
+# discards these arguments and extracts the claim from the employee's own words (P6-03). The
+# fields are optional hints, so a plan is never rejected just because the employee has not yet
+# given every detail: the path asks for what is missing. The implementations below run only in
+# the generic step machinery when no reimbursement path is configured (some tests).
 
 
 class ExpenseIn(_Input):
-    category: str = Field(min_length=1, max_length=100)
-    amount: Decimal = Field(gt=0, max_digits=12, decimal_places=2)
-    currency: str = Field(pattern=r"^[A-Z]{3}$")
-    expense_date: date
+    category: str | None = Field(default=None, min_length=1, max_length=100)
+    amount: Decimal | None = Field(default=None, gt=0, max_digits=12, decimal_places=2)
+    currency: str | None = Field(default=None, pattern=r"^[A-Z]{3}$")
+    expense_date: date | None = None
 
 
 class ValidateExpenseOut(BaseModel):
@@ -220,7 +226,7 @@ async def _validate_expense(ctx: ToolContext, args: ExpenseIn) -> ValidateExpens
 
 
 class CreateReimbursementRequestIn(ExpenseIn):
-    description: str = Field(min_length=1, max_length=1000)
+    description: str | None = Field(default=None, min_length=1, max_length=1000)
 
 
 class CreateReimbursementRequestOut(BaseModel):

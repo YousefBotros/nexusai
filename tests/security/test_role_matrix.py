@@ -50,6 +50,12 @@ RULES: dict[tuple[str, str], tuple[Permission | str, dict[str, Any] | None]] = {
     ("GET", "/conversations"): (Permission.CHAT_USE, None),
     ("GET", "/conversations/{conversation_id}"): (Permission.CHAT_USE, None),
     ("POST", "/agent/runs"): (Permission.WORKFLOW_START, {"message": "hello"}),
+    # Multipart: the JSON sample is a 422 for allowed roles, after the 403 check.
+    ("POST", "/agent/runs/with-receipt"): (Permission.WORKFLOW_START, None),
+    ("GET", "/reimbursements"): (Permission.WORKFLOW_START, None),
+    # Visible to the requester and its approvers; anyone else gets 404, never 403.
+    ("GET", "/reimbursements/{request_id}"): (ANY_MEMBER, None),
+    ("POST", "/reimbursements/{request_id}/resume"): (ANY_MEMBER, None),
     # A run is readable by its owner and its approvers; anyone else gets 404, never 403.
     ("GET", "/agent/runs/{run_id}"): (ANY_MEMBER, None),
     ("GET", "/agent/runs/{run_id}/events"): (ANY_MEMBER, None),
