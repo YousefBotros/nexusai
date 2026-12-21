@@ -52,6 +52,20 @@ class ConflictError(AppError):
     default_message = "Resource already exists"
 
 
+class RateLimitedError(AppError):
+    status_code = 429
+    code = "rate_limited"
+    default_message = "Too many requests. Please slow down."
+
+    def __init__(self, retry_after_seconds: int) -> None:
+        super().__init__()
+        self.retry_after_seconds = max(1, retry_after_seconds)
+
+    @property
+    def headers(self) -> dict[str, str] | None:
+        return {"Retry-After": str(self.retry_after_seconds)}
+
+
 class ServiceUnavailableError(AppError):
     status_code = 503
     code = "service_unavailable"
