@@ -14,6 +14,7 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from nexusai.core.exceptions import NotFoundError
+from nexusai.core.logging import bind_log_context
 from nexusai.db.models.conversation import Conversation, Message
 from nexusai.db.repositories.conversation import ConversationRepository, MessageRepository
 from nexusai.rag.rewrite import MAX_HISTORY_TURNS, Turn
@@ -89,8 +90,14 @@ async def answer_in_conversation(
         conversation = await conversations.get_for_user(conversation_id, user_id)
         if conversation is None:
             raise NotFoundError("Conversation not found")
+        bind_log_context(conversation_id=conversation.id)
         rows = await messages.recent_turns(conversation.id, limit=MAX_HISTORY_TURNS)
         history = _to_turns(rows)
+    # A new conversation is only stored if the answer succeeds, but its id is chosen now, so the
+    # log lines and usage rows of this very call already name it (P8-01, P8-02).
+    new_conversation_id = uuid.uuid4() if conversation is None else None
+    if new_conversation_id is not None:
+        bind_log_context(conversation_id=new_conversation_id)
 
     try:
         result = await service.answer(
@@ -108,7 +115,9 @@ async def answer_in_conversation(
 
     if conversation is None:
         conversation = await conversations.add(
-            Conversation(user_id=user_id, title=question.strip()[:TITLE_CHARS])
+            Conversation(
+                id=new_conversation_id, user_id=user_id, title=question.strip()[:TITLE_CHARS]
+            )
         )
     # Postgres now() is constant within a transaction, so explicit, strictly increasing timestamps
     # keep the question before its reply when history is read back in order.

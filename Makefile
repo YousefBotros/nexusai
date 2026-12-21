@@ -14,6 +14,12 @@ up: ## Start Postgres, Redis, Qdrant and wait until healthy
 down: ## Stop the local stack (data volumes are kept)
 	docker compose down
 
+obs-up: ## Start Prometheus (:9090) and Grafana (:3000) for the API on :8000 (P8-04)
+	docker compose --profile observability up -d prometheus grafana
+
+obs-down: ## Stop Prometheus and Grafana (their data volumes are kept)
+	docker compose --profile observability stop prometheus grafana
+
 logs: ## Tail container logs
 	docker compose logs -f
 
@@ -26,8 +32,9 @@ test: ## Run fast tests (in-memory SQLite, no Docker needed)
 test-all: ## Run everything incl. migration tests against the compose Postgres
 	TEST_DATABASE_URL=postgresql+asyncpg://nexus:nexus@localhost:5432/nexusai_test uv run pytest
 
-run: ## Start the API with auto-reload on :8000
-	uv run uvicorn nexusai.api.app:create_app --factory --reload --port 8000
+HOST ?= 127.0.0.1
+run: ## Start the API with auto-reload on :8000 (HOST=0.0.0.0 lets Prometheus in Docker scrape it)
+	uv run uvicorn nexusai.api.app:create_app --factory --reload --host $(HOST) --port 8000
 
 ui: ## Start the web UI on :8200 (UI_* settings in .env; needs the API on :8000)
 	uv run uvicorn apps.ui.app:create_app --factory --reload --port 8200

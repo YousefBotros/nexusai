@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from nexusai.core.logging import request_id_ctx
 from nexusai.db.models.security import SecurityEvent, SecurityEventType, Severity
+from nexusai.observability.metrics import SECURITY_EVENTS
 
 log = logging.getLogger(__name__)
 
@@ -41,6 +42,7 @@ async def record_security_event(
         request_id=request_id or request_id_ctx.get(),
         created_at=datetime.now(UTC),
     )
+    SECURITY_EVENTS.labels(event_type.value, severity.value).inc()
     log.warning(
         "security_event",
         extra={"event_type": event_type.value, "severity": severity.value, "source": source},

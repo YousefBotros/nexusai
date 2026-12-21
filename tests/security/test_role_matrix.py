@@ -67,6 +67,7 @@ RULES: dict[tuple[str, str], tuple[Permission | str, dict[str, Any] | None]] = {
     ),
     ("GET", "/audit-logs"): (Permission.AUDIT_READ, None),
     ("GET", "/security-events"): (Permission.AUDIT_READ, None),
+    ("GET", "/usage/cost"): (Permission.USAGE_READ, None),
 }
 
 

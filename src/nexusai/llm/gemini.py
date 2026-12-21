@@ -14,6 +14,7 @@ from typing import Any
 
 import httpx
 
+from nexusai.db.models.usage import UsageOperation
 from nexusai.llm.base import (
     LLMConfigurationError,
     LLMMalformedOutput,
@@ -23,6 +24,7 @@ from nexusai.llm.base import (
     LLMTimeout,
     LLMUnavailable,
 )
+from nexusai.observability.usage import record_usage
 
 DEFAULT_BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
 
@@ -81,9 +83,25 @@ class GeminiClient:
         if not text.strip():
             raise LLMMalformedOutput("Gemini returned no text")
         usage = data.get("usageMetadata", {}) or {}
+        prompt_tokens = _count(usage.get("promptTokenCount"))
+        completion_tokens = _count(usage.get("candidatesTokenCount"))
+        # Thinking tokens are billed as output (P8-02), though they are not in the reply.
+        billed_output = (completion_tokens or 0) + (_count(usage.get("thoughtsTokenCount")) or 0)
+        record_usage(
+            "gemini",
+            self.model,
+            UsageOperation.GENERATE,
+            input_tokens=prompt_tokens,
+            output_tokens=billed_output if completion_tokens is not None else None,
+        )
         return LLMResponse(
             text=text,
             model=self.model,
-            prompt_tokens=usage.get("promptTokenCount"),
-            completion_tokens=usage.get("candidatesTokenCount"),
+            prompt_tokens=prompt_tokens,
+            completion_tokens=completion_tokens,
         )
+
+
+def _count(value: object) -> int | None:
+    """A token count from the provider, or None if absent or not a number (untrusted input)."""
+    return value if isinstance(value, int) and value >= 0 else None

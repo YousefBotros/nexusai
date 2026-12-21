@@ -9,6 +9,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from nexusai.api.middleware.request_context import REQUEST_ID_HEADER
 from nexusai.core.exceptions import AppError
+from nexusai.core.logging import restored_log_context
 from nexusai.ingestion.errors import ParseError
 
 PARSE_ERROR_STATUS: dict[str, int] = {
@@ -31,13 +32,14 @@ def _first_line(exc: BaseException) -> str:
 
 
 def log_unhandled(exc: BaseException) -> None:
-    if isinstance(exc, SQLAlchemyError):
-        logger.error(
-            "database error",
-            extra={"error_type": type(exc).__name__, "error_detail": _first_line(exc)},
-        )
-    else:
-        logger.error("unhandled exception", exc_info=exc)
+    with restored_log_context(exc):  # the request's ids, though its middleware has finished
+        if isinstance(exc, SQLAlchemyError):
+            logger.error(
+                "database error",
+                extra={"error_type": type(exc).__name__, "error_detail": _first_line(exc)},
+            )
+        else:
+            logger.error("unhandled exception", exc_info=exc)
 
 
 logger = logging.getLogger("nexusai.errors")
