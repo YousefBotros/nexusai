@@ -128,12 +128,13 @@ async def test_a_paused_run_shows_its_pending_approval_to_the_right_approvers_on
     for who, expected in [
         ("manager", [pending["id"]]),
         ("admin", [pending["id"]]),
-        ("requester", []),
-        ("peer", []),
         ("foreign_admin", []),
     ]:
         resp = await http.get("/api/v1/approvals", headers=getattr(people, who).headers)
         assert [a["id"] for a in resp.json()] == expected, who
+    for who in ("requester", "peer"):  # no workflow:approve at all
+        resp = await http.get("/api/v1/approvals", headers=getattr(people, who).headers)
+        assert resp.status_code == 403, who
 
 
 async def test_an_approver_decides_once_and_the_run_completes(
@@ -154,16 +155,49 @@ async def test_an_approver_decides_once_and_the_run_completes(
     assert seen.status_code == 200
 
 
-@pytest.mark.parametrize("who", ["requester", "peer", "foreign_admin"])
-async def test_a_decision_by_anyone_else_is_a_404(
-    http: AsyncClient, people: People, who: str
+async def test_an_approval_request_and_its_decision_are_audited(
+    http: AsyncClient, people: People
 ) -> None:
+    run = await start(http, people.requester, "submit my hotel expense")
+    approval_id = run["approvals"][0]["id"]
+    await http.post(
+        f"/api/v1/approvals/{approval_id}/decision",
+        headers=people.manager.headers,
+        json={"decision": "reject", "reason": "no receipt"},
+    )
+
+    resp = await http.get(
+        "/api/v1/audit-logs",
+        headers=people.admin.headers,
+        params={"action": "approval.", "resource_id": approval_id},
+    )
+
+    decided, requested = resp.json()["items"]
+    assert (requested["action"], requested["actor_user_id"]) == (
+        "approval.requested",
+        str(people.requester.user_id),
+    )
+    assert (decided["action"], decided["actor_user_id"]) == (
+        "approval.decided",
+        str(people.manager.user_id),
+    )
+    assert decided["detail"]["status"] == "rejected"
+    assert "no receipt" not in str(resp.json())  # the reason stays on the approval itself
+
+
+@pytest.mark.parametrize(
+    ("who", "status"), [("requester", 403), ("peer", 403), ("foreign_admin", 404)]
+)
+async def test_a_decision_by_anyone_else_is_refused(
+    http: AsyncClient, people: People, who: str, status: int
+) -> None:
+    """Without workflow:approve it is a 403 before any lookup; with it but out of scope, a 404."""
     run = await start(http, people.requester, "submit my hotel expense")
     url = f"/api/v1/approvals/{run['approvals'][0]['id']}/decision"
 
     resp = await http.post(url, headers=getattr(people, who).headers, json={"decision": "approve"})
 
-    assert resp.status_code == 404
+    assert resp.status_code == status
 
 
 async def test_an_unknown_approval_is_a_404(http: AsyncClient, people: People) -> None:
@@ -253,3 +287,13 @@ async def test_continuing_someone_elses_conversation_is_a_404(
     )
 
     assert resp.status_code == 404
+
+
+async def test_only_a_redacted_copy_of_the_message_is_stored(
+    http: AsyncClient, people: People
+) -> None:
+    run = await start(http, people.requester, "hello, my card is 4111 1111 1111 1111")
+
+    stored = await http.get(f"/api/v1/agent/runs/{run['id']}", headers=people.requester.headers)
+
+    assert stored.json()["message"] == "hello, my card is [REDACTED:card_number]"

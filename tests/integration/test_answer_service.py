@@ -14,7 +14,7 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 from tests.integration.test_access_resolution import make_doc, make_user, org_and_depts
 
-from nexusai.core.constants import AccessLevel
+from nexusai.core.constants import AccessLevel, RoleName
 from nexusai.llm.base import LLMTimeout
 from nexusai.llm.fake import FakeLLM
 from nexusai.rag.dense import RetrievedChunk
@@ -30,7 +30,13 @@ class FakeStore:
         self.calls = 0
 
     def add(
-        self, org_id: uuid.UUID, document_id: uuid.UUID, text: str, *, page: int | None = 1
+        self,
+        org_id: uuid.UUID,
+        document_id: uuid.UUID,
+        text: str,
+        *,
+        page: int | None = 1,
+        version_id: uuid.UUID | None = None,
     ) -> str:
         point_id = str(uuid.uuid4())
         self.rows.append(
@@ -38,7 +44,7 @@ class FakeStore:
                 point_id=point_id,
                 org_id=org_id,
                 document_id=document_id,
-                document_version_id=uuid.uuid4(),
+                document_version_id=version_id or uuid.uuid4(),
                 chunk_index=len(self.rows),
                 page=page,
                 section=None,
@@ -74,7 +80,7 @@ def answer_json(*claims: tuple[str, list[str]], insufficient: bool = False) -> s
 
 async def tenant(session: AsyncSession, slug: str):  # type: ignore[no-untyped-def]
     org, depts = await org_and_depts(session, slug)
-    user = await make_user(session, org, depts["HR"], f"emp@{slug}.test", [])
+    user = await make_user(session, org, depts["HR"], f"emp@{slug}.test", [RoleName.EMPLOYEE])
     return org, depts, user
 
 
@@ -362,3 +368,19 @@ async def test_with_compression_on_the_prompt_keeps_the_relevant_sentence_only(
     assert result.status == "answered"
     assert [c.rendered for c in result.citations] == ["[TRAVEL-POL-8, p.3]"]
     assert result.claims[0].chunk_ids == (chunk,)
+
+
+async def test_a_user_without_documents_read_retrieves_nothing(session: AsyncSession) -> None:
+    org, depts, _ = await tenant(session, "noread")
+    nobody = await make_user(session, org, depts["HR"], "nobody@noread.test", [])
+    doc = await make_doc(session, org, depts["HR"], "POL-noread", access=AccessLevel.ALL_EMPLOYEES)
+    store = FakeStore()
+    store.add(org.id, doc.id, "The hotel limit is 5000 EGP.")
+    llm = FakeLLM([])
+
+    result = await AnswerService(retriever=store, llm=llm).answer(
+        session, org_id=org.id, user_id=nobody.id, question="hotel limit?"
+    )
+
+    assert result.status == "abstained"
+    assert llm.calls == []

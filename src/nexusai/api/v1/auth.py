@@ -1,11 +1,13 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response
 from fastapi.security import OAuth2PasswordRequestForm
 
-from nexusai.api.deps import PrincipalDep, SessionDep, SettingsDep
+from nexusai.api.deps import ClaimsDep, PrincipalDep, RevocationsDep, SessionDep, SettingsDep
 from nexusai.api.schemas.common import (
+    LogoutRequest,
     OrganizationOut,
+    RefreshRequest,
     RegisterRequest,
     RegisterResponse,
     TokenResponse,
@@ -41,11 +43,49 @@ async def token(
     session: SessionDep,
     settings: SettingsDep,
 ) -> TokenResponse:
-    """OAuth2 password flow: `username` is the user's email."""
+    """OAuth2 password flow: `username` is the user's email. Starts a new refresh-token family."""
     issued = await auth_service.authenticate(
         session, settings, email=form.username, password=form.password
     )
-    return TokenResponse(access_token=issued.access_token, expires_in=issued.expires_in)
+    return _token_response(issued)
+
+
+@router.post("/refresh", response_model=TokenResponse)
+async def refresh(
+    body: RefreshRequest,
+    session: SessionDep,
+    settings: SettingsDep,
+    revocations: RevocationsDep,
+) -> TokenResponse:
+    """Exchange a refresh token for a new pair. Each refresh token works once; presenting a spent
+    one ends every session of its family."""
+    issued = await auth_service.refresh(
+        session, settings, revocations, refresh_token=body.refresh_token
+    )
+    return _token_response(issued)
+
+
+@router.post("/logout", status_code=204, response_class=Response)
+async def logout(
+    claims: ClaimsDep,
+    session: SessionDep,
+    revocations: RevocationsDep,
+    body: LogoutRequest | None = None,
+) -> Response:
+    """Revoke the presented access token and, if given, the refresh token's family."""
+    await auth_service.logout(
+        session, revocations, claims, refresh_token=body.refresh_token if body else None
+    )
+    return Response(status_code=204)
+
+
+def _token_response(issued: auth_service.IssuedToken) -> TokenResponse:
+    return TokenResponse(
+        access_token=issued.access_token,
+        expires_in=issued.expires_in,
+        refresh_token=issued.refresh_token,
+        refresh_expires_in=issued.refresh_expires_in,
+    )
 
 
 @router.get("/me", response_model=UserOut)

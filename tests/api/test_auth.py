@@ -2,7 +2,6 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 import jwt
-import pytest
 from httpx import AsyncClient
 from sqlalchemy import delete, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -10,6 +9,7 @@ from tests.conftest import PASSWORD, Api
 
 from nexusai.core.config import Settings
 from nexusai.db.models.user import User, UserRole
+from nexusai.db.repositories.unscoped import RoleRepository
 
 
 async def test_register_login_and_call_protected_endpoint(api: Api, client: AsyncClient) -> None:
@@ -177,13 +177,6 @@ async def test_token_for_unknown_user_rejected(client: AsyncClient, settings: Se
     assert resp.status_code == 401
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "Roles come from JWT claims, so revocation waits for token expiry. "
-        "Tracked in docs/execution-plan.md (P5 role freshness)."
-    ),
-)
 async def test_removed_role_takes_effect_immediately(
     api: Api, client: AsyncClient, session: AsyncSession
 ) -> None:
@@ -205,3 +198,20 @@ async def test_removed_role_takes_effect_immediately(
     # The same access token must no longer grant admin access.
     response = await client.get("/api/v1/users", headers=t.headers)
     assert response.status_code == 403
+
+
+async def test_a_granted_role_takes_effect_on_an_existing_token(
+    api: Api, client: AsyncClient, session: AsyncSession
+) -> None:
+    admin = await api.register("Org", "admin@x.com")
+    employee = await api.add_user(admin, "emp@x.com", ["employee"])
+    assert (await client.get("/api/v1/users", headers=employee.headers)).status_code == 403
+
+    (auditor,) = await RoleRepository(session).get_by_names(["auditor"])
+    session.add(UserRole(user_id=employee.user_id, role_id=auditor.id, org_id=employee.org_id))
+    await session.commit()
+
+    resp = await client.get("/api/v1/users", headers=employee.headers)
+    assert resp.status_code == 200
+    me = await client.get("/api/v1/auth/me", headers=employee.headers)
+    assert sorted(me.json()["roles"]) == ["auditor", "employee"]

@@ -67,6 +67,12 @@ class World:
         fin = self.requester.department_id
         self.manager = await self._member(org, "mgr@a.com", (RoleName.MANAGER,), dept_id=fin)
         self.peer = await self._member(org, "peer@a.com", (RoleName.EMPLOYEE,), dept_id=fin)
+        self.dept_admin = await self._member(
+            org, "dadmin@a.com", (RoleName.DEPT_ADMIN,), dept_id=fin
+        )
+        self.other_dept_admin = await seed_member(
+            self.factory, org, email="dadmin@hr.com", roles=(RoleName.DEPT_ADMIN,), department="IT"
+        )
         self.other_manager = await seed_member(
             self.factory, org, email="mgr@hr.com", roles=(RoleName.MANAGER,), department="HR"
         )
@@ -118,7 +124,8 @@ class World:
 
     async def tool_calls(self) -> list[str]:
         async with self.factory() as s:
-            return sorted(r.resource_id for r in (await s.scalars(select(AuditLog))).all())
+            rows = await s.scalars(select(AuditLog).where(AuditLog.action == "tool.call"))
+            return sorted(r.resource_id for r in rows.all())
 
 
 @pytest.fixture
@@ -191,7 +198,7 @@ async def test_a_rejected_run_ends_without_running_the_step(world: World) -> Non
     assert "create_reimbursement_request" not in await world.tool_calls()
 
 
-@pytest.mark.parametrize("who", ["org_admin", "manager"])
+@pytest.mark.parametrize("who", ["org_admin", "manager", "dept_admin"])
 async def test_an_authorized_approver_may_decide(world: World, who: str) -> None:
     run = await world.submit()
     approval = await world.approval(run)
@@ -203,7 +210,9 @@ async def test_an_authorized_approver_may_decide(world: World, who: str) -> None
     assert done.status == "completed"
 
 
-@pytest.mark.parametrize("who", ["requester", "peer", "other_manager", "foreign_manager"])
+@pytest.mark.parametrize(
+    "who", ["requester", "peer", "other_manager", "other_dept_admin", "foreign_manager"]
+)
 async def test_anyone_else_sees_the_approval_as_missing(world: World, who: str) -> None:
     run = await world.submit()
     approval = await world.approval(run)

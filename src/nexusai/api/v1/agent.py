@@ -8,7 +8,7 @@ run's recorded steps and then its final state, following a run that is still in 
 
 import asyncio
 import uuid
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable, Coroutine
 from datetime import datetime
 from typing import Annotated, Any, Literal
 
@@ -21,7 +21,8 @@ from nexusai.agents.checkpoint import open_checkpointer
 from nexusai.agents.factory import build_agent_run_service
 from nexusai.api.deps import PrincipalDep, SessionDep
 from nexusai.api.v1.answers import get_answer_service
-from nexusai.core.exceptions import ServiceUnavailableError
+from nexusai.core.constants import Permission
+from nexusai.core.exceptions import PermissionDeniedError, ServiceUnavailableError
 from nexusai.db.models.agent import Approval, RunStatus, WorkflowRun, WorkflowStep
 from nexusai.db.repositories.agent import (
     ApprovalRepository,
@@ -126,7 +127,18 @@ async def get_actor(principal: PrincipalDep, session: SessionDep) -> Actor:
     return await load_actor(session, principal)
 
 
+def _actor_with(permission: Permission) -> Callable[..., Coroutine[Any, Any, Actor]]:
+    async def dependency(actor: ActorDep) -> Actor:
+        if not actor.can(permission.value):
+            raise PermissionDeniedError()
+        return actor
+
+    return dependency
+
+
 ActorDep = Annotated[Actor, Depends(get_actor)]
+Starter = Annotated[Actor, Depends(_actor_with(Permission.WORKFLOW_START))]
+Approver = Annotated[Actor, Depends(_actor_with(Permission.WORKFLOW_APPROVE))]
 
 
 async def get_agent_runs(request: Request) -> AgentRunService:
@@ -181,7 +193,7 @@ async def _run_out(session: AsyncSession, run: WorkflowRun) -> RunOut:
 async def start_run(
     body: RunCreate,
     request: Request,
-    actor: ActorDep,
+    actor: Starter,
     session: SessionDep,
     service: AgentRunsDep,
 ) -> RunOut:
@@ -249,7 +261,7 @@ def _request_id(request: Request) -> str | None:
 @approvals_router.get(
     "", response_model=list[ApprovalOut], summary="Pending approvals you may decide"
 )
-async def list_approvals(actor: ActorDep, session: SessionDep) -> list[ApprovalOut]:
+async def list_approvals(actor: Approver, session: SessionDep) -> list[ApprovalOut]:
     return [ApprovalOut.of(a) for a in await decidable_approvals(session, actor)]
 
 
@@ -259,7 +271,7 @@ async def list_approvals(actor: ActorDep, session: SessionDep) -> list[ApprovalO
 async def decide(
     approval_id: uuid.UUID,
     body: DecisionIn,
-    actor: ActorDep,
+    actor: Approver,
     session: SessionDep,
     service: AgentRunsDep,
 ) -> RunOut:

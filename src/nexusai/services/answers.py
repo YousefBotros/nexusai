@@ -16,10 +16,11 @@ from typing import Literal, Protocol
 from pydantic import ValidationError
 from qdrant_client import QdrantClient
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from nexusai.core.config import Settings
-from nexusai.db.models.document import Document
+from nexusai.db.models.document import Document, DocumentVersion
+from nexusai.db.models.security import SecurityEventType, Severity
 from nexusai.ingestion.embeddings import EmbeddingSettings, JinaEmbeddingClient
 from nexusai.llm.base import LLMClient, LLMError
 from nexusai.llm.gemini import GeminiClient
@@ -33,6 +34,8 @@ from nexusai.rag.multi_query import MultiQueryRetriever
 from nexusai.rag.rerank import JinaReranker, RerankResult, validated_order
 from nexusai.rag.rewrite import QueryRewriter, Turn
 from nexusai.rag.scope import RetrievalScope, resolve_scope
+from nexusai.security.guardrails.injection import find_injection
+from nexusai.services.security_events import record_security_event
 
 DEFAULT_TOP_K = 8
 # Token-budget proxy: the prompt context is bounded by characters, which keeps cost and latency
@@ -126,10 +129,44 @@ async def _titles(
     return {row.id: row.title for row in rows}
 
 
+async def _flagged_versions(
+    session: AsyncSession, org_id: uuid.UUID, version_ids: set[uuid.UUID]
+) -> dict[uuid.UUID, list[str]]:
+    """Injection patterns recorded on document versions at ingestion (AMD-006)."""
+    if not version_ids:
+        return {}
+    rows = await session.execute(
+        select(DocumentVersion.id, DocumentVersion.injection_patterns_matched).where(
+            DocumentVersion.org_id == org_id, DocumentVersion.id.in_(version_ids)
+        )
+    )
+    return {row.id: [str(p) for p in row.injection_patterns_matched] for row in rows if row[1]}
+
+
+def injection_flags(
+    chunks: Sequence[RetrievedChunk], version_flags: dict[uuid.UUID, list[str]]
+) -> dict[str, list[str]]:
+    """Patterns per flagged chunk (P5-07): the version's ingestion flags plus what the
+    heuristics find in the chunk's own text. Unflagged chunks are absent."""
+    flags: dict[str, list[str]] = {}
+    for chunk in chunks:
+        found = sorted(set(version_flags.get(chunk.document_version_id, [])))
+        found += [p for p in find_injection(chunk.text) if p not in found]
+        if found:
+            flags[chunk.point_id] = found
+    return flags
+
+
 def render_context(
-    chunks: Sequence[RetrievedChunk], titles: dict[uuid.UUID, str], max_chars: int
+    chunks: Sequence[RetrievedChunk],
+    titles: dict[uuid.UUID, str],
+    max_chars: int,
+    flags: dict[str, list[str]] | None = None,
 ) -> tuple[str, list[RetrievedChunk]]:
-    """Build the excerpt block, keeping only chunks that fit the character budget, in rank order."""
+    """Build the excerpt block, keeping only chunks that fit the character budget, in rank order.
+    A flagged chunk is kept (its other text may be the answer) but labelled, so the prompt's
+    rules can tell the model to treat it as quotation (P5-07)."""
+    flags = flags or {}
     blocks: list[str] = []
     included: list[RetrievedChunk] = []
     used = 0
@@ -138,9 +175,11 @@ def render_context(
         if title is None:
             continue  # no database record for this document: never cite what cannot be rendered
         page = "" if chunk.page is None else str(chunk.page)
+        patterns = flags.get(chunk.point_id)
+        label = f' flagged="true" patterns="{",".join(patterns)}"' if patterns else ""
         block = (
             f'<excerpt chunk_id="{_quote_attribute(chunk.point_id)}" '
-            f'document="{_quote_attribute(title)}" page="{page}">\n'
+            f'document="{_quote_attribute(title)}" page="{page}"{label}>\n'
             f"{_sanitize(chunk.text)}\n</excerpt>"
         )
         if used + len(block) > max_chars:
@@ -149,6 +188,33 @@ def render_context(
         included.append(chunk)
         used += len(block)
     return "\n".join(blocks), included
+
+
+async def _report_flagged(
+    session: AsyncSession,
+    org_id: uuid.UUID,
+    user_id: uuid.UUID,
+    included: Sequence[RetrievedChunk],
+    flags: dict[str, list[str]],
+) -> None:
+    """One security event per answer whose prompt holds flagged excerpts: ids and pattern names
+    only, never the text."""
+    flagged = [c for c in included if c.point_id in flags]
+    if not flagged:
+        return
+    await record_security_event(
+        async_sessionmaker(session.bind, expire_on_commit=False),
+        event_type=SecurityEventType.RETRIEVAL_INJECTION,
+        severity=Severity.MEDIUM,
+        source="answers.retrieval",
+        org_id=org_id,
+        user_id=user_id,
+        detail={
+            "chunks": len(flagged),
+            "document_ids": sorted({str(c.document_id) for c in flagged}),
+            "patterns": sorted({p for c in flagged for p in flags[c.point_id]}),
+        },
+    )
 
 
 class AnswerService:
@@ -175,7 +241,7 @@ class AnswerService:
             raise ValueError("context_token_budget must be at least 1")
         self._retriever = retriever
         self._llm = llm
-        self._prompt = prompt or load_prompt("answer_generate", "v1")
+        self._prompt = prompt or load_prompt("answer_generate", "v2")
         self._top_k = top_k
         self._policy = policy or AbstentionPolicy(min_evidence_chunks=1)
         self._timeout = timeout_s
@@ -271,9 +337,14 @@ class AnswerService:
             chunks = compress(chunks, query, token_budget=self._context_token_budget)
 
         titles = await _titles(session, org_id, {c.document_id for c in chunks})
-        context, included = render_context(chunks, titles, self._max_context_chars)
+        version_flags = await _flagged_versions(
+            session, org_id, {c.document_version_id for c in chunks}
+        )
+        flags = injection_flags(chunks, version_flags)
+        context, included = render_context(chunks, titles, self._max_context_chars, flags)
         if not included:
             return _abstain("no_evidence", rewritten_query)
+        await _report_flagged(session, org_id, user_id, included, flags)
         user_text = self._prompt.render_user(context=context, question=_sanitize(query))
         _notify(on_stage, "generate")
         try:

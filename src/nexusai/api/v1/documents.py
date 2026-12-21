@@ -13,7 +13,7 @@ from nexusai.api.schemas.documents import (
     DocumentSummaryOut,
     IngestionStatusOut,
 )
-from nexusai.core.constants import Classification
+from nexusai.core.constants import Classification, Permission
 from nexusai.core.exceptions import BadRequestError, PermissionDeniedError
 from nexusai.core.pagination import Page, PageParams, page_params
 from nexusai.ingestion.errors import FileTooLargeError
@@ -29,8 +29,8 @@ MULTIPART_OVERHEAD_BYTES = 64 * 1024
 
 async def actor_dependency(principal: PrincipalDep, session: SessionDep) -> Actor:
     actor = await doc_service.load_actor(session, principal)
-    if not actor.has_document_role:
-        raise PermissionDeniedError("documents are available to org_admin and dept_admin only")
+    if not actor.can(Permission.DOCUMENTS_WRITE):
+        raise PermissionDeniedError("document management needs documents:write")
     return actor
 
 
