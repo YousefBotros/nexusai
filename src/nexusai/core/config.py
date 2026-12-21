@@ -2,7 +2,7 @@ from enum import StrEnum
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import model_validator
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _DEV_JWT_SECRET = "dev-only-insecure-jwt-secret-change-me-0123456789"
@@ -27,6 +27,9 @@ class Settings(BaseSettings):
     db_pool_size: int = 10
     db_max_overflow: int = 10
     db_pool_timeout_seconds: float = 30.0
+    # Threads for synchronous provider calls (model, embedding, rerank) run off the event loop.
+    # Python's default (CPU count + 4) would cap a 2-CPU container at 6 calls in flight.
+    provider_call_threads: int = Field(default=64, ge=1, le=512)
     db_pool_recycle_seconds: int = 1800
     db_echo: bool = False
 
@@ -64,6 +67,8 @@ class Settings(BaseSettings):
     # Generation and reranking (Phase 3). Defaults are inert: nothing calls a provider until set.
     gemini_api_key: str = ""
     gemini_model: str = "gemini-3.5-flash-lite"
+    # Evaluation judge (D6, AMD-027): the strongest flash model the free tier's daily quota allows.
+    eval_judge_model: str = "gemini-3.5-flash-lite"
     llm_timeout_seconds: float = 20.0
     # Confirmed live (P3-06); the default pipeline is hybrid + rerank (ADR-0020).
     jina_rerank_model: str = "jina-reranker-v2-base-multilingual"

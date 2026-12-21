@@ -7,6 +7,7 @@ from database records.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import uuid
 from collections.abc import Callable, Sequence
@@ -21,6 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from nexusai.core.config import Settings
 from nexusai.db.models.document import Document, DocumentVersion
 from nexusai.db.models.security import SecurityEventType, Severity
+from nexusai.db.session import release_connection
 from nexusai.ingestion.embeddings import EmbeddingSettings, JinaEmbeddingClient
 from nexusai.llm.base import LLMClient, LLMError
 from nexusai.llm.gemini import GeminiClient
@@ -49,6 +51,20 @@ Stage = Literal["rewrite", "retrieve", "rerank", "generate", "verify"]
 # Order in which stages can run; a stage is reported only if it actually runs.
 STAGES: tuple[Stage, ...] = ("rewrite", "retrieve", "rerank", "generate", "verify")
 StageCallback = Callable[[Stage], None]
+
+
+def _from_thread(on_stage: StageCallback | None) -> StageCallback | None:
+    """A stage callback that is safe to call from a worker thread: it runs the real callback on
+    the event loop, because what it feeds (the SSE queue) is not thread-safe. Callbacks keep
+    their order, and all run before the awaited thread's result is delivered."""
+    if on_stage is None:
+        return None
+    loop = asyncio.get_running_loop()
+
+    def notify(stage: Stage) -> None:
+        loop.call_soon_threadsafe(_notify, on_stage, stage)
+
+    return notify
 
 
 def _notify(on_stage: StageCallback | None, stage: Stage) -> None:
@@ -96,11 +112,22 @@ class AnswerResult:
     claims: tuple[AnswerClaim, ...] = ()
     citations: tuple[Citation, ...] = field(default=())
     rewritten_query: str | None = None
+    # The ranked evidence the answer was built from (after rerank, before compression). Internal:
+    # the API never returns it; the evaluation scores retrieval from it.
+    retrieved: tuple[RetrievedChunk, ...] = field(default=(), repr=False)
 
 
-def _abstain(reason: str, rewritten_query: str | None = None) -> AnswerResult:
+def _abstain(
+    reason: str,
+    rewritten_query: str | None = None,
+    retrieved: Sequence[RetrievedChunk] = (),
+) -> AnswerResult:
     return AnswerResult(
-        status="abstained", reason=reason, answer=None, rewritten_query=rewritten_query
+        status="abstained",
+        reason=reason,
+        answer=None,
+        rewritten_query=rewritten_query,
+        retrieved=tuple(retrieved),
     )
 
 
@@ -256,6 +283,16 @@ class AnswerService:
         self._context_token_budget = context_token_budget
         self._collection_ready = False
 
+    def prompt_hashes(self) -> dict[str, str]:
+        """`name/version` -> sha256 of every prompt this service can send, for run records."""
+        prompts = [self._prompt]
+        rewriter_prompt = getattr(self._rewriter, "_prompt", None)
+        variants_prompt = getattr(self._retriever, "_prompt", None)
+        for extra in (rewriter_prompt, variants_prompt):
+            if isinstance(extra, PromptTemplate):
+                prompts.append(extra)
+        return {f"{p.name}/{p.version}": p.sha256 for p in prompts}
+
     def _retrieve(
         self,
         question: str,
@@ -322,16 +359,20 @@ class AnswerService:
             return _abstain("no_evidence")
         query = question
         rewritten_query: str | None = None
+        await release_connection(session)
         if self._rewriter is not None and history:
             # The rewrite only yields search/prompt text; the scope above came from the token.
             _notify(on_stage, "rewrite")
-            rewrite = self._rewriter.rewrite(question, history)
+            rewrite = await asyncio.to_thread(self._rewriter.rewrite, question, history)
             query = rewrite.query
             if rewrite.rewritten:
                 rewritten_query = rewrite.query
-        chunks = self._retrieve(query, scope, on_stage)
+        # Provider calls (embedding, search, rerank, generation) are synchronous HTTP: they run in
+        # a worker thread so one slow call never stalls every other request on this process.
+        chunks = await asyncio.to_thread(self._retrieve, query, scope, _from_thread(on_stage))
+        ranked = tuple(chunks)
         if decide(self._policy, chunks).abstain:
-            return _abstain("no_evidence", rewritten_query)
+            return _abstain("no_evidence", rewritten_query, ranked)
         if self._compress_context:
             # Abstention judged the full retrieval above; compression only trims the prompt text.
             chunks = compress(chunks, query, token_budget=self._context_token_budget)
@@ -343,13 +384,18 @@ class AnswerService:
         flags = injection_flags(chunks, version_flags)
         context, included = render_context(chunks, titles, self._max_context_chars, flags)
         if not included:
-            return _abstain("no_evidence", rewritten_query)
+            return _abstain("no_evidence", rewritten_query, ranked)
         await _report_flagged(session, org_id, user_id, included, flags)
         user_text = self._prompt.render_user(context=context, question=_sanitize(query))
+        await release_connection(session)
         _notify(on_stage, "generate")
         try:
-            response = self._llm.complete(
-                system=self._prompt.system, user=user_text, json_mode=True, timeout_s=self._timeout
+            response = await asyncio.to_thread(
+                self._llm.complete,
+                system=self._prompt.system,
+                user=user_text,
+                json_mode=True,
+                timeout_s=self._timeout,
             )
         except LLMError as exc:
             raise AnswerUnavailableError("answer generation is temporarily unavailable") from exc
@@ -357,15 +403,15 @@ class AnswerService:
         try:
             parsed = Answer.model_validate_json(response.text)
         except (ValidationError, ValueError):
-            return _abstain("malformed_model_output", rewritten_query)
+            return _abstain("malformed_model_output", rewritten_query, ranked)
         if parsed.insufficient:
-            return _abstain("insufficient_evidence", rewritten_query)
+            return _abstain("insufficient_evidence", rewritten_query, ranked)
 
         _notify(on_stage, "verify")
         by_point = {c.point_id: c for c in included}
         verified = verify_answer(parsed, by_point, titles)
         if not verified.answerable:
-            return _abstain("no_verified_citations", rewritten_query)
+            return _abstain("no_verified_citations", rewritten_query, ranked)
 
         citations: dict[str, Citation] = {}
         claims: list[AnswerClaim] = []
@@ -393,11 +439,16 @@ class AnswerService:
             claims=tuple(claims),
             citations=tuple(citations.values()),
             rewritten_query=rewritten_query,
+            retrieved=ranked,
         )
 
 
-def build_answer_service(settings: Settings) -> AnswerService | None:
+def build_answer_service(
+    settings: Settings, *, llm: LLMClient | None = None
+) -> AnswerService | None:
     """Build the production service from configuration. Returns None when a provider is not set.
+
+    `llm` replaces the Gemini client (the evaluation wraps it with free-tier pacing).
 
     Reranking is enabled only when JINA_RERANK_MODEL is explicitly configured.
     """
@@ -429,7 +480,7 @@ def build_answer_service(settings: Settings) -> AnswerService | None:
             base_url=settings.jina_base_url,
             timeout_s=settings.llm_timeout_seconds,
         )
-    llm = GeminiClient(api_key=settings.gemini_api_key, model=settings.gemini_model)
+    llm = llm or GeminiClient(api_key=settings.gemini_api_key, model=settings.gemini_model)
     search: Retriever = retriever
     if settings.multi_query_enabled:
         # Same model client as generation; the scope and top_k pass through unchanged.

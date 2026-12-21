@@ -29,6 +29,7 @@ from nexusai.db.repositories.agent import (
     WorkflowRunRepository,
     WorkflowStepRepository,
 )
+from nexusai.db.session import release_connection
 from nexusai.ingestion.errors import FileTooLargeError
 from nexusai.services.agent_runs import (
     AgentRunService,
@@ -126,7 +127,10 @@ class DecisionIn(BaseModel):
 
 
 async def get_actor(principal: PrincipalDep, session: SessionDep) -> Actor:
-    return await load_actor(session, principal)
+    actor = await load_actor(session, principal)
+    # The run itself uses its own sessions: free this one's connection for the run's duration.
+    await release_connection(session)
+    return actor
 
 
 def _actor_with(permission: Permission) -> Callable[..., Coroutine[Any, Any, Actor]]:

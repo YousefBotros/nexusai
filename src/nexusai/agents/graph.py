@@ -11,6 +11,7 @@ the citation-verified Phase 3 pipeline (via the audited `search_knowledge_base` 
 branch is chosen from a validated value, never from free model text.
 """
 
+import asyncio
 import time
 import uuid
 from collections.abc import Awaitable
@@ -198,7 +199,8 @@ def _rag_answer(deps: AgentDeps) -> Node:
 
 def _classify_intent(deps: AgentDeps) -> Node:
     async def classify_intent(state: AgentState) -> dict[str, Any]:
-        c = deps.classifier.classify(query_of(state))
+        # The classifier calls the model synchronously: keep it off the event loop.
+        c = await asyncio.to_thread(deps.classifier.classify, query_of(state))
         return {
             "route": c.route,
             "intent": c.intent,
@@ -218,7 +220,9 @@ def _contextualize(deps: AgentDeps) -> Node:
         history = state.get("history") or []
         if deps.rewriter is None or not history:
             return {"query": state["message"], "rewritten": False}
-        result = deps.rewriter.rewrite(state["message"], turns_from_state(history))
+        result = await asyncio.to_thread(
+            deps.rewriter.rewrite, state["message"], turns_from_state(history)
+        )
         # The rewriter falls back to the original message on any failure.
         return {"query": result.query or state["message"], "rewritten": result.rewritten}
 
