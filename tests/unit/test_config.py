@@ -28,10 +28,10 @@ def test_env_vars_override(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_prod_refuses_the_process_local_revocation_list() -> None:
     """A per-process list would let a logged-out token keep working on every other worker."""
-    with pytest.raises(ValueError, match="REVOCATION_BACKEND"):
+    with pytest.raises(ValueError, match="SECURITY_STATE_BACKEND"):
         Settings(
             _env_file=None,
             app_env=Environment.PROD,
             jwt_secret_key="x" * 40,
-            revocation_backend="memory",
+            security_state_backend="memory",
         )

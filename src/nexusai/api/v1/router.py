@@ -1,8 +1,9 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
+from nexusai.api.rate_limit import enforce_rate_limit
 from nexusai.api.v1 import agent, answers, auth, conversations, documents, users
 
-api_router = APIRouter()
+api_router = APIRouter(dependencies=[Depends(enforce_rate_limit)])
 api_router.include_router(auth.router)
 api_router.include_router(users.router)
 api_router.include_router(documents.router)

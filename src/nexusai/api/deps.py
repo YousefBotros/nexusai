@@ -1,3 +1,4 @@
+import logging
 from collections.abc import AsyncIterator, Callable, Coroutine
 from typing import Annotated, Any
 
@@ -5,16 +6,24 @@ from fastapi import Depends, Request
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from nexusai.api.rate_limit import route_class
 from nexusai.core.config import Settings
 from nexusai.core.constants import API_V1_PREFIX, Permission
-from nexusai.core.exceptions import AuthenticationError, PermissionDeniedError
+from nexusai.core.exceptions import (
+    AuthenticationError,
+    PermissionDeniedError,
+    ServiceUnavailableError,
+)
 from nexusai.db.repositories.unscoped import LoginLookupRepository
 from nexusai.db.repositories.user import UserRepository
 from nexusai.security.jwt import TokenClaims, decode_access_token
 from nexusai.security.principal import Principal
 from nexusai.security.revocation import RevocationList
+from nexusai.security.route_policy import FAILS_CLOSED
 
 # auto_error=False so we raise our own consistently-shaped 401.
+log = logging.getLogger(__name__)
+
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl=f"{API_V1_PREFIX}/auth/token", auto_error=False)
 
 
@@ -42,15 +51,27 @@ RevocationsDep = Annotated[RevocationList, Depends(get_revocations)]
 
 
 async def get_token_claims(
+    request: Request,
     token: Annotated[str | None, Depends(oauth2_scheme)],
     settings: SettingsDep,
     revocations: RevocationsDep,
 ) -> TokenClaims:
-    """A valid, unexpired access token that has not been revoked (logout, refresh reuse)."""
+    """A valid, unexpired access token that has not been revoked (logout, refresh reuse).
+
+    If the revocation list cannot answer, the D9 split applies (ADR-0021): reads and chat go on,
+    trusting the token's own short expiry; uploads, workflow submission and other writes fail."""
     if not token:
         raise AuthenticationError()
     claims = decode_access_token(settings, token)
-    if await revocations.is_revoked(claims.jti):
+    try:
+        revoked = await revocations.is_revoked(claims.jti)
+    except ServiceUnavailableError:
+        cls = route_class(request)
+        if cls in FAILS_CLOSED:
+            raise
+        log.warning("revocation_check_skipped", extra={"route_class": cls.value})
+        revoked = False
+    if revoked:
         raise AuthenticationError("Invalid or expired token")
     return claims
 
