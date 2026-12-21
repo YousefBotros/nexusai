@@ -4,16 +4,20 @@ Everything here is a deliberate, documented exception to tenant scoping:
   * organizations are the tenant itself,
   * roles are global reference data,
   * login must find a user by email before the tenant is known,
-  * a refresh token is presented before the tenant is known.
+  * a refresh token is presented before the tenant is known,
+  * the approval expiry sweep looks across organizations, then handles each approval through a
+    repository scoped to that approval's own org_id.
 Keep this file small. Anything tenant-owned belongs in a `TenantRepository`.
 """
 
 import uuid
 from collections.abc import Sequence
+from datetime import datetime
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from nexusai.db.models.agent import Approval, ApprovalStatus
 from nexusai.db.models.auth import RefreshToken
 from nexusai.db.models.organization import Organization
 from nexusai.db.models.user import Role, User
@@ -79,3 +83,18 @@ class RefreshTokenLookupRepository:
     async def find_by_hash(self, token_hash: str) -> RefreshToken | None:
         stmt = select(RefreshToken).where(RefreshToken.token_hash == token_hash)
         return (await self._session.scalars(stmt)).one_or_none()
+
+
+class ExpiredApprovalLookup:
+    def __init__(self, session: AsyncSession) -> None:
+        self._session = session
+
+    async def due(self, now: datetime, *, limit: int) -> Sequence[Approval]:
+        """Pending approvals past their deadline, oldest first, in every organization."""
+        stmt = (
+            select(Approval)
+            .where(Approval.status == ApprovalStatus.PENDING, Approval.expires_at <= now)
+            .order_by(Approval.expires_at)
+            .limit(limit)
+        )
+        return (await self._session.scalars(stmt)).all()

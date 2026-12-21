@@ -22,15 +22,20 @@ class ReimbursementRepository(TenantRepository[ReimbursementRequest]):
         expected: ReimbursementStatus,
         target: ReimbursementStatus,
         values: Mapping[str, Any],
+        expected_attempts: int | None = None,
     ) -> bool:
-        """Change the status only if it is still `expected`. False means someone moved it."""
+        """Change the status only if it is still `expected` (and, for the retry loop, the
+        attempt count is still `expected_attempts`). False means someone else moved it."""
+        conditions = [
+            ReimbursementRequest.org_id == self.org_id,
+            ReimbursementRequest.id == request_id,
+            ReimbursementRequest.status == expected,
+        ]
+        if expected_attempts is not None:
+            conditions.append(ReimbursementRequest.submission_attempts == expected_attempts)
         stmt = (
             update(ReimbursementRequest)
-            .where(
-                ReimbursementRequest.org_id == self.org_id,
-                ReimbursementRequest.id == request_id,
-                ReimbursementRequest.status == expected,
-            )
+            .where(*conditions)
             .values(status=target, **values)
             .execution_options(synchronize_session=False)
         )

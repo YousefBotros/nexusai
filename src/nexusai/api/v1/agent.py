@@ -12,7 +12,7 @@ from collections.abc import AsyncIterator, Callable, Coroutine
 from datetime import datetime
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, Request, status
+from fastapi import APIRouter, Depends, File, Form, Request, UploadFile, status
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -29,12 +29,14 @@ from nexusai.db.repositories.agent import (
     WorkflowRunRepository,
     WorkflowStepRepository,
 )
+from nexusai.ingestion.errors import FileTooLargeError
 from nexusai.services.agent_runs import (
     AgentRunService,
     decidable_approvals,
     get_visible_run,
 )
 from nexusai.services.documents import Actor, load_actor
+from nexusai.workflows.extraction import receipt_text
 
 runs_router = APIRouter(prefix="/agent/runs", tags=["agent"])
 approvals_router = APIRouter(prefix="/approvals", tags=["agent"])
@@ -202,6 +204,40 @@ async def start_run(
         body.message,
         request_id=_request_id(request),
         conversation_id=body.conversation_id,
+    )
+    return await _run_out(session, run)
+
+
+@runs_router.post(
+    "/with-receipt",
+    response_model=RunOut,
+    status_code=status.HTTP_201_CREATED,
+    summary="Start an agent run with a receipt attached",
+)
+async def start_run_with_receipt(
+    request: Request,
+    actor: Starter,
+    session: SessionDep,
+    service: AgentRunsDep,
+    message: Annotated[str, Form(min_length=1, max_length=2000)],
+    file: Annotated[UploadFile, File()],
+    conversation_id: Annotated[uuid.UUID | None, Form()] = None,
+) -> RunOut:
+    """The receipt is parsed to text here, by code, and travels with the run as untrusted data.
+    Only its facts (merchant, date, total, currency) are extracted, and the total must appear in
+    the text (P6-03)."""
+    limit = request.app.state.settings.max_upload_bytes
+    content = await file.read(limit + 1)
+    if len(content) > limit:
+        raise FileTooLargeError(f"file exceeds {limit} bytes")
+    # An unreadable or unsupported file raises ParseError, answered as a 4xx by the app.
+    text = receipt_text(file.filename or "receipt", content)
+    run = await service.start(
+        actor,
+        message,
+        request_id=_request_id(request),
+        conversation_id=conversation_id,
+        receipt_text=text,
     )
     return await _run_out(session, run)
 

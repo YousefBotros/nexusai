@@ -26,14 +26,17 @@ from nexusai.core.config import Settings
 from nexusai.core.constants import AccessLevel
 from nexusai.db.models.organization import Department
 from nexusai.db.models.user import User
+from nexusai.db.repositories.reimbursement import ReimbursementRepository
 from nexusai.llm.fake import FakeLLM
 from nexusai.services.agent_runs import AgentRunService
 from nexusai.services.answers import AnswerService
+from nexusai.workflows.reimbursement import open_draft
 from tests.agents.fakes import make_deps
 from tests.api.test_agent import scripted_model
 from tests.conftest import Api, Tenant
 from tests.integration.test_access_resolution import make_doc
 from tests.integration.test_answer_service import FakeStore
+from tests.workflows.conftest import EXPENSE
 
 ROLES = ("employee", "manager", "dept_admin", "org_admin", "auditor")
 CHUNK_TEXT = "Acme hotel limit: 5000 EGP per night."
@@ -48,6 +51,7 @@ class World:
     conversation_id: str
     run_id: str
     approval_id: str
+    request_id: str
     llm: FakeLLM
 
     def ids(self) -> dict[str, str]:
@@ -56,6 +60,7 @@ class World:
             "conversation_id": self.conversation_id,
             "run_id": self.run_id,
             "approval_id": self.approval_id,
+            "request_id": self.request_id,
         }
 
 
@@ -134,6 +139,15 @@ async def world(http: AsyncClient, session: AsyncSession, store: FakeStore, llm:
         "/api/v1/agent/runs", headers=employee, json={"message": "submit my hotel expense"}
     )
     assert run.json()["status"] == "awaiting_approval", run.text
+    # A reimbursement as the agent's reimbursement path would leave it (that path has its own
+    # tests in tests/workflows/); this world's agent runs the generic step machinery.
+    reimbursement = await open_draft(
+        ReimbursementRepository(session, admin.org_id),
+        user_id=acme["employee"].user_id,
+        department_id=finance.id,
+        fields=EXPENSE,
+    )
+    await session.commit()
     return World(
         acme=acme,
         globex=globex,
@@ -142,5 +156,6 @@ async def world(http: AsyncClient, session: AsyncSession, store: FakeStore, llm:
         conversation_id=answered.json()["conversation_id"],
         run_id=run.json()["id"],
         approval_id=run.json()["approvals"][0]["id"],
+        request_id=str(reimbursement.id),
         llm=llm,
     )

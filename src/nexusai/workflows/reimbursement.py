@@ -100,8 +100,13 @@ async def transition(
     actor_user_id: uuid.UUID | None,
     reason: str,
     values: Mapping[str, Any] | None = None,
+    expected_attempts: int | None = None,
 ) -> ReimbursementRequest:
     """Move `request` to `target`, setting `values` in the same update, and audit it.
+
+    `expected_attempts` also guards on the attempt counter. The retry loop needs it because
+    `submission_retrying -> submission_retrying` keeps the status, so the status alone cannot
+    tell two workers apart.
 
     The caller commits. `reason` is a short code ("rules_passed", "approved", "erp_timeout"),
     never user text: it lands in the audit log.
@@ -112,7 +117,13 @@ async def transition(
     if not reason or len(reason) > MAX_REASON_CHARS:
         raise ValueError("reason must be a short, non-empty code")
     changes = dict(values or {})
-    moved = await repo.compare_and_set(request.id, expected=source, target=target, values=changes)
+    moved = await repo.compare_and_set(
+        request.id,
+        expected=source,
+        target=target,
+        values=changes,
+        expected_attempts=expected_attempts,
+    )
     if not moved:
         raise StaleTransitionError("The request changed while this step was running.")
     await repo.refresh(request)

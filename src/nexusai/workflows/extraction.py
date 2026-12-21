@@ -235,10 +235,14 @@ class ExpenseExtractor:
     def receipt_from_pdf(self, filename: str, content: bytes) -> ExtractionReport:
         """Read a PDF receipt; the request is pre-filled with its total, date and currency."""
         try:
-            parsed = parse_document(filename, content)
+            text = receipt_text(filename, content)
         except ParseError as exc:
             return _report("pdf", {}, {}, {}, self._threshold, fallback_reason=type(exc).__name__)
-        text = _plain_text(parsed.blocks)[:MAX_RECEIPT_CHARS]
+        return self.receipt_from_text(text)
+
+    def receipt_from_text(self, text: str) -> ExtractionReport:
+        """Receipt facts from text already parsed out of the file (see `receipt_text`)."""
+        text = text[:MAX_RECEIPT_CHARS]
         if not text.strip():
             return _report("pdf", {}, {}, {}, self._threshold, fallback_reason="empty_receipt")
         try:
@@ -301,6 +305,12 @@ def requests_from_csv(
         confidence = dict.fromkeys(values, 1.0)
         reports.append(_report("csv", values, confidence, issues, DEFAULT_CONFIDENCE_THRESHOLD))
     return reports
+
+
+def receipt_text(filename: str, content: bytes) -> str:
+    """The text of a receipt file, by the ingestion parsers (no model). Raises ParseError."""
+    parsed = parse_document(filename, content)
+    return _plain_text(parsed.blocks)[:MAX_RECEIPT_CHARS]
 
 
 def _plain_text(blocks: tuple[TextBlock | TableBlock, ...]) -> str:
