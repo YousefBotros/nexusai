@@ -57,6 +57,16 @@ Who can call which endpoint comes from the role → permission matrix (AMD-033).
 (org_admin). The table also shows each role's data scope. Request bodies other than uploads are
 capped by `MAX_JSON_BODY_BYTES` (64 KiB; 413 `payload_too_large`).
 
+## Web UI (Phase 6)
+`make ui` starts the web UI on :8200 (`apps/ui`, FastAPI + Jinja2 + HTMX). It calls the API at
+`UI_API_BASE_URL`, so start the API first. Pages: Ask (answers stream their stages, then the verified
+answer with sources), Expenses (file a claim with its receipt, follow it live, retry a failed
+submission), Approvals (managers and admins), Documents (`dept_admin`, `org_admin`: list and upload).
+The browser holds only an HttpOnly, SameSite=Strict session cookie. API tokens stay on the UI server,
+every form carries a CSRF token, and the Content-Security-Policy allows no inline script. Set
+`UI_COOKIE_SECURE=true` behind HTTPS (required when `UI_ENV=prod`). Sessions live in the UI
+process's memory, so run one UI process.
+
 ## Mock ERP (Phase 6)
 `make erp` starts a stand-in ERP on :8100 (`apps/mock_erp`). Approved reimbursements are submitted
 to it. Every call needs `X-API-Key` (`MOCK_ERP_API_KEYS`); a create also needs an

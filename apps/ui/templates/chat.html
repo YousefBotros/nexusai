@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% set active = "chat" %}
+{% block title %}Ask{% endblock %}
+{% block content %}
+<div class="heading-row">
+  <h1>Ask about company documents</h1>
+  <form method="post" action="/chat/new">
+    <input type="hidden" name="csrf_token" value="{{ csrf }}">
+    <button type="submit" class="secondary">New conversation</button>
+  </form>
+</div>
+<p class="muted">Answers cite the documents you can read. If the documents don't say, NexusAI says so.</p>
+<div id="thread" class="thread" aria-live="polite"></div>
+<form class="ask" hx-post="/chat/ask" hx-target="#thread" hx-swap="beforeend" data-reset-after>
+  <label for="question" class="visually-hidden">Your question</label>
+  <textarea id="question" name="question" rows="2" maxlength="1000" required
+            placeholder="e.g. What is the hotel limit for domestic travel?"></textarea>
+  <button type="submit" class="primary">Ask</button>
+</form>
+{% endblock %}
