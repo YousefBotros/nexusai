@@ -81,3 +81,8 @@ markers = [
 [[tool.mypy.overrides]]
 module = ["nexusai.workers.*"]
 disallow_untyped_decorators = false
+
+[tool.coverage.run]
+# SQLAlchemy's asyncio layer runs code in greenlets; without this, coverage loses every line that
+# runs after a database await and under-reports async services (documents.py read as 49%).
+concurrency = ["thread", "greenlet"]

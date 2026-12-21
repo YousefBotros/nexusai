@@ -30,3 +30,4 @@ uploads/
 .idea/
 .vscode/
 celerybeat-schedule*
+coverage.json
