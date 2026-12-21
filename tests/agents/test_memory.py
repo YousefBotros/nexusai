@@ -101,7 +101,7 @@ async def test_history_within_budget_is_returned_verbatim_without_a_model_call(
     history = await load(session_factory, member, conv, llm)
 
     assert history.summary is None
-    assert [t.content.split()[0] for t in history.turns] == ["turn-0", "turn-1", "turn-2", "turn-3"]
+    assert [t.content.split()[0] for t in history.turns] == ["turn-0", "turn-1", "turn-2"]
     assert llm.calls == []
 
 
@@ -114,9 +114,9 @@ async def test_older_turns_are_summarised_once_and_the_summary_is_stored(
     history = await load(session_factory, member, conv, llm)
 
     assert history.summary == SUMMARY_TEXT
-    assert [t.content.split()[0] for t in history.turns] == ["turn-2", "turn-3", "turn-4", "turn-5"]
+    assert [t.content.split()[0] for t in history.turns] == ["turn-2", "turn-3", "turn-4"]
     (_, prompt, _) = llm.calls[0]
-    assert "turn-0" in prompt and "turn-1" in prompt and "turn-2" not in prompt
+    assert "turn-1" in prompt and "turn-2" not in prompt
     assert ("system", SUMMARY_TEXT) in await messages_of(session_factory, conv)
 
 
@@ -256,3 +256,23 @@ async def test_another_users_conversation_is_missing_and_no_run_is_created(
 
     async with session_factory() as s:
         assert (await s.scalars(select(WorkflowRun))).all() == []
+
+
+async def test_a_stored_summary_reaches_the_rewriter_alongside_the_recent_turns(
+    session_factory: async_sessionmaker[AsyncSession], member: Member
+) -> None:
+    actor = await actor_of(session_factory, member)
+    conv = await conversation_with(session_factory, member, KEEP_TURNS + 3)
+    rewriter_llm = FakeLLM([json.dumps({"standalone_question": "q?"})])
+    deps = make_deps(session_factory, [KNOWLEDGE], rewriter=QueryRewriter(rewriter_llm))
+    runs = AgentRunService(
+        build_agent_graph(deps, checkpointer=InMemorySaver()),
+        session_factory,
+        memory=ConversationMemory(FakeLLM([SUMMARY])),
+    )
+
+    await runs.start(actor, "and for managers?", conversation_id=conv)
+
+    (_, rewrite_prompt, _) = rewriter_llm.calls[0]
+    assert SUMMARY_TEXT in rewrite_prompt
+    assert f"turn-{KEEP_TURNS + 2}" in rewrite_prompt
