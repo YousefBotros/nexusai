@@ -27,6 +27,7 @@ from nexusai.security.guardrails.screen import screen_input
 from nexusai.security.principal import Principal
 from nexusai.services.answers import (
     ABSTAIN_MESSAGE,
+    PASSAGES_MESSAGE,
     AnswerResult,
     AnswerService,
     AnswerUnavailableError,
@@ -59,8 +60,17 @@ class ClaimOut(BaseModel):
     chunk_ids: list[str]
 
 
+class PassageOut(BaseModel):
+    chunk_id: str
+    document_id: str
+    title: str
+    page: int | None
+    excerpt: str
+
+
 class AnswerOut(BaseModel):
-    status: Literal["answered", "abstained"]
+    # "passages": the model is unreachable; `passages` holds the most relevant excerpts instead.
+    status: Literal["answered", "abstained", "passages"]
     reason: str | None
     answer: str | None
     # Set when the answer is withheld: what to tell the user, including who to ask instead.
@@ -69,6 +79,10 @@ class AnswerOut(BaseModel):
     citations: list[CitationOut]
     conversation_id: str
     rewritten_query: str | None
+    passages: list[PassageOut] = []
+
+
+_MESSAGES = {"abstained": ABSTAIN_MESSAGE, "passages": PASSAGES_MESSAGE}
 
 
 def get_answer_service(request: Request, settings: SettingsDep) -> AnswerService:
@@ -89,7 +103,7 @@ def _to_out(result: AnswerResult, conversation_id: uuid.UUID) -> AnswerOut:
         status=result.status,
         reason=result.reason,
         answer=result.answer,
-        message=ABSTAIN_MESSAGE if result.status == "abstained" else None,
+        message=_MESSAGES.get(result.status),
         claims=[ClaimOut(text=c.text, chunk_ids=list(c.chunk_ids)) for c in result.claims],
         citations=[
             CitationOut(
@@ -103,6 +117,16 @@ def _to_out(result: AnswerResult, conversation_id: uuid.UUID) -> AnswerOut:
         ],
         conversation_id=str(conversation_id),
         rewritten_query=result.rewritten_query,
+        passages=[
+            PassageOut(
+                chunk_id=p.chunk_id,
+                document_id=str(p.document_id),
+                title=p.title,
+                page=p.page,
+                excerpt=p.excerpt,
+            )
+            for p in result.passages
+        ],
     )
 
 

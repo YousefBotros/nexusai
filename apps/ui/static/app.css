@@ -112,6 +112,9 @@ button.secondary:hover, button.danger:hover { background: var(--paper); }
 .pulse { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); vertical-align: middle; }
 .text { white-space: pre-wrap; margin: 0; }
 .sources { margin: var(--space-3) 0 0; padding-left: var(--space-5); color: var(--muted); font-size: 0.875rem; }
+.passages { margin: var(--space-3) 0 0; padding-left: var(--space-5); }
+.passages blockquote { margin: 0 0 var(--space-1); padding-left: var(--space-3); border-left: 2px solid var(--muted); }
+.passages p { margin: 0 0 var(--space-3); font-size: 0.875rem; }
 .ask {
   position: sticky; bottom: 0; display: flex; gap: var(--space-3); align-items: flex-end;
   padding: var(--space-4) 0; background: var(--paper);
