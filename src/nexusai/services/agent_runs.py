@@ -223,3 +223,41 @@ class AgentRunService:
 def _aware(moment: datetime) -> datetime:
     """SQLite returns naive datetimes; they are stored in UTC."""
     return moment if moment.tzinfo is not None else moment.replace(tzinfo=UTC)
+
+
+# -- read side (no graph needed) -----------------------------------------------------------------
+
+
+async def _requester(session: AsyncSession, run: WorkflowRun) -> User | None:
+    return await UserRepository(session, run.org_id).get(run.user_id)
+
+
+async def get_visible_run(session: AsyncSession, actor: Actor, run_id: uuid.UUID) -> WorkflowRun:
+    """A run is visible to its owner, and to anyone who may decide its approvals once it has
+    one. Everyone else, including other organizations, gets 404."""
+    run = await WorkflowRunRepository(session, actor.org_id).get(run_id)
+    if run is None:
+        raise NotFoundError("Run not found")
+    if run.user_id == actor.user_id:
+        return run
+    has_approval = bool(await ApprovalRepository(session, actor.org_id).for_run(run.id))
+    requester = await _requester(session, run)
+    if has_approval and requester is not None and may_approve(actor, requester):
+        return run
+    raise NotFoundError("Run not found")
+
+
+async def decidable_approvals(session: AsyncSession, actor: Actor) -> list[Approval]:
+    """Pending approvals in the caller's organization that the caller may decide."""
+    pending = await ApprovalRepository(session, actor.org_id).pending()
+    if not pending:
+        return []
+    runs = WorkflowRunRepository(session, actor.org_id)
+    users = UserRepository(session, actor.org_id)
+    visible: list[Approval] = []
+    for approval in pending:
+        run = await runs.require(approval.run_id)
+        requester = await users.get(run.user_id)
+        if requester is not None and may_approve(actor, requester):
+            visible.append(approval)
+    return visible

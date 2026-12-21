@@ -1,6 +1,7 @@
 """Shared doubles and seed helpers for agent tests."""
 
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, cast
 
@@ -102,7 +103,7 @@ async def seed_member(
 
 def make_deps(
     factory: async_sessionmaker[AsyncSession],
-    llm_script: list[str | BaseException],
+    llm_script: list[str | BaseException] | Callable[[str, str], str],
     *,
     answers: FakeAnswerService | None = None,
     registry: ToolRegistry | None = None,
