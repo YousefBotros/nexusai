@@ -25,6 +25,7 @@ import asyncio
 import json
 import subprocess
 import sys
+import time
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
@@ -46,7 +47,7 @@ from nexusai.evaluation.live import (
 from nexusai.evaluation.metrics import RankedChunk, is_relevant
 from nexusai.evaluation.runner import Report, evaluate, write_report
 from nexusai.ingestion.embeddings import EmbeddingSettings, JinaEmbeddingClient
-from nexusai.llm.base import LLMClient, LLMResponse
+from nexusai.llm.base import LLMClient, LLMError, LLMResponse
 from nexusai.llm.gemini import GeminiClient
 from nexusai.rag.compression import compress, estimate_tokens, query_terms
 from nexusai.rag.dense import RetrievedChunk
@@ -94,6 +95,9 @@ class AblationParams:
     rerank_top_k: int = 8
     token_budget: int = 2000
     embedder: str = "unknown"
+    # Free-tier pacing: seconds between model calls, and retries for retryable model errors.
+    llm_interval_s: float = 0.0
+    llm_retries: int = 0
 
     def __post_init__(self) -> None:
         if self.pool_k < 1:
@@ -102,6 +106,8 @@ class AblationParams:
             raise ValueError("candidates must be at least pool_k")
         if self.rerank_top_k < 1:
             raise ValueError("rerank_top_k must be at least 1")
+        if self.llm_interval_s < 0 or self.llm_retries < 0:
+            raise ValueError("llm_interval_s and llm_retries must not be negative")
 
 
 class ModeSearcher(Protocol):
@@ -126,18 +132,54 @@ class _FixedMode:
 
 
 class _CountingLLM:
-    """Counts model calls whose result could not have produced query variants."""
+    """Counts model calls whose result could not have produced query variants.
 
-    def __init__(self, inner: LLMClient) -> None:
+    Optionally paces calls (`interval_s` between call starts) and retries retryable model errors
+    (rate limit, timeout, server error) up to `retries` times, so a free-tier quota does not turn
+    into a failed measurement. A call that still fails after its retries counts as a failure.
+    """
+
+    def __init__(
+        self,
+        inner: LLMClient,
+        *,
+        interval_s: float = 0.0,
+        retries: int = 0,
+        sleep: Callable[[float], None] = time.sleep,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
         self._inner = inner
         self.model = inner.model
         self.calls = 0
         self.failures = 0
+        self._interval_s = interval_s
+        self._retries = retries
+        self._sleep = sleep
+        self._clock = clock
+        self._last_start: float | None = None
+
+    def _paced_call(
+        self, *, system: str, user: str, json_mode: bool, timeout_s: float
+    ) -> LLMResponse:
+        for attempt in range(self._retries + 1):
+            if self._last_start is not None:
+                wait = self._interval_s * (attempt + 1) - (self._clock() - self._last_start)
+                if wait > 0:
+                    self._sleep(wait)
+            self._last_start = self._clock()
+            try:
+                return self._inner.complete(
+                    system=system, user=user, json_mode=json_mode, timeout_s=timeout_s
+                )
+            except LLMError as exc:
+                if not exc.retryable or attempt == self._retries:
+                    raise
+        raise AssertionError("unreachable")  # pragma: no cover
 
     def complete(self, *, system: str, user: str, json_mode: bool, timeout_s: float) -> LLMResponse:
         self.calls += 1
         try:
-            response = self._inner.complete(
+            response = self._paced_call(
                 system=system, user=user, json_mode=json_mode, timeout_s=timeout_s
             )
             payload = json.loads(response.text)
@@ -177,7 +219,9 @@ class ConfigSearch:
         self._backend: _FixedMode | MultiQueryRetriever = base
         if spec.multiquery:
             assert llm is not None
-            self._llm = _CountingLLM(llm)
+            self._llm = _CountingLLM(
+                llm, interval_s=params.llm_interval_s, retries=params.llm_retries
+            )
             self._backend = MultiQueryRetriever(
                 base, self._llm, n_variants=params.n_variants, timeout_s=params.timeout_s
             )
@@ -638,6 +682,8 @@ def main(
     parser.add_argument("--pool-k", type=int, default=10)
     parser.add_argument("--candidates", type=int, default=30)
     parser.add_argument("--experiments", type=Path, default=DEFAULT_EXPERIMENTS)
+    parser.add_argument("--llm-interval", type=float, default=0.0, help="seconds between calls")
+    parser.add_argument("--llm-retries", type=int, default=0, help="retries on retryable errors")
     parser.add_argument("--yes", action="store_true", help="approve the cost and measure")
     args = parser.parse_args(argv)
 
@@ -655,6 +701,8 @@ def main(
             rerank_top_k=settings.rerank_top_k,
             token_budget=settings.context_token_budget,
             embedder=(f"jina:{settings.jina_embed_model}:{settings.jina_embed_dimensions}"),
+            llm_interval_s=args.llm_interval,
+            llm_retries=args.llm_retries,
         )
         items = load_golden(args.golden)
     except (ValueError, OSError) as exc:
