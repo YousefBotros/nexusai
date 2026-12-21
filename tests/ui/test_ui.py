@@ -252,6 +252,18 @@ async def test_a_question_streams_its_stages_and_then_the_cited_answer(ui: Ui) -
     assert stream.text.rstrip().endswith("event: done\ndata:")
 
 
+async def test_an_unanswerable_question_tells_the_user_who_to_ask(ui: Ui) -> None:
+    ui.api.app.state.answer_service = AnswerService(retriever=FakeStore(), llm=FakeLLM([]))
+    await ui.sign_in("employee")
+
+    asked = await ui.post("/chat/ask", question="How many weeks of sabbatical do I get?")
+    ticket = re.search(r'sse-connect="/chat/stream/([^"]+)"', asked.text)
+    assert ticket is not None
+    stream = await ui.http.get(f"/chat/stream/{ticket.group(1)}")
+
+    assert "check with your manager, HR, or the team responsible" in stream.text
+
+
 async def test_question_text_is_escaped(ui: Ui) -> None:
     await ui.sign_in("employee")
 
