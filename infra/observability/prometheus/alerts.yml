@@ -51,6 +51,14 @@ groups:
         annotations:
           summary: "Queue and ingestion gauges not refreshed for 2 minutes (Postgres down?)"
 
+      - alert: NexusQueueDepthUnknown
+        # NaN (not equal to itself) means the broker could not be read; the backlog alert is blind.
+        expr: nexusai_celery_queue_depth != nexusai_celery_queue_depth
+        for: 2m
+        labels: {severity: warning}
+        annotations:
+          summary: "Celery queue depth unreadable for 2 minutes (Redis down?)"
+
   - name: nexusai-cost-security
     rules:
       - alert: NexusCostSpike

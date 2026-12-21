@@ -6,6 +6,7 @@ Metrics live in the process-wide registry, so each test reads the change it caus
 from __future__ import annotations
 
 import json
+import math
 
 import httpx
 from httpx import ASGITransport, AsyncClient
@@ -24,6 +25,7 @@ from nexusai.api.app import create_app
 from nexusai.core.config import Settings
 from nexusai.db.models.security import SecurityEventType, Severity
 from nexusai.llm.fake import FakeLLM
+from nexusai.observability.metrics import set_worker_gauges
 from nexusai.observability.worker_gauges import read_worker_gauges
 from nexusai.services.agent_runs import AgentRunService
 from nexusai.services.answers import AnswerService
@@ -172,3 +174,10 @@ async def test_worker_gauges_come_from_the_broker_and_the_job_table(
     assert value("nexusai_ingestion_jobs", status="FAILED") == 0
     assert value("nexusai_worker_gauges_refreshed_timestamp_seconds") > 0
     assert "nexusai_celery_queue_depth 7.0" in (await scrape(app)).text
+
+
+def test_an_unreadable_queue_is_reported_as_unknown_not_as_its_last_value() -> None:
+    set_worker_gauges(queue_depth=7, jobs_by_status={}, failed_recent=0)
+    set_worker_gauges(queue_depth=None, jobs_by_status={}, failed_recent=0)
+
+    assert math.isnan(value("nexusai_celery_queue_depth"))
