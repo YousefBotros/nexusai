@@ -40,6 +40,11 @@ class AgentState(TypedDict, total=False):
     next_step: int
     step_results: dict[str, dict[str, Any]]
     approvals: dict[str, str]
+    # Reimbursement path (P6-05): mode, request id and the approval card. Ids and validated
+    # values only; the request itself lives in Postgres.
+    reimbursement: dict[str, Any]
+    # Text of a receipt sent with the run (parsed by code at the API, untrusted data).
+    receipt_text: str | None
     # Bookkeeping.
     steps_taken: int
     # Output.

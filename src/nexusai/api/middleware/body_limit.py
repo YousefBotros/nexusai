@@ -16,7 +16,10 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from nexusai.core.constants import API_V1_PREFIX
 
-UPLOAD_PATHS = re.compile(rf"^{re.escape(API_V1_PREFIX)}/documents(?:/[^/]+/versions)?/?$")
+UPLOAD_PATHS = re.compile(
+    rf"^{re.escape(API_V1_PREFIX)}"
+    r"(?:/documents(?:/[^/]+/versions)?|/agent/runs/with-receipt)/?$"
+)
 
 
 def _too_large(max_bytes: int) -> HTTPException:

@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from nexusai.db.models.agent import Approval
 from nexusai.db.models.document import Document
+from nexusai.db.models.reimbursement import ReimbursementRequest
 from tests.security.test_role_matrix import RULES, url
 from tests.security.world import CHUNK_TEXT, World
 
@@ -54,15 +55,19 @@ async def test_failed_cross_tenant_writes_change_nothing(
     assert await session.get(Document, world.document_id) is not None
     approval = await session.get(Approval, uuid.UUID(world.approval_id))
     assert approval is not None and approval.status == "pending"
+    reimbursement = await session.get(ReimbursementRequest, uuid.UUID(world.request_id))
+    assert reimbursement is not None and reimbursement.status == "draft"
 
 
 @pytest.mark.parametrize(
     "path",
     [
         "/users",
+        "/departments",
         "/documents",
         "/conversations",
         "/approvals",
+        "/reimbursements",
         "/audit-logs",
         "/security-events",
     ],

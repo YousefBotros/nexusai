@@ -1,0 +1,7 @@
+<article class="exchange">
+  <p class="you">{{ question }}</p>
+  <div class="reply" hx-ext="sse" sse-connect="/chat/stream/{{ ticket }}" sse-close="done">
+    <p class="stage" sse-swap="stage">Starting…</p>
+    <div sse-swap="answer"></div>
+  </div>
+</article>

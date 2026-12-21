@@ -4,7 +4,7 @@ Enterprise intelligence and agentic workflow platform: document intelligence,
 advanced RAG with citations, LangGraph agents with human approval, multi-tenant
 security, evaluation, observability, and cloud deployment.
 
-**Status:** Phases 0–5 complete (advanced RAG; a LangGraph agent with validated intent routing, audited tools, planned workflows, human approval of sensitive steps, Postgres checkpoints and conversation memory). Phase 5 (token lifecycle, permissions, rate limits, audit, guardrails and security test suites) is complete; see [docs/reports/security-report.md](docs/reports/security-report.md). Phase 6 is next. See [docs/execution-plan.md](docs/execution-plan.md) and [docs/project-plan.md](docs/project-plan.md).
+**Status:** Phases 0–6 complete (advanced RAG; a LangGraph agent with validated intent routing, audited tools, planned workflows, human approval of sensitive steps, Postgres checkpoints and conversation memory). Phase 5 (token lifecycle, permissions, rate limits, audit, guardrails and security test suites) is complete; see [docs/reports/security-report.md](docs/reports/security-report.md). Phase 6 (expense reimbursements from a chat message to the ERP, with deterministic policy rules, tiered human approval and idempotent submission; plus the web UI) is complete; see [ADR-0014](docs/adr/0014-llm-proposes-code-validates-human-approves.md). Phase 7 is next. See [docs/execution-plan.md](docs/execution-plan.md) and [docs/project-plan.md](docs/project-plan.md).
 
 ## Repository layout
 
@@ -57,6 +57,24 @@ Who can call which endpoint comes from the role → permission matrix (AMD-033).
 (org_admin). The table also shows each role's data scope. Request bodies other than uploads are
 capped by `MAX_JSON_BODY_BYTES` (64 KiB; 413 `payload_too_large`).
 
+## Web UI (Phase 6)
+`make ui` starts the web UI on :8200 (`apps/ui`, FastAPI + Jinja2 + HTMX). It calls the API at
+`UI_API_BASE_URL`, so start the API first. Pages: Ask (answers stream their stages, then the verified
+answer with sources), Expenses (file a claim with its receipt, follow it live, retry a failed
+submission), Approvals (managers and admins), Documents (`dept_admin`, `org_admin`: list and upload).
+The browser holds only an HttpOnly, SameSite=Strict session cookie. API tokens stay on the UI server,
+every form carries a CSRF token, and the Content-Security-Policy allows no inline script. Set
+`UI_COOKIE_SECURE=true` behind HTTPS (required when `UI_ENV=prod`). Sessions live in the UI
+process's memory, so run one UI process.
+
+## Mock ERP (Phase 6)
+`make erp` starts a stand-in ERP on :8100 (`apps/mock_erp`). Approved reimbursements are submitted
+to it. Every call needs `X-API-Key` (`MOCK_ERP_API_KEYS`); a create also needs an
+`Idempotency-Key`, and repeating a key returns the first record instead of creating another.
+`MOCK_ERP_FAILURE_RATE` fails requests before anything is stored, and `MOCK_ERP_LOST_RESPONSE_RATE`
+stores the record and then loses the reply. These are the two cases a caller must survive.
+`POST /_control` changes them at runtime.
+
 ## Agent API (Phase 4)
 
 | Endpoint | Who | Purpose |
@@ -69,6 +87,27 @@ capped by `MAX_JSON_BODY_BYTES` (64 KiB; 413 `payload_too_large`).
 
 Needs `GEMINI_API_KEY` (and the answer pipeline's settings); otherwise 503. Paused runs are kept by
 the LangGraph Postgres checkpointer and survive restarts. Design: ADR-0010, ADR-0011.
+
+## Expense reimbursements (Phase 6)
+
+Ask the agent to file an expense, ideally with the receipt attached:
+
+| Endpoint | Who | Purpose |
+|----------|-----|---------|
+| `POST /api/v1/agent/runs/with-receipt` | `workflow:start` | Multipart: `message`, `file` (PDF/TXT receipt), optional `conversation_id`. |
+| `GET /api/v1/reimbursements` | `workflow:start` | Your own requests, newest first. |
+| `GET /api/v1/reimbursements/{id}` | the requester; its approvers | One request with its rule results and ERP reference. |
+| `POST /api/v1/reimbursements/{id}/resume` | the requester; its approvers | Retry a `failed` ERP submission (409 otherwise). |
+
+The model only extracts the claim, and only values the employee wrote (or the receipt shows)
+are kept. The rules engine (policy limits, per diem, 45/60-day window, receipt threshold,
+duplicates) decides whether it may go ahead and who approves it: AcmeBank up to $750 a manager,
+up to $3,000 the head of department (`dept_admin`), above that an `org_admin`; TelcoCo $1,500 /
+$7,500. After approval it is submitted to the ERP (`ERP_BASE_URL`, `ERP_API_KEY`) with an
+idempotency key fixed at creation, retried `ERP_MAX_ATTEMPTS` times, and parked as `failed` for
+manual resume; it is never submitted twice. Approvals expire after `APPROVAL_TTL_HOURS` (the
+worker's beat sweeps them every 5 minutes). A submission whose worker died is carried on by a
+second sweep once it has been untouched for `ERP_STALLED_AFTER_MINUTES`.
 
 ## API (Phase 1)
 

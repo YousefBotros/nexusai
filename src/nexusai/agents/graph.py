@@ -33,6 +33,7 @@ from nexusai.db.models.agent import StepStatus, WorkflowStep
 from nexusai.rag.rewrite import QueryRewriter
 from nexusai.services.documents import find_actor
 from nexusai.services.guardrails import Guardrails
+from nexusai.workflows.intake import ReimbursementDeps
 
 DEFAULT_MAX_STEPS = 25
 MAX_REPLY_CHARS = 8000
@@ -75,6 +76,9 @@ class AgentDeps:
     # A recoverable tool error is retried; the backoff grows linearly with the attempt number.
     tool_attempts: int = 2
     tool_retry_backoff_s: float = 0.5
+    # The reimbursement path (P6-05). None only in tests of the generic step machinery, where
+    # the two expense tools stay the Phase 4 stubs.
+    reimbursements: ReimbursementDeps | None = None
 
 
 class LostAccess(Exception):
@@ -112,6 +116,9 @@ def _step_tool(name: str, state: AgentState) -> str | None:
     if name in ("run_step", "approval_gate"):
         tool: str = state["plan"][state["next_step"]]["tool"]
         return tool
+    if name.startswith("reimbursement_"):
+        mode = state.get("reimbursement", {}).get("mode")
+        return "validate_expense" if mode == "check" else "create_reimbursement_request"
     return "search_knowledge_base" if name == "rag_answer" else None
 
 

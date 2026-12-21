@@ -55,7 +55,7 @@ def classify(method: str, route_path: str) -> RouteClass:
         return RouteClass.READ
     if path in _CHAT_PATHS:
         return RouteClass.CHAT
-    if path == "/agent/runs":
+    if path in ("/agent/runs", "/agent/runs/with-receipt"):
         return RouteClass.AGENT_RUN
     if path in _UPLOAD_PATHS:
         return RouteClass.UPLOAD

@@ -27,3 +27,18 @@ def process_ingestion_job_task(job_id: str) -> str:
 @celery_app.task(name="nexusai.dispatch_pending_ingestion_jobs")
 def dispatch_pending_ingestion_jobs_task() -> int:
     return asyncio.run(dispatch_pending_jobs())
+
+
+@celery_app.task(name="nexusai.expire_stale_approvals")
+def expire_stale_approvals_task() -> int:
+    # Imported here: the agent stack is heavy and only this task needs it.
+    from nexusai.agents.factory import expire_stale_approvals
+
+    return asyncio.run(expire_stale_approvals())
+
+
+@celery_app.task(name="nexusai.recover_stalled_submissions")
+def recover_stalled_submissions_task() -> int:
+    from nexusai.agents.factory import recover_stalled_submissions
+
+    return asyncio.run(recover_stalled_submissions())

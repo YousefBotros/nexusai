@@ -1,0 +1,8 @@
+<article class="card approval decided">
+{% if error %}
+  <p class="error" role="alert">{{ error }}</p>
+{% else %}
+  <p class="status status-{{ run.status }}">{{ run.status | replace("_", " ") }}</p>
+  {% if run.reply %}<p class="text">{{ run.reply }}</p>{% endif %}
+{% endif %}
+</article>

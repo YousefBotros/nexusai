@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% set active = "expenses" %}
+{% block title %}Expenses{% endblock %}
+{% block content %}
+<h1>Expenses</h1>
+<section class="card">
+  <h2>File an expense</h2>
+  <p class="muted">Describe it in your own words: category, amount, date and what it was for. Attach the receipt; most claims need one.</p>
+  <form method="post" action="/expenses" enctype="multipart/form-data" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf }}">
+    <label>What are you claiming?
+      <textarea name="message" rows="3" maxlength="2000" required
+                placeholder="Two nights at the Hilton for the client workshop, 2026-11-03, 360.00 USD"></textarea>
+    </label>
+    <label>Receipt (PDF or text)
+      <input type="file" name="receipt" accept=".pdf,.txt,application/pdf,text/plain">
+    </label>
+    <button type="submit" class="primary">Check and submit for approval</button>
+  </form>
+</section>
+<section>
+  <h2>Your requests</h2>
+  {% if requests %}
+  <table class="records">
+    <thead><tr><th>Date</th><th>Category</th><th class="num">Amount</th><th>Status</th><th>ERP reference</th><th></th></tr></thead>
+    <tbody>
+    {% for r in requests %}
+      <tr>
+        <td>{{ r.expense_date }}</td>
+        <td>{{ r.category }}</td>
+        <td class="num">{{ r.amount }} {{ r.currency }}</td>
+        <td><span class="status status-{{ r.status }}">{{ r.status | replace("_", " ") }}</span></td>
+        <td>{{ r.erp_id or "" }}</td>
+        <td>
+          {% if r.status == "failed" %}
+          <form method="post" action="/expenses/{{ r.id }}/resume">
+            <input type="hidden" name="csrf_token" value="{{ csrf }}">
+            <button type="submit" class="secondary">Retry submission</button>
+          </form>
+          {% elif r.run_id %}<a href="/runs/{{ r.run_id }}">Details</a>{% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="empty">No requests yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

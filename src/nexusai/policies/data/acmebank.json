@@ -10,5 +10,34 @@
     {"category": "Hotel (domestic)", "limit": "260", "unit": "night", "notes": "Higher in New York and San Francisco: $360"},
     {"category": "Mileage", "limit": "0.67", "unit": "mile", "notes": "Personal vehicle, with log"},
     {"category": "Taxi / rideshare", "limit": null, "unit": null, "notes": "Public transport preferred for trips under 3 miles"}
-  ]
+  ],
+  "rules": {
+    "receipt_required_over": {
+      "amount": "25",
+      "source": "Receipts are required for every expense over $25."
+    },
+    "receipt_exempt_categories": [],
+    "submission_window": {
+      "days": 45,
+      "source": "Claims must be submitted within 45 days of the expense date; later claims require Controller approval."
+    },
+    "per_diem": null,
+    "approval_tiers": {
+      "tiers": [
+        {
+          "up_to": "750",
+          "level": "manager"
+        },
+        {
+          "up_to": "3000",
+          "level": "head_of_department"
+        },
+        {
+          "up_to": null,
+          "level": "executive"
+        }
+      ],
+      "source": "Claims up to $750 are approved by the line manager. Claims between $750 and $3,000 require the Head of Department. Claims above $3,000 require the CFO."
+    }
+  }
 }
