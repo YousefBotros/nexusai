@@ -10,8 +10,9 @@ from nexusai.core.constants import API_V1_PREFIX, Permission
 from nexusai.core.exceptions import AuthenticationError, PermissionDeniedError
 from nexusai.db.repositories.unscoped import LoginLookupRepository
 from nexusai.db.repositories.user import UserRepository
-from nexusai.security.jwt import decode_access_token
+from nexusai.security.jwt import TokenClaims, decode_access_token
 from nexusai.security.principal import Principal
+from nexusai.security.revocation import RevocationList
 
 # auto_error=False so we raise our own consistently-shaped 401.
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl=f"{API_V1_PREFIX}/auth/token", auto_error=False)
@@ -32,14 +33,32 @@ SettingsDep = Annotated[Settings, Depends(get_settings_dep)]
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
 
 
-async def get_current_principal(
+def get_revocations(request: Request) -> RevocationList:
+    revocations: RevocationList = request.app.state.revocations
+    return revocations
+
+
+RevocationsDep = Annotated[RevocationList, Depends(get_revocations)]
+
+
+async def get_token_claims(
     token: Annotated[str | None, Depends(oauth2_scheme)],
-    session: SessionDep,
     settings: SettingsDep,
-) -> Principal:
+    revocations: RevocationsDep,
+) -> TokenClaims:
+    """A valid, unexpired access token that has not been revoked (logout, refresh reuse)."""
     if not token:
         raise AuthenticationError()
     claims = decode_access_token(settings, token)
+    if await revocations.is_revoked(claims.jti):
+        raise AuthenticationError("Invalid or expired token")
+    return claims
+
+
+ClaimsDep = Annotated[TokenClaims, Depends(get_token_claims)]
+
+
+async def get_current_principal(claims: ClaimsDep, session: SessionDep) -> Principal:
     # The token must still map to an active user in the org it claims.
     user = await LoginLookupRepository(session).get_active_user(claims.user_id, claims.org_id)
     if user is None:

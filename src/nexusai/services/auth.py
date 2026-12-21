@@ -1,19 +1,32 @@
+import logging
 import re
+import uuid
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from nexusai.core.config import Settings
 from nexusai.core.constants import RoleName
 from nexusai.core.exceptions import AuthenticationError, BadRequestError, ConflictError
+from nexusai.db.models.auth import RefreshToken
 from nexusai.db.models.organization import Organization
+from nexusai.db.models.user import User
+from nexusai.db.repositories.auth import RefreshTokenRepository
 from nexusai.db.repositories.unscoped import (
     LoginLookupRepository,
     OrganizationRepository,
+    RefreshTokenLookupRepository,
 )
 from nexusai.db.repositories.user import UserRepository
-from nexusai.security.jwt import create_access_token
+from nexusai.security.jwt import (
+    TokenClaims,
+    create_access_token,
+    hash_refresh_token,
+    new_refresh_token,
+)
 from nexusai.security.passwords import verify_password_async
+from nexusai.security.revocation import RevocationList
 from nexusai.services.users import (
     UserWithRoles,
     commit_or_conflict,
@@ -28,10 +41,15 @@ class RegisteredOrganization:
     admin: UserWithRoles
 
 
+log = logging.getLogger(__name__)
+
+
 @dataclass(frozen=True)
 class IssuedToken:
     access_token: str
     expires_in: int
+    refresh_token: str
+    refresh_expires_in: int
 
 
 def slugify(name: str) -> str:
@@ -83,10 +101,126 @@ async def authenticate(
     org = await OrganizationRepository(session).get(user.org_id)
     if org is None or not org.is_active:
         raise invalid
+    issued = await _issue(session, settings, user, family_id=uuid.uuid4(), now=_now())
+    await session.commit()
+    return issued
+
+
+async def refresh(
+    session: AsyncSession,
+    settings: Settings,
+    revocations: RevocationList,
+    *,
+    refresh_token: str,
+    now: datetime | None = None,
+) -> IssuedToken:
+    """Rotate: spend `refresh_token` and issue a new pair in the same family. Presenting a token
+    that was already spent or revoked is treated as theft: the whole family is revoked, along
+    with the access tokens it issued, so neither the thief nor the victim keeps a session."""
+    now = now or _now()
+    invalid = AuthenticationError("Invalid or expired refresh token")
+    row = await RefreshTokenLookupRepository(session).find_by_hash(
+        hash_refresh_token(refresh_token)
+    )
+    if row is None:
+        raise invalid
+    tokens = RefreshTokenRepository(session, row.org_id)
+    if _aware(row.expires_at) <= now:
+        raise invalid
+    if not await tokens.mark_used(row.id, now):
+        await _revoke_family(session, revocations, tokens, row.family_id, now)
+        log.warning(
+            "refresh_token_reuse",
+            extra={"org_id": str(row.org_id), "family_id": str(row.family_id)},
+        )
+        raise invalid
+    user = await LoginLookupRepository(session).get_active_user(row.user_id, row.org_id)
+    if user is None:
+        await _revoke_family(session, revocations, tokens, row.family_id, now)
+        raise invalid
+    issued = await _issue(session, settings, user, family_id=row.family_id, now=now)
+    await session.commit()
+    return issued
+
+
+async def logout(
+    session: AsyncSession,
+    revocations: RevocationList,
+    claims: TokenClaims,
+    *,
+    refresh_token: str | None,
+    now: datetime | None = None,
+) -> None:
+    """End the presented access token and, if given, the caller's own refresh-token family. A
+    refresh token that is unknown or someone else's is ignored, so logout reveals nothing."""
+    now = now or _now()
+    await revocations.revoke(claims.jti, _seconds_until(claims.expires_at, now))
+    if refresh_token is None:
+        return
+    row = await RefreshTokenLookupRepository(session).find_by_hash(
+        hash_refresh_token(refresh_token)
+    )
+    if row is None or row.org_id != claims.org_id or row.user_id != claims.user_id:
+        return
+    tokens = RefreshTokenRepository(session, row.org_id)
+    await _revoke_family(session, revocations, tokens, row.family_id, now)
+
+
+async def _issue(
+    session: AsyncSession, settings: Settings, user: User, *, family_id: uuid.UUID, now: datetime
+) -> IssuedToken:
     roles = (await UserRepository(session, user.org_id).roles_by_user_ids([user.id])).get(
         user.id, []
     )
-    token, expires_in = create_access_token(
-        settings, user_id=user.id, org_id=user.org_id, roles=roles
+    access = create_access_token(
+        settings, user_id=user.id, org_id=user.org_id, roles=roles, now=now
     )
-    return IssuedToken(access_token=token, expires_in=expires_in)
+    refresh_token = new_refresh_token()
+    refresh_ttl = timedelta(days=settings.jwt_refresh_ttl_days)
+    session.add(
+        RefreshToken(
+            org_id=user.org_id,
+            user_id=user.id,
+            family_id=family_id,
+            token_hash=hash_refresh_token(refresh_token),
+            access_jti=access.jti,
+            access_expires_at=access.expires_at,
+            expires_at=now + refresh_ttl,
+        )
+    )
+    await session.flush()
+    return IssuedToken(
+        access_token=access.token,
+        expires_in=access.expires_in,
+        refresh_token=refresh_token,
+        refresh_expires_in=int(refresh_ttl.total_seconds()),
+    )
+
+
+async def _revoke_family(
+    session: AsyncSession,
+    revocations: RevocationList,
+    tokens: RefreshTokenRepository,
+    family_id: uuid.UUID,
+    now: datetime,
+) -> None:
+    # Commit before touching Redis: the family must be dead in Postgres even if Redis fails.
+    family = await tokens.revoke_family(family_id, now)
+    await session.commit()
+    for token in family:
+        await revocations.revoke(
+            token.access_jti, _seconds_until(_aware(token.access_expires_at), now)
+        )
+
+
+def _now() -> datetime:
+    return datetime.now(UTC)
+
+
+def _aware(moment: datetime) -> datetime:
+    """SQLite returns naive datetimes; they are UTC."""
+    return moment if moment.tzinfo is not None else moment.replace(tzinfo=UTC)
+
+
+def _seconds_until(moment: datetime, now: datetime) -> int:
+    return max(0, int((moment - now).total_seconds()) + 1)

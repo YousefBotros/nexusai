@@ -1,5 +1,6 @@
 from enum import StrEnum
 from functools import lru_cache
+from typing import Literal
 
 from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -37,6 +38,10 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     jwt_issuer: str = "nexusai"
     jwt_access_ttl_minutes: int = 15
+    jwt_refresh_ttl_days: int = 14
+    # Where revoked access-token ids live (P5-03). "memory" is for tests and single-process dev
+    # only: it is not shared between workers and is refused in prod.
+    revocation_backend: Literal["redis", "memory"] = "redis"
 
     health_check_timeout_seconds: float = 2.0
 
@@ -81,6 +86,8 @@ class Settings(BaseSettings):
         if self.app_env is Environment.PROD:
             if len(self.jwt_secret_key) < 32:
                 raise ValueError("JWT_SECRET_KEY must be set (>= 32 chars) when APP_ENV=prod")
+            if self.revocation_backend != "redis":
+                raise ValueError("REVOCATION_BACKEND must be redis when APP_ENV=prod")
         elif not self.jwt_secret_key:
             self.jwt_secret_key = _DEV_JWT_SECRET
         return self

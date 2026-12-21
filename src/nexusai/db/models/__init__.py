@@ -3,6 +3,7 @@
 from nexusai.db.models.access import DocumentAcl
 from nexusai.db.models.agent import Approval, WorkflowRun, WorkflowStep
 from nexusai.db.models.audit import AuditLog
+from nexusai.db.models.auth import RefreshToken
 from nexusai.db.models.conversation import Conversation, Message
 from nexusai.db.models.document import (
     Document,
@@ -26,6 +27,7 @@ __all__ = [
     "Message",
     "Organization",
     "Permission",
+    "RefreshToken",
     "Role",
     "RolePermission",
     "User",

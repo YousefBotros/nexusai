@@ -72,7 +72,9 @@ the LangGraph Postgres checkpointer and survive restarts. Design: ADR-0010, ADR-
 | Endpoint | Purpose |
 |----------|---------|
 | `POST /api/v1/auth/register` | Create an organization + its first `org_admin` |
-| `POST /api/v1/auth/token` | OAuth2 password login → JWT (`sub`, `org_id`, `roles`) |
+| `POST /api/v1/auth/token` | OAuth2 password login → short-lived JWT (`sub`, `org_id`, `jti`) + opaque refresh token |
+| `POST /api/v1/auth/refresh` | Rotate the refresh token; reusing a spent one revokes its whole family |
+| `POST /api/v1/auth/logout` | Revoke the access token (Redis, by `jti`) and optionally the refresh family |
 | `GET /api/v1/auth/me` | Current user |
 | `GET /api/v1/users` | Paginated users of the caller's org (`org_admin`, `auditor`) |
 | `POST /api/v1/users` | Add a user to the caller's org (`org_admin`) |
