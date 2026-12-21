@@ -30,7 +30,13 @@ class FakeStore:
         self.calls = 0
 
     def add(
-        self, org_id: uuid.UUID, document_id: uuid.UUID, text: str, *, page: int | None = 1
+        self,
+        org_id: uuid.UUID,
+        document_id: uuid.UUID,
+        text: str,
+        *,
+        page: int | None = 1,
+        version_id: uuid.UUID | None = None,
     ) -> str:
         point_id = str(uuid.uuid4())
         self.rows.append(
@@ -38,7 +44,7 @@ class FakeStore:
                 point_id=point_id,
                 org_id=org_id,
                 document_id=document_id,
-                document_version_id=uuid.uuid4(),
+                document_version_id=version_id or uuid.uuid4(),
                 chunk_index=len(self.rows),
                 page=page,
                 section=None,
