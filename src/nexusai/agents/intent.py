@@ -39,6 +39,8 @@ class Classification:
     intent: Intent | None
     confidence: float | None
     fallback_reason: str | None = None
+    prompt_tokens: int | None = None
+    completion_tokens: int | None = None
 
 
 class IntentClassifier:
@@ -64,8 +66,12 @@ class IntentClassifier:
             parsed = _IntentOutput.model_validate(json.loads(response.text))
         except (LLMError, ValueError, ValidationError) as exc:
             return Classification("clarify", None, None, fallback_reason=type(exc).__name__)
-        if parsed.confidence < self._threshold:
-            return Classification(
-                "clarify", parsed.intent, parsed.confidence, fallback_reason="low_confidence"
-            )
-        return Classification(ROUTES[parsed.intent], parsed.intent, parsed.confidence)
+        route = "clarify" if parsed.confidence < self._threshold else ROUTES[parsed.intent]
+        return Classification(
+            route,
+            parsed.intent,
+            parsed.confidence,
+            fallback_reason="low_confidence" if route == "clarify" else None,
+            prompt_tokens=response.prompt_tokens,
+            completion_tokens=response.completion_tokens,
+        )

@@ -8,6 +8,7 @@ the citation-verified Phase 3 pipeline (via the audited `search_knowledge_base` 
 branch is chosen from a validated value, never from free model text.
 """
 
+import time
 import uuid
 from collections.abc import Awaitable
 from dataclasses import dataclass
@@ -23,6 +24,7 @@ from nexusai.agents.planner import WorkflowPlanner
 from nexusai.agents.state import FINAL_STATUSES, AgentState
 from nexusai.agents.tools.errors import ToolError
 from nexusai.agents.tools.registry import ToolContext, ToolRegistry
+from nexusai.db.models.agent import StepStatus, WorkflowStep
 from nexusai.services.documents import find_actor
 
 DEFAULT_MAX_STEPS = 25
@@ -81,14 +83,73 @@ async def tool_context(deps: AgentDeps, state: AgentState) -> ToolContext:
     )
 
 
-def counted(node: Node) -> Node:
-    """Wrap a node so every execution adds one to `steps_taken` (ADR-0010 decision 6)."""
+# Update keys copied into a step's summary: routing decisions and outcomes, never content.
+_SUMMARY_KEYS = ("route", "intent", "status")
+
+
+def _step_summary(name: str, state: AgentState, update: dict[str, Any]) -> dict[str, Any]:
+    summary = {k: update[k] for k in _SUMMARY_KEYS if k in update}
+    if "plan" in update:
+        summary["planned_steps"] = len(update["plan"])
+    if name == "approval_gate":
+        step_id = state["plan"][state["next_step"]]["id"]
+        summary["decision"] = update.get("approvals", {}).get(step_id)
+    return summary
+
+
+def _step_tool(name: str, state: AgentState) -> str | None:
+    if name in ("run_step", "approval_gate"):
+        tool: str = state["plan"][state["next_step"]]["tool"]
+        return tool
+    return "search_knowledge_base" if name == "rag_answer" else None
+
+
+async def _record_step(
+    deps: AgentDeps,
+    name: str,
+    state: AgentState,
+    update: dict[str, Any],
+    usage: dict[str, int | None],
+    seq: int,
+    duration_ms: int,
+) -> None:
+    row = WorkflowStep(
+        org_id=uuid.UUID(state["org_id"]),
+        run_id=uuid.UUID(state["run_id"]),
+        seq=seq,
+        node=name,
+        tool=_step_tool(name, state),
+        status=StepStatus.FAILED if update.get("status") == "failed" else StepStatus.OK,
+        summary=_step_summary(name, state, update),
+        duration_ms=duration_ms,
+        prompt_tokens=usage.get("prompt"),
+        completion_tokens=usage.get("completion"),
+    )
+    async with deps.session_factory() as session:
+        session.add(row)
+        await session.commit()
+
+
+def counted(deps: AgentDeps, name: str, node: Node) -> Node:
+    """Wrap a node so every execution adds one to `steps_taken` (ADR-0010 decision 6) and, in a
+    persisted run, writes one `workflow_steps` row. A node that pauses with `interrupt` raises
+    before this records anything, so a resumed node is recorded once, when it completes."""
 
     async def wrapper(state: AgentState) -> dict[str, Any]:
+        started = time.perf_counter()
         update = await node(state)
-        return {**update, "steps_taken": state.get("steps_taken", 0) + 1}
+        usage = update.pop("usage", {})
+        seq = state.get("steps_taken", 0) + 1
+        if state.get("run_id"):
+            duration_ms = int((time.perf_counter() - started) * 1000)
+            await _record_step(deps, name, state, update, usage, seq, duration_ms)
+        return {**update, "steps_taken": seq}
 
     return wrapper
+
+
+def add_node(g: StateGraph[AgentState], deps: AgentDeps, name: str, node: Node) -> None:
+    g.add_node(name, counted(deps, name, node))
 
 
 def fixed(reply: str, status: str) -> Node:
@@ -120,7 +181,12 @@ def _rag_answer(deps: AgentDeps) -> Node:
 def _classify_intent(deps: AgentDeps) -> Node:
     async def classify_intent(state: AgentState) -> dict[str, Any]:
         c = deps.classifier.classify(state["message"])
-        return {"route": c.route, "intent": c.intent, "confidence": c.confidence}
+        return {
+            "route": c.route,
+            "intent": c.intent,
+            "confidence": c.confidence,
+            "usage": {"prompt": c.prompt_tokens, "completion": c.completion_tokens},
+        }
 
     return classify_intent
 
@@ -156,14 +222,14 @@ def build_agent_graph(
     from nexusai.agents.workflow import build_workflow_subgraph
 
     g = StateGraph(AgentState)
-    g.add_node("guard_input", counted(guard_input))
-    g.add_node("classify_intent", counted(_classify_intent(deps)))
-    g.add_node("rag_answer", counted(_rag_answer(deps)))
+    add_node(g, deps, "guard_input", guard_input)
+    add_node(g, deps, "classify_intent", _classify_intent(deps))
+    add_node(g, deps, "rag_answer", _rag_answer(deps))
     g.add_node("workflow", build_workflow_subgraph(deps))
-    g.add_node("chit_chat", counted(fixed(CHIT_CHAT_REPLY, "completed")))
-    g.add_node("refuse", counted(fixed(REFUSAL_REPLY, "refused")))
-    g.add_node("clarify", counted(fixed(CLARIFY_REPLY, "clarification_needed")))
-    g.add_node("validate_output", counted(validate_output))
+    add_node(g, deps, "chit_chat", fixed(CHIT_CHAT_REPLY, "completed"))
+    add_node(g, deps, "refuse", fixed(REFUSAL_REPLY, "refused"))
+    add_node(g, deps, "clarify", fixed(CLARIFY_REPLY, "clarification_needed"))
+    add_node(g, deps, "validate_output", validate_output)
     g.add_node("respond", respond)
 
     g.add_edge(START, "guard_input")

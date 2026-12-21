@@ -19,7 +19,8 @@ FINAL_STATUSES: frozenset[str] = frozenset(get_args(RunStatus))
 
 
 class AgentState(TypedDict, total=False):
-    # Identity: server-set, read-only for nodes.
+    # Identity: server-set, read-only for nodes. `run_id` is set only for persisted runs.
+    run_id: str
     org_id: str
     user_id: str
     request_id: str | None

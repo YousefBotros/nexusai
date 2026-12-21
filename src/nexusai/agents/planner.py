@@ -8,7 +8,7 @@ dependency-respecting order, so the executor never has to reason about the graph
 
 import json
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
@@ -58,6 +58,8 @@ class PlannedStep:
 class PlanResult:
     steps: tuple[PlannedStep, ...]
     rejection: str | None = None
+    prompt_tokens: int | None = None
+    completion_tokens: int | None = None
 
     @property
     def accepted(self) -> bool:
@@ -137,5 +139,9 @@ class WorkflowPlanner:
                 raw = json.loads(response.text)
             except ValueError:
                 return _rejected("malformed_plan")
-            return validate_plan(raw, registry)
+            return replace(
+                validate_plan(raw, registry),
+                prompt_tokens=response.prompt_tokens,
+                completion_tokens=response.completion_tokens,
+            )
         return _rejected("model_unavailable")  # pragma: no cover - loop always returns
