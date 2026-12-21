@@ -47,13 +47,15 @@ OPENAPI_TAGS = [
 def _revocation_list(settings: Settings) -> RevocationList:
     if settings.security_state_backend == "memory":
         return InMemoryRevocationList()
-    return RedisRevocationList.from_url(settings.redis_url)
+    return RedisRevocationList.from_url(
+        settings.redis_url, timeout_s=settings.redis_timeout_seconds
+    )
 
 
 def _rate_limiter(settings: Settings) -> RateLimiter:
     if settings.security_state_backend == "memory":
         return InMemoryRateLimiter()
-    return RedisRateLimiter.from_url(settings.redis_url)
+    return RedisRateLimiter.from_url(settings.redis_url, timeout_s=settings.redis_timeout_seconds)
 
 
 def create_app(

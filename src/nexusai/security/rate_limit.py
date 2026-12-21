@@ -75,8 +75,12 @@ class RedisRateLimiter:
         self._script = client.register_script(_SCRIPT)
 
     @classmethod
-    def from_url(cls, url: str) -> "RedisRateLimiter":
-        return cls(aioredis.from_url(url))
+    def from_url(cls, url: str, *, timeout_s: float = 0.5) -> "RedisRateLimiter":
+        # A bounded wait (P9-07): a Redis that accepts and then hangs must not hold every request
+        # far longer than this; past it the store counts as down and D9 applies.
+        return cls(
+            aioredis.from_url(url, socket_timeout=timeout_s, socket_connect_timeout=timeout_s)
+        )
 
     async def hit(self, limits: Sequence[Limit]) -> Decision:
         keys = [KEY_PREFIX + item.key for item in limits]

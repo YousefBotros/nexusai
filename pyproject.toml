@@ -73,6 +73,7 @@ asyncio_default_fixture_loop_scope = "function"
 addopts = "-ra"
 markers = [
   "integration: needs the docker compose stack running",
+  "chaos: dependency made unreachable at the socket (P9-07); run with make chaos",
 ]
 
 [tool.ruff.lint.per-file-ignores]

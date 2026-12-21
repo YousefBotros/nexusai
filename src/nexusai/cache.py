@@ -94,9 +94,11 @@ class RedisStore:
         self._client = client
 
     @classmethod
-    def from_url(cls, url: str) -> RedisStore:
+    def from_url(cls, url: str, *, timeout_s: float = 0.5) -> RedisStore:
         # Short timeouts: a cache that waits longer than the work it saves is worse than none.
-        return cls(redis.Redis.from_url(url, socket_timeout=0.5, socket_connect_timeout=0.5))
+        return cls(
+            redis.Redis.from_url(url, socket_timeout=timeout_s, socket_connect_timeout=timeout_s)
+        )
 
     def get(self, key: str) -> bytes | None:
         value = self._client.get(key)
@@ -178,7 +180,7 @@ def cache_from_settings(settings: Settings) -> Cache | None:
     if settings.security_state_backend == "memory":
         # One store per process, so ingestion's generation bump reaches the answer path.
         return Cache(_memory_store)
-    return Cache(RedisStore.from_url(settings.redis_url))
+    return Cache(RedisStore.from_url(settings.redis_url, timeout_s=settings.redis_timeout_seconds))
 
 
 def _digest(parts: Sequence[Any]) -> str:
