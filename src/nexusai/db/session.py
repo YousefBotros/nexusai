@@ -42,3 +42,16 @@ def create_engine(settings: Settings) -> AsyncEngine:
 
 def create_session_factory(engine: AsyncEngine) -> async_sessionmaker[AsyncSession]:
     return async_sessionmaker(engine, expire_on_commit=False)
+
+
+async def release_connection(session: AsyncSession) -> None:
+    """End a read-only transaction so its pooled connection goes back to the pool.
+
+    Call it before slow work that needs no database (a provider call, password hashing, an agent
+    run in its own sessions). Otherwise the connection idles in a transaction for that time, and
+    the pool, not the CPU, caps how many requests are in flight: the P7-07 load test hit pool
+    timeouts at 150 users. Sessions use `expire_on_commit=False`, so loaded objects stay usable.
+    Unflushed changes keep the transaction open: committing them is the caller's decision.
+    """
+    if session.in_transaction() and not (session.new or session.dirty or session.deleted):
+        await session.commit()

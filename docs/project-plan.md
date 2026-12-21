@@ -387,27 +387,27 @@ Request → classify → retrieve applicable policy → extract requirements
 **Goal:** Make quality measurable, repeatable, and gated.
 
 **Datasets**
-- [ ] **Retrieval/RAG golden set (150–200 questions):** single-fact, multi-hop, multi-document, tabular (CSV), version-sensitive, unanswerable, permission-restricted, and multi-turn follow-ups. Each has expected answer + relevant chunk/document labels. Combine synthetic generation (e.g., RAGAS testset generator) with **human review**.
-- [ ] **Agent task set (30–50 tasks):** expected intent, expected tool sequence, expected final state.
-- [ ] **Attack set** (from Phase 5) versioned in `eval/datasets/`.
+- [x] **Retrieval/RAG golden set (150–200 questions):** single-fact, multi-hop, multi-document, tabular (CSV), version-sensitive, unanswerable, permission-restricted, and multi-turn follow-ups. Each has expected answer + relevant chunk/document labels. Combine synthetic generation (e.g., RAGAS testset generator) with **human review**. *(92 items in `golden_v1.jsonl` (D7, AMD-045); owner spot-check of 15 items open, #39)*
+- [x] **Agent task set (30–50 tasks):** expected intent, expected tool sequence, expected final state. *(30 tasks)*
+- [x] **Attack set** (from Phase 5) versioned in `eval/datasets/`.
 
 **Metrics implementation**
-- [ ] **Retrieval (custom, label-based):** Precision@K, Recall@K, MRR, NDCG — computed from labeled relevant chunks/docs.
-- [ ] **Generation (RAGAS):** faithfulness, answer correctness, context relevance/precision/recall; hallucination assessment via groundedness checks.
-- [ ] **Agent:** task success rate (rule-based final-state check) and tool-selection accuracy (expected vs. actual).
-- [ ] **Judge calibration:** use a stronger/different judge model than the generator; hand-label ~30 samples and check judge agreement. Record the result in ADR-15.
+- [x] **Retrieval (custom, label-based):** Precision@K, Recall@K, MRR, NDCG — computed from labeled relevant chunks/docs.
+- [x] **Generation (RAGAS):** faithfulness, answer correctness, context relevance/precision/recall; hallucination assessment via groundedness checks. *(own LLM judge for faithfulness and correctness, no RAGAS (D6, ADR-0015); context metrics are the label-based retrieval ones)*
+- [x] **Agent:** task success rate (rule-based final-state check) and tool-selection accuracy (expected vs. actual).
+- [x] **Judge calibration:** use a stronger/different judge model than the generator; hand-label ~30 samples and check judge agreement. Record the result in ADR-15. *(30 samples, kappa 0.93 / 1.00; same model as the generator for cost, see ADR-0015)*
 
 **Infrastructure**
-- [ ] **Prompt version management:** prompt registry (files + `prompt_versions` table); every eval run records prompt hash, model, config, and git SHA.
-- [ ] **Evaluation runner:** CLI + API to run a dataset against a config; results stored in `eval_runs` / `eval_results` and pushed to LangSmith experiments.
-- [ ] **Regression gate in CI:** small fast subset (~20–30 cases, cheap model) with thresholds; fails the build if a metric drops beyond tolerance.
-- [ ] **Nightly full run:** scheduled GitHub Action (or manual) running the full set and publishing a report artifact.
-- [ ] **Report generator:** markdown/HTML report comparing runs.
+- [x] **Prompt version management:** prompt registry (files + `prompt_versions` table); every eval run records prompt hash, model, config, and git SHA. *(versioned files; hashes stored per run in `eval_runs`, no separate table)*
+- [x] **Evaluation runner:** CLI + API to run a dataset against a config; results stored in `eval_runs` / `eval_results` and pushed to LangSmith experiments. *(CLI only; no API endpoint, no LangSmith (AMD-025))*
+- [x] **Regression gate in CI:** small fast subset (~20–30 cases, cheap model) with thresholds; fails the build if a metric drops beyond tolerance.
+- [x] **Nightly full run:** scheduled GitHub Action (or manual) running the full set and publishing a report artifact. *(manual dispatch; needs the API-key secrets)*
+- [x] **Report generator:** markdown/HTML report comparing runs.
 
 **Remaining test coverage**
-- [ ] Fill gaps: API tests for every endpoint, DB tests, external-API mocks (LLM, Jina, ERP), failure-recovery tests.
-- [ ] **Load tests (Locust):** scenarios for login, document search/chat, upload, approval; run against a local scaled stack; record results.
-- [ ] Coverage target: ≥ 80% on `services/`, `security/`, `rag/`, `workflows/`.
+- [x] Fill gaps: API tests for every endpoint, DB tests, external-API mocks (LLM, Jina, ERP), failure-recovery tests.
+- [x] **Load tests (Locust):** scenarios for login, document search/chat, upload, approval; run against a local scaled stack; record results.
+- [x] Coverage target: ≥ 80% on `services/`, `security/`, `rag/`, `workflows/`.
 
 **Initial targets (calibrate after your baseline is known):**
 
@@ -758,7 +758,7 @@ Cut in this order — each cut still leaves a coherent, defensible project:
 - [x] Phase 4 — LangGraph Agent Orchestration
 - [x] Phase 5 — Enterprise Auth & AI Security
 - [x] Phase 6 — Business Workflow Automation
-- [ ] Phase 7 — AI Evaluation & Testing
+- [x] Phase 7 — AI Evaluation & Testing
 - [ ] Phase 8 — Observability & Monitoring
 - [ ] Phase 9 — Reliability & Scalability
 - [ ] Phase 10 — Docker, CI/CD & Cloud Deployment

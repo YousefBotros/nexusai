@@ -4,7 +4,7 @@ Enterprise intelligence and agentic workflow platform: document intelligence,
 advanced RAG with citations, LangGraph agents with human approval, multi-tenant
 security, evaluation, observability, and cloud deployment.
 
-**Status:** Phases 0–6 complete (advanced RAG; a LangGraph agent with validated intent routing, audited tools, planned workflows, human approval of sensitive steps, Postgres checkpoints and conversation memory). Phase 5 (token lifecycle, permissions, rate limits, audit, guardrails and security test suites) is complete; see [docs/reports/security-report.md](docs/reports/security-report.md). Phase 6 (expense reimbursements from a chat message to the ERP, with deterministic policy rules, tiered human approval and idempotent submission; plus the web UI) is complete; see [ADR-0014](docs/adr/0014-llm-proposes-code-validates-human-approves.md). Phase 7 is next. See [docs/execution-plan.md](docs/execution-plan.md) and [docs/project-plan.md](docs/project-plan.md).
+**Status:** Phases 0–7 complete (advanced RAG; a LangGraph agent with validated intent routing, audited tools, planned workflows, human approval of sensitive steps, Postgres checkpoints and conversation memory). Phase 5 (token lifecycle, permissions, rate limits, audit, guardrails and security test suites) is complete; see [docs/reports/security-report.md](docs/reports/security-report.md). Phase 6 (expense reimbursements from a chat message to the ERP, with deterministic policy rules, tiered human approval and idempotent submission; plus the web UI) is complete; see [ADR-0014](docs/adr/0014-llm-proposes-code-validates-human-approves.md). Phase 7 (golden set, LLM judge, agent evaluation, CI regression gate, coverage floors, load tests) is complete; see [docs/reports/evaluation-report.md](docs/reports/evaluation-report.md) and [docs/reports/load-report.md](docs/reports/load-report.md). Phase 8 is next. See [docs/execution-plan.md](docs/execution-plan.md) and [docs/project-plan.md](docs/project-plan.md).
 
 ## Repository layout
 
@@ -56,6 +56,53 @@ Who can call which endpoint comes from the role → permission matrix (AMD-033).
 `documents:write` (org_admin, dept_admin), and classification needs `documents:classify`
 (org_admin). The table also shows each role's data scope. Request bodies other than uploads are
 capped by `MAX_JSON_BODY_BYTES` (64 KiB; 413 `payload_too_large`).
+
+## Evaluation (Phase 7)
+
+```
+python -m nexusai.evaluation.cli run --label baseline                 # plan only: what would be sent
+python -m nexusai.evaluation.cli run --label baseline --yes --compare-to latest
+python -m nexusai.evaluation.cli compare <base-run-id> <new-run-id>
+```
+
+`run` answers every item of `eval/datasets/golden_v1.jsonl` (92 items, eight categories) through the
+production answer pipeline, as an ordinary employee of the item's organization with no document
+grants (created on first use as `evaluation-employee@<slug>.nexusai.invalid`; it cannot sign in). It
+scores behaviour (answer or abstain), retrieval (P@5, R@5, MRR, NDCG@10), citations, superseded-version
+use and restricted-document leaks, stores everything in `eval_runs`/`eval_results` with the git SHA,
+models, configuration and prompt hashes, and writes `eval/reports/run-<date>-<label>-<id>.md`. It
+needs `GEMINI_API_KEY` and `JINA_API_KEY` and makes paid calls, so without `--yes` it only prints
+the plan.
+A run in which any item errors (a provider or Qdrant unreachable) still writes its report but exits 1,
+so an incomplete measurement does not pass as one.
+
+`--judge` also grades answered items for faithfulness and correctness with an LLM judge
+(`EVAL_JUDGE_MODEL`, prompt `prompts/answer_judge/v1.md`, ADR-0015). `calibrate-judge --yes` checks
+the judge against 30 hand-labelled answers. On the free tier, pass `--llm-interval 4 --llm-retries 3`.
+
+`agent-run --label <name> --yes` runs the 30 agent tasks of `eval/datasets/agent_tasks_v1.jsonl`
+through the production agent. Each task is sent by an evaluation employee in the organization's
+Finance department; when a task expects an approval, an evaluation approver decides it. Each task is
+scored on route, intent, tool sequence, final status and the final state of the reimbursement
+request, with task success when all of them hold. Claims go to an in-memory ERP. Runs and reports
+use the same tables and report format as `run`, and `--compare-to latest` only compares runs of the
+same dataset.
+
+**Regression gate (CI, no keys).** `python -m nexusai.evaluation.cli gate` chunks the repository corpus
+with the production pipeline, embeds it with a deterministic hashing embedder, searches it with the
+production hybrid retriever under the evaluation employee's scope, and checks the golden questions
+against the floors in `eval/ci_gate.json`. It takes about 20 seconds. Any chunk returned from outside
+the scope, or an expected section that is no longer chunked, fails it outright. Its scores track
+regressions only; they are not a quality measurement. The manual **Full evaluation** workflow
+(`.github/workflows/full-eval.yml`) runs the live answer and agent evaluations once the
+`GEMINI_API_KEY` and `JINA_API_KEY` repository secrets are set.
+
+## Load testing (Phase 7)
+
+`tests/load/` holds Locust scenarios (login, ask, file an expense, approve, upload) and a load
+stack. The stack is the real API and database, with a scripted model, a synthetic retriever and
+an in-memory ERP; optional delays stand in for provider latency. The steps, results and the
+event-loop and connection-pool fixes the runs led to are in `docs/reports/load-report.md`.
 
 ## Web UI (Phase 6)
 `make ui` starts the web UI on :8200 (`apps/ui`, FastAPI + Jinja2 + HTMX). It calls the API at

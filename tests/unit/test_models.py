@@ -4,7 +4,16 @@ import nexusai.db.models  # noqa: F401
 from nexusai.db.base import Base, TenantModel
 
 # Not tenant-owned by design: the tenant itself, and global reference data.
-NOT_TENANT_SCOPED = {"organizations", "roles", "permissions", "role_permissions"}
+# Evaluation runs are platform data: they span organizations and hold golden item ids and scores,
+# never a tenant's records (db/models/evaluation.py, AMD-046).
+NOT_TENANT_SCOPED = {
+    "organizations",
+    "roles",
+    "permissions",
+    "role_permissions",
+    "eval_runs",
+    "eval_results",
+}
 # Nullable org_id like audit_logs: some events have no known tenant.
 NULLABLE_ORG_ID = {"audit_logs", "security_events"}
 

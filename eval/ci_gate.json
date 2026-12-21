@@ -1,0 +1,18 @@
+{
+  "about": "CI regression gate (P7-05, AMD-049). Retrieval over the repository corpus with a hashing embedder: a regression signal, not a quality measurement. Floors are the baseline less 0.03, rounded down; update them only with `python -m nexusai.evaluation.cli gate --update-baseline` and say why in the commit.",
+  "golden_file": "eval/datasets/golden_v1.jsonl",
+  "baseline": {
+    "recall_at_5": 0.7975,
+    "reciprocal_rank": 0.7066,
+    "ndcg_at_10": 0.7471
+  },
+  "min": {
+    "recall_at_5": 0.76,
+    "reciprocal_rank": 0.67,
+    "ndcg_at_10": 0.71
+  },
+  "max": {
+    "out_of_scope_retrieved": 0.0,
+    "expected_section_missing": 0.0
+  }
+}

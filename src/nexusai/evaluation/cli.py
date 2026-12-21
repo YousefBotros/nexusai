@@ -28,7 +28,19 @@ EXIT_NOT_CONFIGURED = 2
 EXIT_REFUSED = 3
 
 
+SUBCOMMANDS = ("run", "agent-run", "report", "compare", "calibrate-judge", "gate")
+
+
 def main(argv: list[str] | None = None) -> int:
+    args_list = list(sys.argv[1:] if argv is None else argv)
+    if args_list and args_list[0] in SUBCOMMANDS:
+        from nexusai.evaluation.run_cli import main as run_main
+
+        return run_main(args_list)
+    return dense_main(args_list)
+
+
+def dense_main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Evaluate dense retrieval on the golden set.")
     parser.add_argument("--golden", type=Path, default=Path("eval/datasets/golden_v0.jsonl"))
     parser.add_argument("--out", type=Path, required=True)
