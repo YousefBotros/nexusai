@@ -20,6 +20,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from nexusai.agents.tools.errors import ToolExecutionError
 from nexusai.agents.tools.registry import Risk, ToolContext, ToolRegistry, ToolSpec
+from nexusai.core.constants import Permission
 from nexusai.db.repositories.department import DepartmentRepository
 from nexusai.db.repositories.unscoped import OrganizationRepository
 from nexusai.db.repositories.user import UserRepository
@@ -262,8 +263,8 @@ async def _notify_manager(ctx: ToolContext, args: NotifyManagerIn) -> NotifyMana
 
 
 def build_tool_registry(*, answer_service: AnswerService) -> ToolRegistry:
-    """A registry holding every P4-03 tool. All of them are open to any active member of the
-    organization; data access is still limited by tenant scope and document authorization."""
+    """A registry holding every P4-03 tool. Searching needs `chat:use`, everything else
+    `workflow:start`; data access is still limited by tenant scope and document authorization."""
     registry = ToolRegistry()
     registry.register(
         ToolSpec(
@@ -275,7 +276,7 @@ def build_tool_registry(*, answer_service: AnswerService) -> ToolRegistry:
             input_model=SearchKnowledgeBaseIn,
             output_model=SearchKnowledgeBaseOut,
             risk=Risk.READ,
-            required_roles=None,
+            required_permission=Permission.CHAT_USE,
             handler=_search_handler(answer_service),
         )
     )
@@ -289,7 +290,7 @@ def build_tool_registry(*, answer_service: AnswerService) -> ToolRegistry:
             input_model=GetPolicyRequirementsIn,
             output_model=GetPolicyRequirementsOut,
             risk=Risk.READ,
-            required_roles=None,
+            required_permission=Permission.WORKFLOW_START,
             handler=_get_policy_requirements,
         )
     )
@@ -300,7 +301,7 @@ def build_tool_registry(*, answer_service: AnswerService) -> ToolRegistry:
             input_model=GetEmployeeProfileIn,
             output_model=GetEmployeeProfileOut,
             risk=Risk.READ,
-            required_roles=None,
+            required_permission=Permission.WORKFLOW_START,
             handler=_get_employee_profile,
         )
     )
@@ -311,7 +312,7 @@ def build_tool_registry(*, answer_service: AnswerService) -> ToolRegistry:
             input_model=ExpenseIn,
             output_model=ValidateExpenseOut,
             risk=Risk.READ,
-            required_roles=None,
+            required_permission=Permission.WORKFLOW_START,
             handler=_validate_expense,
         )
     )
@@ -322,7 +323,7 @@ def build_tool_registry(*, answer_service: AnswerService) -> ToolRegistry:
             input_model=CreateReimbursementRequestIn,
             output_model=CreateReimbursementRequestOut,
             risk=Risk.SENSITIVE,
-            required_roles=None,
+            required_permission=Permission.WORKFLOW_START,
             handler=_create_reimbursement_request,
         )
     )
@@ -333,7 +334,7 @@ def build_tool_registry(*, answer_service: AnswerService) -> ToolRegistry:
             input_model=NotifyManagerIn,
             output_model=NotifyManagerOut,
             risk=Risk.WRITE,
-            required_roles=None,
+            required_permission=Permission.WORKFLOW_START,
             handler=_notify_manager,
         )
     )

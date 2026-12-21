@@ -13,6 +13,26 @@ from sqlalchemy.orm import Mapped, mapped_column
 from nexusai.db.base import Base, TenantModel, TimestampMixin, UUIDPkMixin
 
 
+class Permission(UUIDPkMixin, TimestampMixin, Base):
+    """Global reference data, like roles (P5-02)."""
+
+    __tablename__ = "permissions"
+
+    name: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    description: Mapped[str] = mapped_column(String(255), nullable=False, default="")
+
+
+class RolePermission(Base):
+    __tablename__ = "role_permissions"
+
+    role_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("roles.id", ondelete="CASCADE"), primary_key=True
+    )
+    permission_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("permissions.id", ondelete="CASCADE"), primary_key=True
+    )
+
+
 class Role(UUIDPkMixin, TimestampMixin, Base):
     """Global reference data (same role names for every tenant)."""
 

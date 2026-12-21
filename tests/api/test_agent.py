@@ -128,12 +128,13 @@ async def test_a_paused_run_shows_its_pending_approval_to_the_right_approvers_on
     for who, expected in [
         ("manager", [pending["id"]]),
         ("admin", [pending["id"]]),
-        ("requester", []),
-        ("peer", []),
         ("foreign_admin", []),
     ]:
         resp = await http.get("/api/v1/approvals", headers=getattr(people, who).headers)
         assert [a["id"] for a in resp.json()] == expected, who
+    for who in ("requester", "peer"):  # no workflow:approve at all
+        resp = await http.get("/api/v1/approvals", headers=getattr(people, who).headers)
+        assert resp.status_code == 403, who
 
 
 async def test_an_approver_decides_once_and_the_run_completes(
@@ -154,16 +155,19 @@ async def test_an_approver_decides_once_and_the_run_completes(
     assert seen.status_code == 200
 
 
-@pytest.mark.parametrize("who", ["requester", "peer", "foreign_admin"])
-async def test_a_decision_by_anyone_else_is_a_404(
-    http: AsyncClient, people: People, who: str
+@pytest.mark.parametrize(
+    ("who", "status"), [("requester", 403), ("peer", 403), ("foreign_admin", 404)]
+)
+async def test_a_decision_by_anyone_else_is_refused(
+    http: AsyncClient, people: People, who: str, status: int
 ) -> None:
+    """Without workflow:approve it is a 403 before any lookup; with it but out of scope, a 404."""
     run = await start(http, people.requester, "submit my hotel expense")
     url = f"/api/v1/approvals/{run['approvals'][0]['id']}/decision"
 
     resp = await http.post(url, headers=getattr(people, who).headers, json={"decision": "approve"})
 
-    assert resp.status_code == 404
+    assert resp.status_code == status
 
 
 async def test_an_unknown_approval_is_a_404(http: AsyncClient, people: People) -> None:

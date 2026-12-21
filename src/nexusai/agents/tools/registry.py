@@ -24,7 +24,7 @@ from nexusai.agents.tools.errors import (
     ToolPermissionDenied,
     UnknownToolError,
 )
-from nexusai.core.constants import RoleName
+from nexusai.core.constants import Permission
 from nexusai.db.models.audit import AuditLog
 from nexusai.services.documents import Actor
 
@@ -63,7 +63,8 @@ class ToolSpec(Generic[In, Out]):
     input_model: type[In]
     output_model: type[Out]
     risk: Risk
-    required_roles: frozenset[RoleName] | None
+    # None: any active member of the organization may call it.
+    required_permission: Permission | None
     handler: Callable[[ToolContext, In], Awaitable[Out]]
 
     def describe(self) -> dict[str, Any]:
@@ -156,9 +157,9 @@ async def _run(
 
 
 def _check_permission(spec: ToolSpec[Any, Any], actor: Actor) -> None:
-    if spec.required_roles is None:
+    if spec.required_permission is None:
         return
-    if not any(role.value in actor.roles for role in spec.required_roles):
+    if not actor.can(spec.required_permission.value):
         raise ToolPermissionDenied(f"not permitted to call tool {spec.name!r}")
 
 

@@ -19,9 +19,11 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from nexusai.api.deps import PrincipalDep, SessionDep, SettingsDep
+from nexusai.api.deps import SessionDep, SettingsDep, require
+from nexusai.core.constants import Permission
 from nexusai.core.exceptions import NotFoundError, ServiceUnavailableError
 from nexusai.db.repositories.conversation import ConversationRepository
+from nexusai.security.principal import Principal
 from nexusai.services.answers import (
     AnswerResult,
     AnswerService,
@@ -31,6 +33,7 @@ from nexusai.services.answers import (
 from nexusai.services.conversations import answer_in_conversation
 
 router = APIRouter(prefix="/answers", tags=["answers"])
+ChatUser = Annotated[Principal, Depends(require(Permission.CHAT_USE))]
 logger = logging.getLogger(__name__)
 
 
@@ -100,7 +103,7 @@ def _to_out(result: AnswerResult, conversation_id: uuid.UUID) -> AnswerOut:
 @router.post("", response_model=AnswerOut, summary="Answer a question from documents you may read")
 async def create_answer(
     body: AnswerRequest,
-    principal: PrincipalDep,
+    principal: ChatUser,
     session: SessionDep,
     service: AnswerServiceDep,
 ) -> AnswerOut:
@@ -200,7 +203,7 @@ async def _event_stream(
 async def stream_answer(
     body: AnswerRequest,
     request: Request,
-    principal: PrincipalDep,
+    principal: ChatUser,
     session: SessionDep,
     service: AnswerServiceDep,
 ) -> StreamingResponse:

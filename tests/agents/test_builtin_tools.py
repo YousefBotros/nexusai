@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from nexusai.agents.tools.builtin import build_tool_registry
 from nexusai.agents.tools.errors import ToolExecutionError, ToolInputError
 from nexusai.agents.tools.registry import Risk, ToolContext, ToolRegistry
-from nexusai.core.constants import RoleName
+from nexusai.core.constants import ROLE_PERMISSIONS, RoleName
 from nexusai.db.models.organization import Department, Organization
 from nexusai.db.models.user import User
 from nexusai.services.answers import AnswerResult, AnswerService, AnswerUnavailableError
@@ -44,6 +44,9 @@ async def make_ctx(
             org_id=org.id,
             department_id=user.department_id,
             roles=frozenset({RoleName.EMPLOYEE.value, RoleName.MANAGER.value}),
+            permissions=frozenset(
+                p.value for r in (RoleName.EMPLOYEE, RoleName.MANAGER) for p in ROLE_PERMISSIONS[r]
+            ),
         )
     return ToolContext(actor=actor, request_id="req-1", session_factory=factory)
 
