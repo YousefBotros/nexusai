@@ -49,6 +49,9 @@ class Settings(BaseSettings):
     # Document ingestion (Phase 2)
     storage_root: str = "./storage"
     max_upload_bytes: int = 25 * 1024 * 1024
+    # Every other request body (JSON, forms). The largest real one is a question or message of a
+    # few KB; uploads are capped by max_upload_bytes instead.
+    max_json_body_bytes: int = 64 * 1024
     ingestion_lease_seconds: int = 300
     ingestion_max_attempts: int = 5
     ingestion_retry_base_seconds: int = 30

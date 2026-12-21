@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from nexusai import __version__
 from nexusai.api import health
 from nexusai.api.errors import register_exception_handlers
+from nexusai.api.middleware.body_limit import BodySizeLimitMiddleware
 from nexusai.api.middleware.request_context import RequestContextMiddleware
 from nexusai.api.v1.router import api_router
 from nexusai.core.config import Settings, get_settings
@@ -94,6 +95,8 @@ def create_app(
         readiness_checks if readiness_checks is not None else build_default_checks(settings, engine)
     )
 
+    # Added first, so it runs inside the request-id middleware and its 413 carries a request id.
+    app.add_middleware(BodySizeLimitMiddleware, max_bytes=settings.max_json_body_bytes)
     app.add_middleware(RequestContextMiddleware)
     register_exception_handlers(app)
     app.include_router(health.router)
