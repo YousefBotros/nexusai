@@ -23,9 +23,11 @@ from nexusai.db.models.conversation import Message
 from nexusai.db.repositories.conversation import MessageRepository
 from nexusai.llm.base import LLMClient, LLMError
 from nexusai.llm.prompts import PromptTemplate, load_prompt
-from nexusai.rag.rewrite import MAX_TURN_CHARS, Turn
+from nexusai.rag.rewrite import MAX_HISTORY_TURNS, MAX_TURN_CHARS, Turn
 
-KEEP_TURNS = 4
+# The rewriter reads only its last MAX_HISTORY_TURNS entries, and the summary travels as one of
+# them: keeping one turn fewer verbatim is what lets the summary reach it.
+KEEP_TURNS = MAX_HISTORY_TURNS - 1
 MAX_HISTORY_CHARS = 4000
 MAX_SUMMARY_CHARS = 1500
 SUMMARY_ROLE = "system"
