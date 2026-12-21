@@ -27,14 +27,34 @@ from nexusai.evaluation.answer_eval import (
     git_state,
     run_evaluation,
 )
+from nexusai.evaluation.calibration import load_calibration, run_calibration
+from nexusai.evaluation.calibration import render as render_calibration
 from nexusai.evaluation.dataset import GoldenItem, load_golden
+from nexusai.evaluation.judge import LlmJudge
 from nexusai.evaluation.report import render_comparison, render_run
+from nexusai.llm.gemini import GeminiClient
+from nexusai.llm.paced import PacedLLM
 from nexusai.services.answers import AnswerService, build_answer_service
 
 EXIT_NOT_CONFIGURED = 2
 EXIT_REFUSED = 3
 DEFAULT_GOLDEN = Path("eval/datasets/golden_v1.jsonl")
 DEFAULT_OUT = Path("eval/reports")
+DEFAULT_CALIBRATION = Path("eval/datasets/judge_calibration_v1.jsonl")
+
+
+def _pacing(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--llm-interval", type=float, default=0.0, help="seconds between model calls"
+    )
+    parser.add_argument(
+        "--llm-retries", type=int, default=0, help="retries for rate limits and timeouts"
+    )
+
+
+def _gemini(settings: Settings, model: str, args: argparse.Namespace) -> PacedLLM:
+    client = GeminiClient(api_key=settings.gemini_api_key, model=model)
+    return PacedLLM(client, interval_s=args.llm_interval, retries=args.llm_retries)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -51,7 +71,17 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument(
         "--compare-to", help="'latest' or a run id: also write a comparison with that run"
     )
+    run.add_argument("--judge", action="store_true", help="also grade answers with the LLM judge")
+    _pacing(run)
     run.add_argument("--yes", action="store_true", help="make the paid provider calls")
+
+    calibrate = sub.add_parser(
+        "calibrate-judge", help="grade the hand-labelled calibration set with the judge"
+    )
+    calibrate.add_argument("--file", type=Path, default=DEFAULT_CALIBRATION)
+    calibrate.add_argument("--out-dir", type=Path, default=DEFAULT_OUT)
+    _pacing(calibrate)
+    calibrate.add_argument("--yes", action="store_true", help="make the paid provider calls")
 
     report = sub.add_parser("report", help="rebuild the markdown report of a stored run")
     report.add_argument("run_id", type=uuid.UUID)
@@ -69,6 +99,8 @@ def main(argv: Sequence[str]) -> int:
     settings = get_settings()
     if args.command == "run":
         return _run(args, settings)
+    if args.command == "calibrate-judge":
+        return _calibrate(args, settings)
     return asyncio.run(_stored(args, settings))
 
 
@@ -96,9 +128,12 @@ def select_items(
     return chosen
 
 
-def plan_calls(items: Sequence[GoldenItem], settings: Settings) -> dict[str, int]:
+def plan_calls(
+    items: Sequence[GoldenItem], settings: Settings, *, judge: bool = False
+) -> dict[str, int]:
     """Upper bounds of the provider calls one run makes (shown before anything is sent)."""
     n = len(items)
+    judged = sum(1 for i in items if i.expected_answer) if judge else 0
     follow_ups = sum(1 for i in items if i.history)
     variants = settings.multi_query_variants if settings.multi_query_enabled else 0
     return {
@@ -107,6 +142,7 @@ def plan_calls(items: Sequence[GoldenItem], settings: Settings) -> dict[str, int
         "gemini_query_variants": n if variants else 0,
         "jina_embed": n * (1 + variants),
         "jina_rerank": n if settings.jina_rerank_model else 0,
+        "gemini_judge": judged,
     }
 
 
@@ -138,14 +174,17 @@ def _run(args: argparse.Namespace, settings: Settings) -> int:
     if not items:
         print("Evaluation refused: no items selected.", file=sys.stderr)
         return EXIT_REFUSED
-    calls = plan_calls(items, settings)
+    calls = plan_calls(items, settings, judge=args.judge)
     print(f"{len(items)} items from {args.golden.name}; provider calls at most:")
     for name, count in calls.items():
         print(f"  {name}: {count}")
     if not args.yes:
         print("Nothing was sent. Re-run with --yes to measure.")
         return 0
-    service = build_answer_service(settings)
+    service = None
+    if settings.gemini_api_key and settings.jina_api_key:
+        generator = _gemini(settings, settings.gemini_model, args)
+        service = build_answer_service(settings, llm=generator)
     if service is None:
         print(
             "Evaluation needs GEMINI_API_KEY and JINA_API_KEY. Nothing was measured.",
@@ -153,11 +192,15 @@ def _run(args: argparse.Namespace, settings: Settings) -> int:
         )
         return EXIT_NOT_CONFIGURED
     models, config = describe(settings)
+    judge = None
+    if args.judge:
+        judge = LlmJudge(_gemini(settings, settings.eval_judge_model, args))
+        models["judge"] = judge.model
     spec = RunSpec(
         label=args.label, golden_path=args.golden, config=config, models=models, git_sha=git_state()
     )
     try:
-        return asyncio.run(_run_live(settings, service, items, spec, args))
+        return asyncio.run(_run_live(settings, service, items, spec, args, judge))
     except EvaluationSetupError as exc:
         print(f"Evaluation refused: {exc}. Nothing was stored.", file=sys.stderr)
         return EXIT_REFUSED
@@ -169,11 +212,20 @@ async def _run_live(
     items: Sequence[GoldenItem],
     spec: RunSpec,
     args: argparse.Namespace,
+    judge: LlmJudge | None = None,
 ) -> int:
     engine = create_engine(settings)
     sessions = create_session_factory(engine)
     try:
-        run_id = await run_evaluation(sessions, service, items, spec, on_item=_progress)
+        run_id = await run_evaluation(
+            sessions,
+            service,
+            items,
+            spec,
+            judge=judge,
+            judge_prompts=judge.prompt_hashes() if judge else None,
+            on_item=_progress,
+        )
         files = await build_reports(sessions, run_id, compare_to=args.compare_to)
     finally:
         await engine.dispose()
@@ -225,6 +277,30 @@ def write_files(out_dir: Path, files: dict[str, str]) -> list[Path]:
 
 def _slug(label: str) -> str:
     return "".join(c if c.isalnum() else "-" for c in label.lower()).strip("-")[:40] or "run"
+
+
+# --- judge calibration ------------------------------------------------------------------------
+
+
+def _calibrate(args: argparse.Namespace, settings: Settings) -> int:
+    samples = load_calibration(args.file)
+    print(f"{len(samples)} samples from {args.file.name}; provider calls at most:")
+    print(f"  gemini_judge: {len(samples)} ({settings.eval_judge_model})")
+    if not args.yes:
+        print("Nothing was sent. Re-run with --yes to measure.")
+        return 0
+    if not settings.gemini_api_key:
+        print("Calibration needs GEMINI_API_KEY. Nothing was measured.", file=sys.stderr)
+        return EXIT_NOT_CONFIGURED
+    judge = LlmJudge(_gemini(settings, settings.eval_judge_model, args))
+    judged = run_calibration(samples, judge)
+    text = render_calibration(
+        judged, judge_model=judge.model, prompt_hash=judge.prompt.sha256, file=args.file.name
+    )
+    name = f"judge-calibration-{datetime.now(UTC):%Y-%m-%d}-{_slug(judge.model)}.md"
+    for path in write_files(args.out_dir, {name: text}):
+        print(f"wrote {path}")
+    return 0
 
 
 # --- report / compare -------------------------------------------------------------------------

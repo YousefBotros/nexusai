@@ -74,6 +74,10 @@ models, configuration and prompt hashes, and writes `eval/reports/run-<date>-<la
 needs `GEMINI_API_KEY` and `JINA_API_KEY` and makes paid calls, so without `--yes` it only prints
 the plan.
 
+`--judge` also grades answered items for faithfulness and correctness with an LLM judge
+(`EVAL_JUDGE_MODEL`, prompt `prompts/answer_judge/v1.md`, ADR-0015). `calibrate-judge --yes` checks
+the judge against 30 hand-labelled answers. On the free tier, pass `--llm-interval 4 --llm-retries 3`.
+
 ## Web UI (Phase 6)
 `make ui` starts the web UI on :8200 (`apps/ui`, FastAPI + Jinja2 + HTMX). It calls the API at
 `UI_API_BASE_URL`, so start the API first. Pages: Ask (answers stream their stages, then the verified

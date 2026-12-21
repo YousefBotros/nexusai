@@ -84,6 +84,8 @@ class ItemOutcome:
     latency_ms: float
     error: str | None = None
     judged: dict[str, float | None] = field(default_factory=dict)
+    # Text of the chunks the answer cites, for the judge. Kept in memory only, never stored.
+    evidence: list[str] = field(default_factory=list, repr=False)
 
 
 Judge = Callable[[GoldenItem, ItemOutcome], Mapping[str, float | None]]
@@ -178,6 +180,8 @@ async def answer_item(
     ]
     access = [info(c.document_id).access_level for c in result.retrieved]
     cited = sorted({info(c.document_id).external_id for c in result.citations})
+    cited_chunks = {c.chunk_id for c in result.citations}
+    evidence = [c.text for c in result.retrieved if c.point_id in cited_chunks]
     return ItemOutcome(
         item=item,
         status=result.status,
@@ -188,6 +192,7 @@ async def answer_item(
         cited=cited,
         rewritten_query=result.rewritten_query,
         latency_ms=latency,
+        evidence=evidence,
     )
 
 

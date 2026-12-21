@@ -64,6 +64,8 @@ class Settings(BaseSettings):
     # Generation and reranking (Phase 3). Defaults are inert: nothing calls a provider until set.
     gemini_api_key: str = ""
     gemini_model: str = "gemini-3.5-flash-lite"
+    # Evaluation judge (D6, AMD-027): the strongest flash model the free tier's daily quota allows.
+    eval_judge_model: str = "gemini-3.5-flash-lite"
     llm_timeout_seconds: float = 20.0
     # Confirmed live (P3-06); the default pipeline is hybrid + rerank (ADR-0020).
     jina_rerank_model: str = "jina-reranker-v2-base-multilingual"
