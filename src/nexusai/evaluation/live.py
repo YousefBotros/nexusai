@@ -21,7 +21,7 @@ from nexusai.db.models.document import Document, DocumentVersion
 from nexusai.db.models.organization import Organization
 from nexusai.evaluation.dataset import GoldenItem
 from nexusai.evaluation.metrics import RankedChunk
-from nexusai.rag.dense import DenseRetriever
+from nexusai.rag.dense import DenseRetriever, RetrievedChunk
 from nexusai.rag.scope import RetrievalScope
 
 EVALUATION_PRINCIPAL = uuid.UUID(int=0)  # evaluation identity only; not a user account
@@ -81,6 +81,17 @@ def require_section_metadata(client: QdrantClient, collection: str) -> None:
         )
 
 
+def to_ranked_chunks(chunks: Sequence[RetrievedChunk], context: EvalContext) -> list[RankedChunk]:
+    """Map retrieved chunks to manifest identifiers. An unmapped document invalidates the run."""
+    ranked: list[RankedChunk] = []
+    for chunk in chunks:
+        external_id = context.external_id_by_document.get(chunk.document_id)
+        if external_id is None:
+            raise EvaluationError("a retrieved document has no manifest identifier")
+        ranked.append(RankedChunk(document_id=external_id, section=chunk.section))
+    return ranked
+
+
 def dense_search_fn(
     retriever: DenseRetriever,
     context: EvalContext,
@@ -92,12 +103,6 @@ def dense_search_fn(
         if scope is None or scope.is_empty:
             return []
         chunks = retriever.search(item.question, scope, top_k=pool_k)
-        ranked: list[RankedChunk] = []
-        for chunk in chunks:
-            external_id = context.external_id_by_document.get(chunk.document_id)
-            if external_id is None:
-                raise EvaluationError("a retrieved document has no manifest identifier")
-            ranked.append(RankedChunk(document_id=external_id, section=chunk.section))
-        return ranked
+        return to_ranked_chunks(chunks, context)
 
     return search

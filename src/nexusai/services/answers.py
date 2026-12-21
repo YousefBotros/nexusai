@@ -8,7 +8,6 @@ from database records.
 from __future__ import annotations
 
 import logging
-import math
 import uuid
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
@@ -27,9 +26,12 @@ from nexusai.llm.gemini import GeminiClient
 from nexusai.llm.prompts import PromptTemplate, load_prompt
 from nexusai.rag.abstention import AbstentionPolicy, decide
 from nexusai.rag.citations import Answer, render_citation, verify_answer
+from nexusai.rag.compression import compress
 from nexusai.rag.dense import RetrievedChunk
 from nexusai.rag.hybrid import CollectionConfigError, HybridRetriever, verify_collection_v2
-from nexusai.rag.rerank import JinaReranker, RerankResult
+from nexusai.rag.multi_query import MultiQueryRetriever
+from nexusai.rag.rerank import JinaReranker, RerankResult, validated_order
+from nexusai.rag.rewrite import QueryRewriter, Turn
 from nexusai.rag.scope import RetrievalScope, resolve_scope
 
 DEFAULT_TOP_K = 8
@@ -39,6 +41,21 @@ DEFAULT_MAX_CONTEXT_CHARS = 12_000
 _UNTRUSTED_TAGS = ("<untrusted>", "</untrusted>")
 DEFAULT_CANDIDATES = 30
 logger = logging.getLogger(__name__)
+
+Stage = Literal["rewrite", "retrieve", "rerank", "generate", "verify"]
+# Order in which stages can run; a stage is reported only if it actually runs.
+STAGES: tuple[Stage, ...] = ("rewrite", "retrieve", "rerank", "generate", "verify")
+StageCallback = Callable[[Stage], None]
+
+
+def _notify(on_stage: StageCallback | None, stage: Stage) -> None:
+    """Report progress. A broken observer must never break the answer, so log the type only."""
+    if on_stage is None:
+        return
+    try:
+        on_stage(stage)
+    except Exception as exc:
+        logger.warning("stage callback failed (%s): %s", stage, type(exc).__name__)
 
 
 class Retriever(Protocol):
@@ -75,10 +92,13 @@ class AnswerResult:
     answer: str | None
     claims: tuple[AnswerClaim, ...] = ()
     citations: tuple[Citation, ...] = field(default=())
+    rewritten_query: str | None = None
 
 
-def _abstain(reason: str) -> AnswerResult:
-    return AnswerResult(status="abstained", reason=reason, answer=None)
+def _abstain(reason: str, rewritten_query: str | None = None) -> AnswerResult:
+    return AnswerResult(
+        status="abstained", reason=reason, answer=None, rewritten_query=rewritten_query
+    )
 
 
 def _sanitize(text: str) -> str:
@@ -145,9 +165,14 @@ class AnswerService:
         candidates: int = DEFAULT_CANDIDATES,
         reranker: Reranker | None = None,
         collection_check: Callable[[], None] | None = None,
+        rewriter: QueryRewriter | None = None,
+        compress_context: bool = False,
+        context_token_budget: int = 2000,
     ) -> None:
         if top_k < 1:
             raise ValueError("top_k must be at least 1")
+        if context_token_budget < 1:
+            raise ValueError("context_token_budget must be at least 1")
         self._retriever = retriever
         self._llm = llm
         self._prompt = prompt or load_prompt("answer_generate", "v1")
@@ -160,9 +185,17 @@ class AnswerService:
         self._candidates = candidates
         self._reranker = reranker
         self._collection_check = collection_check
+        self._rewriter = rewriter
+        self._compress_context = compress_context
+        self._context_token_budget = context_token_budget
         self._collection_ready = False
 
-    def _retrieve(self, question: str, scope: RetrievalScope) -> list[RetrievedChunk]:
+    def _retrieve(
+        self,
+        question: str,
+        scope: RetrievalScope,
+        on_stage: StageCallback | None = None,
+    ) -> list[RetrievedChunk]:
         """Hybrid candidates, optionally reranked. Never falls back to another collection.
 
         Fallback policy: if reranking fails, the hybrid order is kept and a warning is logged. The
@@ -183,6 +216,7 @@ class AnswerService:
                 )
                 raise AnswerUnavailableError("search index is temporarily unavailable") from exc
             self._collection_ready = True
+        _notify(on_stage, "retrieve")
         fetch_k = max(self._candidates, self._top_k) if self._reranker is not None else self._top_k
         try:
             candidates = self._retriever.search(question, scope, top_k=fetch_k)
@@ -190,6 +224,7 @@ class AnswerService:
             raise AnswerUnavailableError("retrieval is temporarily unavailable") from exc
         if self._reranker is None or len(candidates) <= 1:
             return candidates[: self._top_k]
+        _notify(on_stage, "rerank")
         try:
             expected = min(self._top_k, len(candidates))
             ranked = self._reranker.rerank(
@@ -197,7 +232,7 @@ class AnswerService:
                 [c.text for c in candidates],
                 top_n=expected,
             )
-            order = _validated_order(ranked, count=len(candidates), expected=expected)
+            order = validated_order(ranked, count=len(candidates), expected=expected)
         except Exception as exc:  # documented fallback, see docstring
             logger.warning(
                 "reranker unavailable; answering with hybrid order (%s)", type(exc).__name__
@@ -206,20 +241,41 @@ class AnswerService:
         return [candidates[i] for i in order][: self._top_k]
 
     async def answer(
-        self, session: AsyncSession, *, org_id: uuid.UUID, user_id: uuid.UUID, question: str
+        self,
+        session: AsyncSession,
+        *,
+        org_id: uuid.UUID,
+        user_id: uuid.UUID,
+        question: str,
+        history: Sequence[Turn] = (),
+        on_stage: StageCallback | None = None,
     ) -> AnswerResult:
         scope = await resolve_scope(session, org_id=org_id, user_id=user_id)
         if scope.is_empty:
+            # Checked before rewriting, so a caller who can read nothing never costs a model call.
             return _abstain("no_evidence")
-        chunks = self._retrieve(question, scope)
+        query = question
+        rewritten_query: str | None = None
+        if self._rewriter is not None and history:
+            # The rewrite only yields search/prompt text; the scope above came from the token.
+            _notify(on_stage, "rewrite")
+            rewrite = self._rewriter.rewrite(question, history)
+            query = rewrite.query
+            if rewrite.rewritten:
+                rewritten_query = rewrite.query
+        chunks = self._retrieve(query, scope, on_stage)
         if decide(self._policy, chunks).abstain:
-            return _abstain("no_evidence")
+            return _abstain("no_evidence", rewritten_query)
+        if self._compress_context:
+            # Abstention judged the full retrieval above; compression only trims the prompt text.
+            chunks = compress(chunks, query, token_budget=self._context_token_budget)
 
         titles = await _titles(session, org_id, {c.document_id for c in chunks})
         context, included = render_context(chunks, titles, self._max_context_chars)
         if not included:
-            return _abstain("no_evidence")
-        user_text = self._prompt.render_user(context=context, question=_sanitize(question))
+            return _abstain("no_evidence", rewritten_query)
+        user_text = self._prompt.render_user(context=context, question=_sanitize(query))
+        _notify(on_stage, "generate")
         try:
             response = self._llm.complete(
                 system=self._prompt.system, user=user_text, json_mode=True, timeout_s=self._timeout
@@ -230,14 +286,15 @@ class AnswerService:
         try:
             parsed = Answer.model_validate_json(response.text)
         except (ValidationError, ValueError):
-            return _abstain("malformed_model_output")
+            return _abstain("malformed_model_output", rewritten_query)
         if parsed.insufficient:
-            return _abstain("insufficient_evidence")
+            return _abstain("insufficient_evidence", rewritten_query)
 
+        _notify(on_stage, "verify")
         by_point = {c.point_id: c for c in included}
         verified = verify_answer(parsed, by_point, titles)
         if not verified.answerable:
-            return _abstain("no_verified_citations")
+            return _abstain("no_verified_citations", rewritten_query)
 
         citations: dict[str, Citation] = {}
         claims: list[AnswerClaim] = []
@@ -264,29 +321,8 @@ class AnswerService:
             answer=" ".join(c.text for c in claims),
             claims=tuple(claims),
             citations=tuple(citations.values()),
+            rewritten_query=rewritten_query,
         )
-
-
-def _validated_order(results: Sequence[RerankResult], *, count: int, expected: int) -> list[int]:
-    """Accept a reranker answer only if it is complete and valid.
-
-    Complete: exactly `expected` results. Valid: each index is an int (not a bool) in range,
-    no index appears twice, and each score is a finite number. Anything else raises ValueError,
-    and the caller falls back to the hybrid order.
-    """
-    if len(results) != expected:
-        raise ValueError(f"reranker returned {len(results)} results, expected {expected}")
-    order: list[int] = []
-    for result in results:
-        index = result.index
-        if isinstance(index, bool) or not isinstance(index, int) or not 0 <= index < count:
-            raise ValueError("reranker returned an index outside the candidate list")
-        if not math.isfinite(result.score):
-            raise ValueError("reranker returned a non-finite score")
-        order.append(index)
-    if len(set(order)) != len(order):
-        raise ValueError("reranker returned a duplicate index")
-    return order
 
 
 def build_answer_service(settings: Settings) -> AnswerService | None:
@@ -322,12 +358,25 @@ def build_answer_service(settings: Settings) -> AnswerService | None:
             base_url=settings.jina_base_url,
             timeout_s=settings.llm_timeout_seconds,
         )
+    llm = GeminiClient(api_key=settings.gemini_api_key, model=settings.gemini_model)
+    search: Retriever = retriever
+    if settings.multi_query_enabled:
+        # Same model client as generation; the scope and top_k pass through unchanged.
+        search = MultiQueryRetriever(
+            retriever,
+            llm,
+            n_variants=settings.multi_query_variants,
+            timeout_s=settings.llm_timeout_seconds,
+        )
     return AnswerService(
-        retriever=retriever,
-        llm=GeminiClient(api_key=settings.gemini_api_key, model=settings.gemini_model),
+        retriever=search,
+        llm=llm,
+        rewriter=QueryRewriter(llm, timeout_s=settings.llm_timeout_seconds),
         timeout_s=settings.llm_timeout_seconds,
         top_k=settings.rerank_top_k,
         candidates=settings.rerank_candidates,
         reranker=reranker,
         collection_check=lambda: verify_collection_v2(qdrant, hybrid, dense_size),
+        compress_context=settings.context_compression_enabled,
+        context_token_budget=settings.context_token_budget,
     )
