@@ -35,6 +35,8 @@ from nexusai.core.config import Settings, get_settings
 from nexusai.core.constants import IngestionStatus, JobStatus
 from nexusai.core.logging import bind_log_context, log_context
 from nexusai.db.models.document import Document, DocumentVersion, IngestionJob
+from nexusai.db.models.failed_task import FailedTask, FailedTaskKind
+from nexusai.db.repositories.failed_task import FailedTaskRepository
 from nexusai.db.session import create_engine, create_session_factory
 from nexusai.ingestion.chunking import DocumentChunk
 from nexusai.ingestion.embeddings import (
@@ -130,9 +132,27 @@ async def _lock_owned_job(
     return job
 
 
-def _fail_terminal(
-    job: IngestionJob, version: DocumentVersion | None, message: str, now: datetime
+async def _fail_terminal(
+    session: AsyncSession,
+    job: IngestionJob,
+    version: DocumentVersion | None,
+    message: str,
+    now: datetime,
+    *,
+    dead_letter: bool = True,
 ) -> None:
+    """Close the job for good. Unless the document is gone (nothing left to replay), record a
+    dead letter in the same transaction (P9-04), so the failure outlives a later retry."""
+    if dead_letter:
+        await FailedTaskRepository(session, job.org_id).add(
+            FailedTask(
+                kind=FailedTaskKind.INGESTION.value,
+                reference_id=job.id,
+                document_id=version.document_id if version is not None else None,
+                error=message[:500],
+                attempts=job.attempts,
+            )
+        )
     job.status = JobStatus.FAILED.value
     job.last_error = message[:500]
     job.lease_owner = None
@@ -179,12 +199,14 @@ async def _claim_job(
             )
         )
     if version is None or document is None:
-        _fail_terminal(job, version, "document or version no longer exists", now)
+        await _fail_terminal(
+            session, job, version, "document or version no longer exists", now, dead_letter=False
+        )
         await session.commit()
         return None
 
     if job.attempts >= job.max_attempts:
-        _fail_terminal(job, version, "maximum attempts exhausted", now)
+        await _fail_terminal(session, job, version, "maximum attempts exhausted", now)
         await session.commit()
         _log("ingestion_exhausted", job_id=job.id, attempts=job.attempts)
         return None
@@ -292,7 +314,7 @@ async def _finish_failure(
                 delay_seconds=delay,
             )
             return "retry_scheduled"
-        _fail_terminal(job, version, job.last_error, now)
+        await _fail_terminal(session, job, version, job.last_error, now)
         await session.commit()
         _log("ingestion_failed", job_id=job_id, attempts=job.attempts, permanent=permanent)
         return "failed"

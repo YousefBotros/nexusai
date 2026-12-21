@@ -68,6 +68,9 @@ RULES: dict[tuple[str, str], tuple[Permission | str, dict[str, Any] | None]] = {
     ("GET", "/audit-logs"): (Permission.AUDIT_READ, None),
     ("GET", "/security-events"): (Permission.AUDIT_READ, None),
     ("GET", "/usage/cost"): (Permission.USAGE_READ, None),
+    ("GET", "/failed-tasks"): (Permission.TASKS_MANAGE, None),
+    # An unknown id: a permitted caller gets 404, anyone else 403 first.
+    ("POST", "/failed-tasks/{task_id}/replay"): (Permission.TASKS_MANAGE, None),
 }
 
 

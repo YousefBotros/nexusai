@@ -74,6 +74,10 @@ SECURITY_EVENTS = Counter(
     "Security events recorded (refused input, redactions, blocked output, ...).",
     ["event_type", "severity"],
 )
+FAILED_TASKS_DEAD = Gauge(
+    "nexusai_failed_tasks_dead",
+    "Dead letters not yet replayed, all organizations (read from Postgres by the API).",
+)
 CACHE_REQUESTS = Counter(
     "nexusai_cache_requests_total",
     "Cache lookups (P9-03) by cache (embedding, retrieval) and result (hit, miss, error).",

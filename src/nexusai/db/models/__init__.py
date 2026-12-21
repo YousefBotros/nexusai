@@ -12,6 +12,7 @@ from nexusai.db.models.document import (
     IngestionJob,
 )
 from nexusai.db.models.evaluation import EvalResult, EvalRun
+from nexusai.db.models.failed_task import FailedTask
 from nexusai.db.models.organization import Department, Organization
 from nexusai.db.models.reimbursement import ReimbursementRequest
 from nexusai.db.models.security import SecurityEvent
@@ -29,6 +30,7 @@ __all__ = [
     "DocumentVersion",
     "EvalResult",
     "EvalRun",
+    "FailedTask",
     "IngestionJob",
     "LlmUsage",
     "Message",
