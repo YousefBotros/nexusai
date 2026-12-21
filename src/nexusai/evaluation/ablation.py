@@ -56,6 +56,7 @@ from nexusai.rag.hybrid import HybridRetriever
 from nexusai.rag.multi_query import MultiQueryRetriever
 from nexusai.rag.rerank import JinaReranker, RerankResult, validated_order
 from nexusai.rag.scope import RetrievalScope
+from nexusai.resilience import configure_resilience
 
 EXIT_REFUSED = 2  # configuration or corpus cannot support a valid measurement; nothing measured
 EXIT_FAILED = 3  # a measurement started and then failed; nothing written
@@ -690,6 +691,7 @@ def main(
 
     settings = get_settings()
     configure_provider_budget(settings)  # live runs count against the daily caps too
+    configure_resilience(settings)
     names: list[str] = args.configs
     refusal = preflight(settings, names)
     if refusal is not None:

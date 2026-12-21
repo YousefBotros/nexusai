@@ -501,9 +501,17 @@ def build_answer_service(
             dimensions=settings.jina_embed_dimensions,
             batch_size=settings.jina_embed_batch_size,
             base_url=settings.jina_base_url,
+            # A user is waiting: the request timeout and retry count of the answer path, not
+            # ingestion's 45 s and four retries (P9-01).
+            timeout_seconds=settings.llm_timeout_seconds,
+            max_retries=settings.dependency_retry_attempts - 1,
         )
     )
-    qdrant = QdrantClient(url=settings.qdrant_url, api_key=settings.qdrant_api_key or None)
+    qdrant = QdrantClient(
+        url=settings.qdrant_url,
+        api_key=settings.qdrant_api_key or None,
+        timeout=settings.qdrant_timeout_seconds,
+    )
     hybrid = settings.qdrant_hybrid_collection
     dense_size = settings.jina_embed_dimensions
     retriever = HybridRetriever(

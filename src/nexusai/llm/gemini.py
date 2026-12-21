@@ -26,6 +26,7 @@ from nexusai.llm.base import (
 )
 from nexusai.observability.budget import check_provider_budget
 from nexusai.observability.usage import record_usage
+from nexusai.resilience import CircuitOpenError, RetryPolicy, breaker, call, default_policy
 
 DEFAULT_BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
 
@@ -38,6 +39,7 @@ class GeminiClient:
         model: str,
         base_url: str = DEFAULT_BASE_URL,
         transport: httpx.BaseTransport | None = None,
+        retry: RetryPolicy | None = None,
     ) -> None:
         if not api_key:
             raise LLMConfigurationError("GEMINI_API_KEY is not configured")
@@ -47,6 +49,7 @@ class GeminiClient:
         self.model = model
         self._base_url = base_url.rstrip("/")
         self._transport = transport
+        self._retry = retry
 
     def complete(self, *, system: str, user: str, json_mode: bool, timeout_s: float) -> LLMResponse:
         check_provider_budget("gemini")
@@ -57,14 +60,23 @@ class GeminiClient:
         if json_mode:
             body["generationConfig"] = {"responseMimeType": "application/json"}
         url = f"{self._base_url}/models/{self.model}:generateContent"
-        try:
-            with httpx.Client(transport=self._transport, timeout=timeout_s) as client:
-                response = client.post(url, json=body, headers={"x-goog-api-key": self._api_key})
-        except httpx.TimeoutException as exc:
-            raise LLMTimeout("Gemini request timed out") from exc
-        except httpx.HTTPError as exc:
-            raise LLMUnavailable("Gemini request failed at the transport level") from exc
-        return self._parse(response)
+
+        def attempt() -> LLMResponse:
+            try:
+                with httpx.Client(transport=self._transport, timeout=timeout_s) as client:
+                    response = client.post(
+                        url, json=body, headers={"x-goog-api-key": self._api_key}
+                    )
+            except httpx.TimeoutException as exc:
+                raise LLMTimeout("Gemini request timed out") from exc
+            except httpx.HTTPError as exc:
+                raise LLMUnavailable("Gemini request failed at the transport level") from exc
+            return self._parse(response)
+
+        try:  # timeouts, 429 and 5xx are retried (P9-01); a 4xx or bad output is not
+            return call(attempt, breaker=breaker("gemini"), policy=self._retry or default_policy())
+        except CircuitOpenError as exc:
+            raise LLMUnavailable("Gemini circuit is open") from exc
 
     def _parse(self, response: httpx.Response) -> LLMResponse:
         if response.status_code == 429:

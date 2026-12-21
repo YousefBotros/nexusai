@@ -74,6 +74,11 @@ SECURITY_EVENTS = Counter(
     "Security events recorded (refused input, redactions, blocked output, ...).",
     ["event_type", "severity"],
 )
+CIRCUIT_STATE = Gauge(
+    "nexusai_circuit_state",
+    "Circuit breaker per dependency: 0 closed, 1 half-open (probing), 2 open (failing fast).",
+    ["dependency"],
+)
 CELERY_QUEUE_DEPTH = Gauge(
     "nexusai_celery_queue_depth", "Tasks waiting in the Celery broker queue."
 )

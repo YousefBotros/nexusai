@@ -55,7 +55,7 @@ def test_every_dashboard_query_uses_an_exported_metric(path: Path) -> None:
 def test_every_alert_uses_an_exported_metric() -> None:
     rules = (ROOT / "prometheus/alerts.yml").read_text()
 
-    assert len(re.findall(r"^\s+- alert: ", rules, re.M)) == 9
+    assert len(re.findall(r"^\s+- alert: ", rules, re.M)) == 10
     missing = referenced(rules) - exported()
     assert not missing, missing
 
