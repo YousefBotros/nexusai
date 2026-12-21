@@ -4,7 +4,7 @@ Enterprise intelligence and agentic workflow platform: document intelligence,
 advanced RAG with citations, LangGraph agents with human approval, multi-tenant
 security, evaluation, observability, and cloud deployment.
 
-**Status:** Phases 0–3 complete (advanced RAG: hybrid retrieval, reranking, conversations, streaming, ablation). Phase 4 (LangGraph agents) is next. See [docs/execution-plan.md](docs/execution-plan.md) and [docs/project-plan.md](docs/project-plan.md).
+**Status:** Phases 0–4 complete (advanced RAG; a LangGraph agent with validated intent routing, audited tools, planned workflows, human approval of sensitive steps, Postgres checkpoints and conversation memory). Phase 5 (auth, RBAC and AI security) is next. See [docs/execution-plan.md](docs/execution-plan.md) and [docs/project-plan.md](docs/project-plan.md).
 
 ## Repository layout
 
@@ -53,6 +53,19 @@ Run `make help` for all targets. Architecture decisions live in [docs/adr/](docs
 Defaults for every upload: access `NEEDS_REVIEW`, lifecycle `UNDETERMINED`, nothing searchable.
 Files are stored under `STORAGE_ROOT`. Limits are set with `MAX_UPLOAD_BYTES` and the `MAX_ZIP_*` variables.
 Permissions are temporary until Phase 5 RBAC (AMD-013).
+
+## Agent API (Phase 4)
+
+| Endpoint | Who | Purpose |
+|----------|-----|---------|
+| `POST /api/v1/agent/runs` | any member | Run the agent on a message (optionally `conversation_id`). Returns the finished run, or one paused for approval. |
+| `GET /api/v1/agent/runs/{id}` | the owner; approvers once it has an approval | The run, its reply, citations and approvals. |
+| `GET /api/v1/agent/runs/{id}/events` | same as above | SSE: one `step` event per executed node, then a `run` event. |
+| `GET /api/v1/approvals` | managers (own department), org_admin | Pending approvals the caller may decide. |
+| `POST /api/v1/approvals/{id}/decision` | same as above, never the requester | `approve` or `reject`; resumes the run. 409 if already decided. |
+
+Needs `GEMINI_API_KEY` (and the answer pipeline's settings); otherwise 503. Paused runs are kept by
+the LangGraph Postgres checkpointer and survive restarts. Design: ADR-0010, ADR-0011.
 
 ## API (Phase 1)
 

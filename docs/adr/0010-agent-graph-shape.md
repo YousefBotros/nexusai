@@ -25,9 +25,11 @@ every place where a model decides what happens next is a place that needs valida
    resume would be rebuilt by hand.
 
 ## Decision
-1. **Graph.** `guard_input → classify_intent → {rag_answer | workflow | clarify | chit_chat |
-   refuse} → validate_output → respond`. `workflow` is a subgraph: `plan_workflow → execute_steps`.
-   `guard_input` is a pass-through until Phase 5 (P5-06).
+1. **Graph.** `guard_input → contextualize → classify_intent → {rag_answer | workflow | clarify |
+   chit_chat | refuse} → validate_output → respond`. `workflow` is a subgraph:
+   `plan_workflow → (approval_gate? → run_step)* → finish`. `guard_input` is a pass-through until
+   Phase 5 (P5-06). `contextualize` (added in P4-08, AMD-030) rewrites a follow-up into a standalone
+   query from the conversation history; it is not a routing decision.
 2. **State.** One typed `AgentState`. `org_id`, `user_id` and the request id are set by the server
    from the authenticated principal before the graph starts. Nodes read them and never take them
    from model output or tool input. Tools receive the caller's identity from state, not from
@@ -56,3 +58,8 @@ every place where a model decides what happens next is a place that needs valida
   that.
 - Sensitive tools pause for human approval through LangGraph interrupts. Persistence is covered
   in ADR-0011.
+
+## Amendments
+- **2026-12-21 (P4-05, P4-08).** `contextualize` added before `classify_intent` (AMD-030). Steps
+  run one per graph pass and sequentially, not in parallel (AMD-031). Both keep a single
+  model-chosen branch point.
