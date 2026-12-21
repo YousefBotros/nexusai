@@ -20,6 +20,7 @@ from nexusai.db.repositories.unscoped import (
     RefreshTokenLookupRepository,
 )
 from nexusai.db.repositories.user import UserRepository
+from nexusai.db.session import release_connection
 from nexusai.security.jwt import (
     TokenClaims,
     create_access_token,
@@ -106,6 +107,7 @@ async def authenticate(
 ) -> IssuedToken:
     invalid = AuthenticationError("Incorrect email or password")
     user = await LoginLookupRepository(session).find_user_by_email(normalize_email(email))
+    await release_connection(session)  # Argon2 takes a while; hold no connection through it
     # Always run a password verification (dummy hash if no user) for uniform timing.
     password_ok = await verify_password_async(user.password_hash if user else None, password)
     failure = _login_failure(user, password_ok)
