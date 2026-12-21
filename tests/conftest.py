@@ -1,6 +1,6 @@
 import os
 import uuid
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -32,6 +32,15 @@ def _storage_never_touches_the_repository(tmp_path: Path, monkeypatch: pytest.Mo
 
     monkeypatch.setenv("STORAGE_ROOT", str(tmp_path / "default-storage"))
     get_settings.cache_clear()
+
+
+@pytest.fixture(autouse=True)
+def _no_provider_budget_between_tests() -> Iterator[None]:
+    """create_app installs process-wide token caps; never let one test's count reach another."""
+    from nexusai.observability.budget import reset_provider_budget
+
+    yield
+    reset_provider_budget()
 
 
 @pytest.fixture(autouse=True)

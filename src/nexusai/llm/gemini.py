@@ -24,6 +24,7 @@ from nexusai.llm.base import (
     LLMTimeout,
     LLMUnavailable,
 )
+from nexusai.observability.budget import check_provider_budget
 from nexusai.observability.usage import record_usage
 
 DEFAULT_BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
@@ -48,6 +49,7 @@ class GeminiClient:
         self._transport = transport
 
     def complete(self, *, system: str, user: str, json_mode: bool, timeout_s: float) -> LLMResponse:
+        check_provider_budget("gemini")
         body: dict[str, Any] = {
             "systemInstruction": {"parts": [{"text": system}]},
             "contents": [{"role": "user", "parts": [{"text": user}]}],

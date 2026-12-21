@@ -50,6 +50,7 @@ from nexusai.evaluation.judge import LlmJudge
 from nexusai.evaluation.report import render_comparison, render_run
 from nexusai.llm.gemini import GeminiClient
 from nexusai.llm.paced import PacedLLM
+from nexusai.observability.budget import configure_provider_budget
 from nexusai.services.agent_runs import AgentRunService
 from nexusai.services.answers import AnswerService, build_answer_service
 
@@ -141,6 +142,7 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: Sequence[str]) -> int:
     args = build_parser().parse_args(list(argv))
     settings = get_settings()
+    configure_provider_budget(settings)  # live runs count against the daily caps too
     if args.command == "run":
         return _run(args, settings)
     if args.command == "agent-run":
