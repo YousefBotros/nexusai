@@ -5,6 +5,7 @@ A capturing transport stands in for the network: nothing leaves the process.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterator
 from typing import Any
 
@@ -74,8 +75,11 @@ async def test_an_unhandled_error_is_reported_without_secrets_or_personal_data(
 
     [event] = captured.events
     sent = repr(event)
-    for leaked in ("hunter22", "eve@acme.example.com", "4111", "secret-token-value", "session=abc"):
+    for leaked in ("hunter22", "eve@acme.example.com", "secret-token-value", "session=abc"):
         assert leaked not in sent
+    # The card in any spacing. Not a bare "4111": the event's random ids and timestamps contain
+    # that by chance about once in 200 runs, which made this test flaky.
+    assert not re.search(r"4111[\s-]*1111[\s-]*1111[\s-]*1111", sent)
     assert "RuntimeError" in sent  # the error itself is still useful
     assert (event["environment"], event["release"]) == ("test", "nexusai@abc123")
     assert event["tags"]["component"] == "api"
