@@ -66,6 +66,17 @@ class Guardrails:
                 detail={"reasons": list(screen.reasons)},
             )
             return None
+        if screen.images_removed:
+            await record_security_event(
+                self._sessions,
+                event_type=SecurityEventType.CONTENT_REMOVED,
+                severity=Severity.MEDIUM,
+                source=source,
+                org_id=org_id,
+                user_id=user_id,
+                request_id=request_id,
+                detail={"images": screen.images_removed},
+            )
         if screen.pii:
             await self._pii(screen.pii, "output", org_id, user_id, source, request_id)
         return screen.text

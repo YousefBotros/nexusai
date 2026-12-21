@@ -17,8 +17,7 @@ from nexusai.core.exceptions import NotFoundError
 from nexusai.db.models.conversation import Conversation, Message
 from nexusai.db.repositories.conversation import ConversationRepository, MessageRepository
 from nexusai.rag.rewrite import MAX_HISTORY_TURNS, Turn
-from nexusai.security.guardrails.pii import redact
-from nexusai.security.guardrails.screen import OUTPUT_REDACTED_TYPES
+from nexusai.security.guardrails.screen import clean_output
 from nexusai.services.answers import (
     AnswerResult,
     AnswerService,
@@ -149,7 +148,5 @@ async def _screened(
         )
     if checked == result.answer:
         return result
-    claims = tuple(
-        replace(c, text=redact(c.text, OUTPUT_REDACTED_TYPES).text) for c in result.claims
-    )
+    claims = tuple(replace(c, text=clean_output(c.text)) for c in result.claims)
     return replace(result, answer=checked, claims=claims)

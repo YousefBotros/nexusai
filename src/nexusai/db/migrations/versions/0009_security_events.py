@@ -39,7 +39,8 @@ def upgrade() -> None:
         ),
         sa.Column("id", sa.Uuid(), nullable=False),
         sa.CheckConstraint(
-            "event_type IN ('input_refused', 'pii_redacted', 'output_blocked', 'retrieval_injection', 'store_unavailable')",
+            "event_type IN ('input_refused', 'pii_redacted', 'content_removed', 'output_blocked', "
+            "'retrieval_injection', 'store_unavailable')",
             name=op.f("ck_security_events_event_type"),
         ),
         sa.CheckConstraint(
