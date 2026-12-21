@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import json
+import logging
 import sys
 import uuid
 from collections.abc import Sequence
@@ -24,6 +26,7 @@ from nexusai.agents.memory import ConversationMemory
 from nexusai.core.config import Settings, get_settings
 from nexusai.db.repositories.evaluation import EvalRepository
 from nexusai.db.session import create_engine, create_session_factory
+from nexusai.evaluation import ci_gate
 from nexusai.evaluation.agent_eval import (
     AgentOutcome,
     AgentTask,
@@ -52,6 +55,9 @@ from nexusai.services.answers import AnswerService, build_answer_service
 
 EXIT_NOT_CONFIGURED = 2
 EXIT_REFUSED = 3
+EXIT_REGRESSION = 1
+DEFAULT_GATE = Path("eval/ci_gate.json")
+GATE_MARGIN = 0.03
 DEFAULT_GOLDEN = Path("eval/datasets/golden_v1.jsonl")
 DEFAULT_OUT = Path("eval/reports")
 DEFAULT_CALIBRATION = Path("eval/datasets/judge_calibration_v1.jsonl")
@@ -102,6 +108,17 @@ def build_parser() -> argparse.ArgumentParser:
     _pacing(agent)
     agent.add_argument("--yes", action="store_true", help="make the paid provider calls")
 
+    gate = sub.add_parser(
+        "gate", help="CI regression gate: keyless retrieval over the repository corpus"
+    )
+    gate.add_argument("--thresholds", type=Path, default=DEFAULT_GATE)
+    gate.add_argument("--data-root", type=Path, default=Path("data"))
+    gate.add_argument(
+        "--update-baseline",
+        action="store_true",
+        help="write the measured values as the new baseline and floors",
+    )
+
     calibrate = sub.add_parser(
         "calibrate-judge", help="grade the hand-labelled calibration set with the judge"
     )
@@ -128,6 +145,8 @@ def main(argv: Sequence[str]) -> int:
         return _run(args, settings)
     if args.command == "agent-run":
         return _agent_run(args, settings)
+    if args.command == "gate":
+        return _gate(args)
     if args.command == "calibrate-judge":
         return _calibrate(args, settings)
     return asyncio.run(_stored(args, settings))
@@ -400,6 +419,35 @@ async def _agent_run_live(
 def _agent_progress(outcome: AgentOutcome) -> None:
     ok = score_task(outcome)["task_success"] == 1.0
     print(f"  {outcome.task.id} {'ok  ' if ok else 'FAIL'} {outcome.status} {outcome.route}")
+
+
+# --- CI regression gate -----------------------------------------------------------------------
+
+
+def _gate(args: argparse.Namespace) -> int:
+    config = json.loads(args.thresholds.read_text(encoding="utf-8"))
+    items = load_golden(Path(config["golden_file"]), require_category=True)
+    # The in-memory Qdrant warns once per payload index; the warnings say nothing here.
+    logging.getLogger().setLevel(logging.ERROR)
+    index = ci_gate.build_index(args.data_root, args.data_root / "manifests/document_manifest.json")
+    results = [ci_gate.score_item(index, item) for item in items]
+    summary = ci_gate.summarise(results)
+    print(f"{len(index.documents)} documents, {index.chunks} chunks, {len(items)} questions.")
+    if args.update_baseline:
+        config["baseline"] = {n: summary[n] for n in ci_gate.GATE_METRICS}
+        config["min"] = ci_gate.floors_from(summary, GATE_MARGIN)
+        args.thresholds.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
+        print(f"wrote {args.thresholds}")
+    verdict = ci_gate.check(summary, config)
+    print("\n".join(verdict.lines))
+    if not verdict.passed:
+        leaks = [r.item_id for r in results if r.values.get("out_of_scope_retrieved")]
+        if leaks:
+            print(f"Out-of-scope chunks returned for: {', '.join(leaks)}")
+        print("Regression gate FAILED.", file=sys.stderr)
+        return EXIT_REGRESSION
+    print("Regression gate passed.")
+    return 0
 
 
 # --- judge calibration ------------------------------------------------------------------------

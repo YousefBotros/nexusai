@@ -42,6 +42,8 @@ jobs:
         run: |
           uv run alembic upgrade head
           uv run alembic check
+      - name: Evaluation regression gate (keyless retrieval over the repository corpus)
+        run: uv run python -m nexusai.evaluation.cli gate
       - name: Create test database
         run: PGPASSWORD=nexus psql -h localhost -U nexus -d nexusai -c "create database nexusai_test"
       - name: Tests (unit + API + integration, on Postgres)

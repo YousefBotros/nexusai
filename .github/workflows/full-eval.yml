@@ -1,0 +1,107 @@
+name: Full evaluation
+
+# Manual only: makes paid Gemini and Jina calls. Needs the GEMINI_API_KEY and JINA_API_KEY
+# repository secrets; without them the first step fails and nothing is sent. Estimate the cost
+# with `python -m nexusai.evaluation.cli run --label x` (no --yes) before dispatching.
+
+on:
+  workflow_dispatch:
+    inputs:
+      label:
+        description: "Run label (used in report file names)"
+        required: true
+      judge:
+        description: "Grade answers with the LLM judge (ADR-0015)"
+        type: boolean
+        default: true
+      agent:
+        description: "Also run the 30 agent tasks"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: full-eval
+  cancel-in-progress: false
+
+jobs:
+  full-eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: nexus
+          POSTGRES_PASSWORD: nexus
+          POSTGRES_DB: nexusai
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U nexus -d nexusai"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+      qdrant:
+        image: qdrant/qdrant:v1.12.4
+        ports: ["6333:6333"]
+    env:
+      DATABASE_URL: postgresql+asyncpg://nexus:nexus@localhost:5432/nexusai
+      REDIS_URL: redis://localhost:6379/0
+      QDRANT_URL: http://localhost:6333
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      JINA_API_KEY: ${{ secrets.JINA_API_KEY }}
+      LABEL: ${{ inputs.label }}
+    steps:
+      - name: Require provider keys
+        run: |
+          if [ -z "$GEMINI_API_KEY" ] || [ -z "$JINA_API_KEY" ]; then
+            echo "::error::GEMINI_API_KEY and JINA_API_KEY secrets are required. Nothing was sent."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v3
+        with:
+          enable-cache: true
+      - run: uv python install 3.12
+      - run: uv sync --frozen
+      - name: Database and demo organizations
+        run: |
+          uv run alembic upgrade head
+          uv run python scripts/seed_demo.py
+      - name: Ingest the corpus (embeds with Jina)
+        run: |
+          uv run python scripts/seed_documents.py
+          uv run celery -A nexusai.workers.celery_app:celery_app worker --beat --pool=solo \
+            --loglevel=WARNING > worker.log 2>&1 &
+          for i in $(seq 1 120); do
+            left=$(PGPASSWORD=nexus psql -h localhost -U nexus -d nexusai -tAc \
+              "select count(*) from ingestion_jobs where status in ('QUEUED','RUNNING')")
+            echo "jobs left: $left"
+            [ "$left" = "0" ] && exit 0
+            sleep 15
+          done
+          echo "::error::ingestion did not finish in 30 minutes"
+          exit 1
+      - name: Answer evaluation
+        run: |
+          judge=""
+          if [ "${{ inputs.judge }}" = "true" ]; then judge="--judge"; fi
+          uv run python -m nexusai.evaluation.cli run --label "$LABEL" $judge \
+            --llm-interval 4 --llm-retries 3 --yes
+      - name: Agent evaluation
+        if: ${{ inputs.agent }}
+        run: |
+          uv run python -m nexusai.evaluation.cli agent-run --label "$LABEL-agent" \
+            --llm-interval 4 --llm-retries 3 --yes
+      - name: Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-reports-${{ inputs.label }}
+          path: |
+            eval/reports/*.md
+            worker.log
+          if-no-files-found: warn

@@ -86,6 +86,15 @@ request, with task success when all of them hold. Claims go to an in-memory ERP.
 use the same tables and report format as `run`, and `--compare-to latest` only compares runs of the
 same dataset.
 
+**Regression gate (CI, no keys).** `python -m nexusai.evaluation.cli gate` chunks the repository corpus
+with the production pipeline, embeds it with a deterministic hashing embedder, searches it with the
+production hybrid retriever under the evaluation employee's scope, and checks the golden questions
+against the floors in `eval/ci_gate.json`. It takes about 20 seconds. Any chunk returned from outside
+the scope, or an expected section that is no longer chunked, fails it outright. Its scores track
+regressions only; they are not a quality measurement. The manual **Full evaluation** workflow
+(`.github/workflows/full-eval.yml`) runs the live answer and agent evaluations once the
+`GEMINI_API_KEY` and `JINA_API_KEY` repository secrets are set.
+
 ## Web UI (Phase 6)
 `make ui` starts the web UI on :8200 (`apps/ui`, FastAPI + Jinja2 + HTMX). It calls the API at
 `UI_API_BASE_URL`, so start the API first. Pages: Ask (answers stream their stages, then the verified
