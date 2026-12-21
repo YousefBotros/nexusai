@@ -31,7 +31,10 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 
 # ---- runtime: the shared base of every target -------------------------------------------------
 FROM ${PYTHON_IMAGE} AS runtime
-RUN groupadd --system --gid 10001 nexus \
+# The app runs from /app/.venv; the base image's own pip, setuptools and wheel are never used,
+# and their vendored packages carry known CVEs (Trivy, P10-02). Removed, not patched.
+RUN python -m pip uninstall --yes --quiet pip setuptools wheel \
+    && groupadd --system --gid 10001 nexus \
     && useradd --system --uid 10001 --gid nexus --no-create-home --home-dir /nonexistent nexus \
     && mkdir -p /data/storage \
     && chown nexus:nexus /data/storage
