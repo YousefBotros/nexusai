@@ -141,6 +141,15 @@ variable "extra_env" {
   default     = {}
 }
 
+variable "registration_enabled" {
+  description = <<-EOT
+    Self-service sign-up. Leave on to create the organizations, then turn off: every
+    organization shares the daily provider budget (docs/deployment.md).
+  EOT
+  type        = bool
+  default     = true
+}
+
 variable "alert_email" {
   description = "Receives the API uptime alert."
   type        = string

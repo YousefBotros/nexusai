@@ -112,6 +112,28 @@ def test_images_are_deployed_by_digest() -> None:
     assert '"$REGISTRY/$target@$digest"' in push["run"]
 
 
+def test_the_smoke_test_drives_the_whole_user_journey_with_secret_passwords() -> None:
+    smoke = next(
+        s
+        for s in steps("deploy-environment.yml", "deploy")
+        if s.get("name") == "Smoke test the new revisions"
+    )
+    assert "scripts/smoke_cloud.sh run" in smoke["run"]
+    for name in ("SMOKE_ADMIN_PASSWORD", "SMOKE_EMPLOYEE_PASSWORD"):
+        assert smoke["env"][name] == "${{ secrets." + name + " }}"
+
+
+def test_the_reduced_bootstrap_check_is_only_ever_chosen_by_hand() -> None:
+    deploy = load("deploy.yml")
+    assert deploy["on"]["workflow_dispatch"]["inputs"]["bootstrap"]["default"] is False
+    for env in ("staging", "production"):
+        assert deploy["jobs"][env]["with"]["bootstrap"] == (
+            "${{ github.event_name == 'workflow_dispatch' && inputs.bootstrap }}"
+        )
+    called = load("deploy-environment.yml")["on"]["workflow_call"]["inputs"]["bootstrap"]
+    assert called["default"] is False
+
+
 def test_each_environment_job_runs_in_its_github_environment() -> None:
     """The approval and the identity binding (prod's service account can be used only from
     the `production` environment) both hang on this."""

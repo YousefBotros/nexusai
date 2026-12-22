@@ -87,6 +87,23 @@ Behind a reverse proxy or Cloud Run, set `TRUSTED_PROXY_HOPS` to the number of p
 append to `X-Forwarded-For`. The per-address sign-in limit is then counted per real caller;
 forged entries further left are ignored. With 0, the default, the socket peer is used.
 
+## Deploying to Google Cloud (Phase 10)
+
+`infra/terraform` describes the whole deployment: Cloud Run for the API, UI and worker (a
+worker pool), a migration job, Cloud SQL on a private IP, Redis and Qdrant on a small private
+VM, Secret Manager, keyless GitHub access, and a budget alert. A merge to `main` deploys to
+staging, smoke-tests the new revisions before they get traffic, and waits for approval before
+production. `scripts/rollback_cloud.sh <env> <sha>` rolls back in seconds.
+
+Nothing is deployed until the owner turns it on. Setup, releases, rollback, parking and costs:
+[docs/deployment.md](docs/deployment.md). The decisions: ADR-0017 and ADR-0018.
+
+Two settings matter on a public deployment:
+
+- `POST /api/v1/departments` lets an org admin create departments, because seeding is refused
+  in production;
+- `REGISTRATION_ENABLED=false` closes self-service sign-up once the organizations exist.
+
 ## Reliability (Phase 9)
 
 **Retries and circuit breakers.** Calls to Gemini, Jina (embeddings and reranker), Qdrant and the

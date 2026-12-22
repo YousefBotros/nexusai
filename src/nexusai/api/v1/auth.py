@@ -13,7 +13,7 @@ from nexusai.api.schemas.common import (
     TokenResponse,
     UserOut,
 )
-from nexusai.core.exceptions import AuthenticationError
+from nexusai.core.exceptions import AuthenticationError, PermissionDeniedError
 from nexusai.db.repositories.user import UserRepository
 from nexusai.services import auth as auth_service
 from nexusai.services.users import UserWithRoles
@@ -22,8 +22,12 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 
 
 @router.post("/register", response_model=RegisterResponse, status_code=201)
-async def register(body: RegisterRequest, session: SessionDep) -> RegisterResponse:
+async def register(
+    body: RegisterRequest, session: SessionDep, settings: SettingsDep
+) -> RegisterResponse:
     """Create a new organization and its first `org_admin` user."""
+    if not settings.registration_enabled:
+        raise PermissionDeniedError("Self-service registration is turned off")
     result = await auth_service.register_organization(
         session,
         organization_name=body.organization_name,
