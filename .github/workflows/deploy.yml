@@ -15,6 +15,13 @@ on:
     types: [completed]
     branches: [main]
   workflow_dispatch:
+    inputs:
+      bootstrap:
+        description: >-
+          First deploy of an environment only: gate on readiness and the UI page, because the
+          smoke accounts cannot exist before the app does (docs/deployment.md)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -78,6 +85,7 @@ jobs:
       environment: staging
       sha: ${{ needs.build.outputs.sha }}
       images: ${{ needs.build.outputs.images }}
+      bootstrap: ${{ github.event_name == 'workflow_dispatch' && inputs.bootstrap }}
     permissions:
       contents: read
       id-token: write
@@ -89,6 +97,7 @@ jobs:
       environment: production
       sha: ${{ needs.build.outputs.sha }}
       images: ${{ needs.build.outputs.images }}
+      bootstrap: ${{ github.event_name == 'workflow_dispatch' && inputs.bootstrap }}
     permissions:
       contents: read
       id-token: write

@@ -19,6 +19,10 @@ on:
         description: JSON object, image target -> registry reference by digest
         type: string
         required: true
+      bootstrap:
+        description: Gate on readiness and the UI page only (first deploy; set by hand)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -61,15 +65,29 @@ jobs:
             gcloud run deploy "$service" --region "$REGION" --image "$(jq -r --arg t "$target" '.[$t]' <<< "$IMAGES")" \
               --no-traffic --tag "$tag" --quiet
           done
+      - uses: astral-sh/setup-uv@caf0cab7a618c569241d31dcd442f54681755d39 # v3
       - name: Smoke test the new revisions
+        # Sign-in, upload, ask, cited answer, expense claim, approval, ERP (scripts/smoke_cloud.py),
+        # against the new revisions' tagged URLs, with the environment's two smoke accounts.
+        env:
+          SMOKE_ADMIN_EMAIL: ${{ vars.SMOKE_ADMIN_EMAIL }}
+          SMOKE_ADMIN_PASSWORD: ${{ secrets.SMOKE_ADMIN_PASSWORD }}
+          SMOKE_EMPLOYEE_EMAIL: ${{ vars.SMOKE_EMPLOYEE_EMAIL }}
+          SMOKE_EMPLOYEE_PASSWORD: ${{ secrets.SMOKE_EMPLOYEE_PASSWORD }}
+          BOOTSTRAP: ${{ inputs.bootstrap }}
         run: |
           tag="sha-${SHA:0:7}"
           url() { gcloud run services describe "nexusai-$1-$SUFFIX" --region "$REGION" --format json \
             | jq -r --arg tag "$tag" '.status.traffic[] | select(.tag == $tag) | .url'; }
           api=$(url api)
           ui=$(url ui)
-          curl -fsS --retry 5 --retry-all-errors "$api/health/ready"
-          test "$(curl -s -o /dev/null -w '%{http_code}' "$ui/login")" = 200
+          if [ "$BOOTSTRAP" = true ]; then
+            echo "::warning::bootstrap deploy: readiness and UI checks only"
+            curl -fsS --retry 5 --retry-all-errors "$api/health/ready"
+            test "$(curl -s -o /dev/null -w '%{http_code}' "$ui/login")" = 200
+          else
+            scripts/smoke_cloud.sh run "$api" --ui "$ui"
+          fi
       - name: Move traffic to the new revisions
         run: |
           for target in api ui mock-erp; do

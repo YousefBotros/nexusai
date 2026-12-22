@@ -183,6 +183,21 @@ run "without_the_mock_erp_the_real_one_is_used" {
   }
 }
 
+run "registration_can_be_closed" {
+  command = apply
+  variables {
+    registration_enabled = false
+  }
+
+  assert {
+    condition = anytrue([
+      for e in google_cloud_run_v2_service.api.template[0].containers[0].env :
+      e.name == "REGISTRATION_ENABLED" && e.value == "false"
+    ])
+    error_message = "the API is told sign-up is closed"
+  }
+}
+
 run "prod_is_protected" {
   command = apply
   variables {

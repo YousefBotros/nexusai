@@ -15,6 +15,7 @@ locals {
     ERP_BASE_URL           = local.erp_base_url
     GEMINI_DAILY_TOKEN_CAP = tostring(var.gemini_daily_token_cap)
     JINA_DAILY_TOKEN_CAP   = tostring(var.jina_daily_token_cap)
+    REGISTRATION_ENABLED   = tostring(var.registration_enabled)
   }, var.extra_env)
 
   backend_secret_env = {
