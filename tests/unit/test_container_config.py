@@ -131,3 +131,27 @@ def test_the_example_env_file_has_no_values_for_secrets() -> None:
 def test_the_runtime_drops_the_base_images_packaging_tools() -> None:
     """Never used at run time, and their vendored copies carried HIGH CVEs (P10-02)."""
     assert "pip uninstall --yes --quiet pip setuptools wheel" in stage("runtime")
+
+
+def test_the_state_vm_writes_its_config_before_starting_containers_on_every_boot() -> None:
+    """Review P10 F4: a container started by Docker at boot, before the script, would make
+    Docker create the missing config file's path as a directory, and Redis would stay down."""
+    script = (ROOT / "infra/terraform/environment/state-cloud-init.yaml").read_text()
+    runs = [line for line in script.splitlines() if "docker run" in line]
+    assert runs and all("--restart on-failure" in line for line in runs)
+    order = [
+        script.index("docker rm -f redis qdrant"),
+        script.index("rm -rf /run/nexusai"),
+        script.index("> /run/nexusai/redis.conf"),
+        script.index("docker run -d --name redis"),
+    ]
+    assert order == sorted(order)
+
+
+@pytest.mark.parametrize("service", ["ui", "mock-erp"])
+def test_the_ui_and_mock_erp_get_no_backend_secrets(service: str) -> None:
+    """Review P10 F10: they need none, and a compromised UI with JWT_SECRET_KEY could forge
+    API tokens."""
+    spec = SERVICES[service]
+    assert "env_file" not in spec
+    assert not any(name in spec.get("environment", {}) for name in [*SECRETS, "JWT_SECRET_KEY"])

@@ -26,10 +26,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: deploy
-  cancel-in-progress: false
-
 jobs:
   build:
     if: >-
@@ -39,6 +35,11 @@ jobs:
         github.event.workflow_run.event == 'push'))
     runs-on: ubuntu-latest
     environment: staging  # its deployer is the only one allowed to push images
+    # One group per stage, not per workflow: a run waiting for production approval must not
+    # hold back the next merge's build and staging deploy.
+    concurrency:
+      group: deploy-build
+      cancel-in-progress: false
     permissions:
       contents: read
       id-token: write
@@ -70,16 +71,27 @@ jobs:
           gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
           images="{}"
           for target in api worker ui mock-erp; do
-            docker buildx build -f infra/docker/Dockerfile --target "$target" \
-              --cache-from type=gha,scope=images --cache-to type=gha,scope=images,mode=max \
-              --push -t "$REGISTRY/$target:$SHA" --metadata-file "meta-$target.json" .
-            digest=$(jq -r '."containerimage.digest"' "meta-$target.json")
+            # Tags are immutable: a re-run for the same commit (a retry, the deploy after a
+            # bootstrap, a settings change) reuses what was pushed instead of rebuilding.
+            digest=$(gcloud artifacts docker images describe "$REGISTRY/$target:$SHA" \
+              --format 'value(image_summary.digest)' 2>/dev/null || true)
+            if [ -z "$digest" ]; then
+              docker buildx build -f infra/docker/Dockerfile --target "$target" \
+                --cache-from type=gha,scope=images --cache-to type=gha,scope=images,mode=max \
+                --push -t "$REGISTRY/$target:$SHA" --metadata-file "meta-$target.json" .
+              digest=$(jq -r '."containerimage.digest"' "meta-$target.json")
+            else
+              echo "$target:$SHA exists ($digest); reused"
+            fi
             images=$(jq -c --arg t "$target" --arg ref "$REGISTRY/$target@$digest" '. + {($t): $ref}' <<< "$images")
           done
           echo "images=$images" >> "$GITHUB_OUTPUT"
 
   staging:
     needs: build
+    concurrency:
+      group: deploy-staging
+      cancel-in-progress: false
     uses: ./.github/workflows/deploy-environment.yml
     with:
       environment: staging
@@ -92,6 +104,9 @@ jobs:
 
   production:
     needs: [build, staging]
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
     uses: ./.github/workflows/deploy-environment.yml
     with:
       environment: production

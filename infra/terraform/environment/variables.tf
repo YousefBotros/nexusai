@@ -48,6 +48,12 @@ variable "db_disk_gb" {
   default = 10
 }
 
+variable "db_max_connections" {
+  description = "Postgres max_connections. Keep above the pools' worst case (services.tf)."
+  type        = number
+  default     = 50
+}
+
 variable "db_point_in_time_recovery" {
   description = "Keeps write-ahead logs for point-in-time restore (extra storage)."
   type        = bool
@@ -143,11 +149,12 @@ variable "extra_env" {
 
 variable "registration_enabled" {
   description = <<-EOT
-    Self-service sign-up. Leave on to create the organizations, then turn off: every
-    organization shares the daily provider budget (docs/deployment.md).
+    Self-service sign-up. Closed unless asked for: pass true on the command line only while
+    creating the organizations (docs/deployment.md), so any later apply closes it again.
+    Every organization shares the daily provider budget.
   EOT
   type        = bool
-  default     = true
+  default     = false
 }
 
 variable "alert_email" {

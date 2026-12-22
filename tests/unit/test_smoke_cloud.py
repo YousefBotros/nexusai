@@ -8,8 +8,10 @@ app, so the fake cannot drift from the contract it stands in for.
 
 from __future__ import annotations
 
+import json
 import re
 import uuid
+from datetime import UTC, datetime
 from typing import Any
 
 import httpx
@@ -58,6 +60,7 @@ class FakeApi:
         self.run_status = "awaiting_approval"
         self.erp_status = "submitted"
         self.run_id = str(uuid.uuid4())
+        self.claims: list[dict[str, str]] = []  # what the ERP and duplicate rule see
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
         method, path = request.method, request.url.path
@@ -136,7 +139,21 @@ class FakeApi:
         )
 
     def _POST_api_v1_agent_runs(self, request: httpx.Request) -> httpx.Response:
+        """Applies the duplicate rule (same date, category, amount): a refused claim ends the
+        run without asking for approval."""
         assert self._who(request) == "employee"
+        message = json.loads(request.content)["message"]
+        found = re.search(r"(\d+\.\d{2}) USD on (\d{4}-\d{2}-\d{2})", message)
+        assert found is not None
+        amount, day = found.groups()
+        self.run_id = str(uuid.uuid4())
+        if any(c["amount"] == amount and c["expense_date"] == day for c in self.claims):
+            return httpx.Response(
+                201, json={"id": self.run_id, "status": "failed", "approvals": []}
+            )
+        self.claims.append(
+            {"run_id": self.run_id, "amount": amount, "expense_date": day, "erp_id": "ERP-1"}
+        )
         approvals = [{"id": str(uuid.uuid4()), "status": "pending"}]
         return httpx.Response(
             201, json={"id": self.run_id, "status": self.run_status, "approvals": approvals}
@@ -147,8 +164,8 @@ class FakeApi:
         return httpx.Response(200, json={"id": self.run_id, "status": "completed"})
 
     def _GET_api_v1_reimbursements(self, _: httpx.Request) -> httpx.Response:
-        item = {"run_id": self.run_id, "status": self.erp_status, "erp_id": "ERP-1"}
-        return httpx.Response(200, json={"items": [item]})
+        items = [{**c, "status": self.erp_status} for c in reversed(self.claims)]
+        return httpx.Response(200, json={"items": items})
 
 
 class FakeClock:
@@ -184,6 +201,7 @@ def test_a_healthy_deployment_passes_every_step_and_leaves_no_document() -> None
         "/api/v1/documents",
         "/api/v1/documents/{document_id}/classification",
         "/api/v1/answers",
+        "/api/v1/reimbursements",  # today's amounts, so the claim is never a duplicate
         "/api/v1/agent/runs",
         "/api/v1/approvals/{approval_id}/decision",
         "/api/v1/reimbursements",
@@ -192,6 +210,29 @@ def test_a_healthy_deployment_passes_every_step_and_leaves_no_document() -> None
     assert fake.calls[-1] == ("DELETE", "/api/v1/documents/{document_id}")
     assert fake.documents == {}
     assert log[-1].startswith("smoke: PASS")
+
+
+def test_two_runs_on_the_same_day_both_pass_the_duplicate_rule() -> None:
+    fake, log = FakeApi(), []
+
+    smoke(fake, log).run()
+    smoke(fake, log).run()
+
+    assert len(fake.claims) == 2
+    assert fake.claims[0]["amount"] != fake.claims[1]["amount"]
+
+
+def test_an_amount_already_claimed_today_is_never_reused(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake, log = FakeApi(), []
+    today = datetime.now(UTC).date().isoformat()
+    fake.claims = [
+        {"run_id": "old", "amount": f"{c / 100:.2f}", "expense_date": today, "erp_id": "E"}
+        for c in range(1000, 2499)  # every amount but 24.99
+    ]
+    s = smoke(fake, log)
+    s.sign_in("employee")
+
+    assert s.fresh_amount(today) == "24.99"
 
 
 @pytest.mark.parametrize(

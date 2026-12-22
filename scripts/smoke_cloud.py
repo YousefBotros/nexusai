@@ -29,6 +29,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from decimal import Decimal
 from typing import Any
 
 import httpx
@@ -262,8 +263,31 @@ class Smoke:
             raise SmokeFailure("ask", "the answer does not contain the code word")
         self.log("smoke: answered with a citation")
 
+    def fresh_amount(self, today: str) -> str:
+        """An amount no claim of the employee's for today already has: the duplicate rule
+        refuses a second claim with the same date, category and amount, and every run files
+        one. Kept under the $25 receipt threshold."""
+        claims = _expect(
+            "claims so far",
+            self.api.get(
+                "/api/v1/reimbursements", headers=self._headers("employee"), params={"size": 100}
+            ),
+            200,
+        )
+        taken = {
+            f"{Decimal(str(r['amount'])):.2f}"
+            for r in claims["items"]
+            if r.get("expense_date") == today
+        }
+        choices = [f"{cents / 100:.2f}" for cents in range(1000, 2500)]
+        free = [amount for amount in choices if amount not in taken]
+        if not free:
+            raise SmokeFailure("claim", "no unused amount left for today")
+        return secrets.choice(free)
+
     def claim_and_approve(self) -> None:
         today = datetime.now(UTC).date().isoformat()
+        amount = self.fresh_amount(today)
         run = _expect(
             "claim",
             self.api.post(
@@ -271,7 +295,7 @@ class Smoke:
                 headers=self._headers("employee"),
                 json={
                     "message": (
-                        f"Please submit my taxi expense: 18.50 USD on {today}, "
+                        f"Please submit my taxi expense: {amount} USD on {today}, "
                         "a taxi from the airport to the client office."
                     )
                 },

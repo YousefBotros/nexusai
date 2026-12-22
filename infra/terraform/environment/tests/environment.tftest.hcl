@@ -183,11 +183,8 @@ run "without_the_mock_erp_the_real_one_is_used" {
   }
 }
 
-run "registration_can_be_closed" {
+run "registration_is_closed_unless_asked_for" {
   command = apply
-  variables {
-    registration_enabled = false
-  }
 
   assert {
     condition = anytrue([
@@ -195,6 +192,40 @@ run "registration_can_be_closed" {
       e.name == "REGISTRATION_ENABLED" && e.value == "false"
     ])
     error_message = "the API is told sign-up is closed"
+  }
+}
+
+run "uploads_are_writable_by_the_images_user" {
+  command = apply
+
+  assert {
+    condition = alltrue([
+      for v in concat(google_cloud_run_v2_service.api.template[0].volumes, google_cloud_run_v2_worker_pool.worker.template[0].volumes) :
+      v.gcs[0].mount_options == tolist(["uid=10001", "gid=10001"]) if length(v.gcs) > 0
+    ])
+    error_message = "the upload mount belongs to uid 10001, the user the images run as"
+  }
+}
+
+run "the_pools_fit_the_database" {
+  command = apply
+  variables {
+    api_max_instances = 3
+  }
+
+  assert {
+    condition = (
+      # API instances + worker (2 children + the parent) + migration job, 5 each at most
+      (3 + 3 + 1) * 5 <= tonumber(one([for f in google_sql_database_instance.this.settings[0].database_flags : f.value if f.name == "max_connections"]))
+    )
+    error_message = "max_connections covers every pool at its worst"
+  }
+  assert {
+    condition = anytrue([
+      for e in google_cloud_run_v2_service.api.template[0].containers[0].env :
+      e.name == "DB_POOL_SIZE" && e.value == "3"
+    ])
+    error_message = "the API's pool is sized for the database"
   }
 }
 

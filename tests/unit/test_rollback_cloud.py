@@ -26,11 +26,14 @@ case "$*" in
     done
     echo present ;;
   *"services describe"*"status.traffic"*) echo "$FAKE_TAGS" ;;
+  *"artifacts docker images describe"*) [ -z "$FAKE_NO_IMAGE" ] || exit 1; echo sha256:abc ;;
 esac
 """
 
 
-def rollback(tmp_path: Path, *args: str, tags: str, missing: str = "") -> tuple[int, list[str]]:
+def rollback(
+    tmp_path: Path, *args: str, tags: str, missing: str = "", no_image: bool = False
+) -> tuple[int, list[str]]:
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir(exist_ok=True)
     gcloud = bin_dir / "gcloud"
@@ -43,6 +46,7 @@ def rollback(tmp_path: Path, *args: str, tags: str, missing: str = "") -> tuple[
         "GCLOUD_LOG": str(log),
         "FAKE_TAGS": tags,
         "FAKE_MISSING": missing,
+        "FAKE_NO_IMAGE": "1" if no_image else "",
         "GCP_PROJECT_ID": "proj",
         "GCP_REGION": "us-central1",
     }
@@ -97,4 +101,12 @@ def test_list_shows_the_deployed_releases_and_changes_nothing(tmp_path: Path) ->
     code, calls = rollback(tmp_path, "prod", "--list", tags=f"sha-fedcba9;{TAG}")
 
     assert code == 0
+    assert changes(calls) == []
+
+
+def test_a_release_whose_worker_image_was_cleaned_up_changes_nothing(tmp_path: Path) -> None:
+    """Review P10 F9: the registry keeps 10 versions; past that, stop before moving traffic."""
+    code, calls = rollback(tmp_path, "prod", SHA, tags=TAG, no_image=True)
+
+    assert code == 1
     assert changes(calls) == []
