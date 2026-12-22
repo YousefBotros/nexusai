@@ -4,12 +4,59 @@ Enterprise intelligence and agentic workflow platform: document intelligence,
 advanced RAG with citations, LangGraph agents with human approval, multi-tenant
 security, evaluation, observability, and cloud deployment.
 
-**Status:** Phases 0–9 complete (advanced RAG; a LangGraph agent with validated intent routing, audited tools, planned workflows, human approval of sensitive steps, Postgres checkpoints and conversation memory). Phase 5 (token lifecycle, permissions, rate limits, audit, guardrails and security test suites) is complete; see [docs/reports/security-report.md](docs/reports/security-report.md). Phase 6 (expense reimbursements from a chat message to the ERP, with deterministic policy rules, tiered human approval and idempotent submission; plus the web UI) is complete; see [ADR-0014](docs/adr/0014-llm-proposes-code-validates-human-approves.md). Phase 7 (golden set, LLM judge, agent evaluation, CI regression gate, coverage floors, load tests) is complete; see [docs/reports/evaluation-report.md](docs/reports/evaluation-report.md) and [docs/reports/load-report.md](docs/reports/load-report.md). Phase 8 (request-correlated, redacted logs; provider cost per request and per organization; Prometheus metrics with Grafana dashboards and alerts; optional Sentry) is complete; see the Observability section below. Phase 9 (timeouts, retries and circuit breakers; a tested degradation matrix; scope-safe caches; dead letters; backups with a verified restore drill; chaos scenarios) is complete; see [docs/reports/reliability-report.md](docs/reports/reliability-report.md). Phase 10 is prepared but not deployed: production images, CI with dependency and image scans, Terraform for Google Cloud, a gated staging-to-production pipeline and one-command rollback; see [docs/deployment.md](docs/deployment.md). The live deployment (P10-06) is done with the owner. See [docs/execution-plan.md](docs/execution-plan.md) and [docs/project-plan.md](docs/project-plan.md).
+Employees ask questions about company policy and get answers that cite the documents they are
+allowed to read. They file an expense in a sentence; NexusAI checks it against the written
+policy, routes it to the right approver, and submits it to the ERP only after a human approves.
+
+![NexusAI demo: an employee signs in and asks two policy questions; each answer cites the expense policy](docs/images/nexusai-demo.gif)
+
+*20 seconds, recorded on the production images ([MP4](docs/images/nexusai-demo.mp4)).*
+
+## What it does
+
+| Ask | File an expense |
+|---|---|
+| ![Cited answers to policy questions](docs/images/chat.png) | ![A claim checked against policy, waiting for the manager](docs/images/expense-run.png) |
+| Hybrid retrieval with a reranker, filtered by what the asker may read. Answers cite their sources; if the documents don't say, NexusAI says so. | A LangGraph agent turns a sentence into a claim. Deterministic rules from the policy check it; the model proposes, code validates. |
+| **Approve** | **Submitted** |
+| ![The manager's approval card, with policy, level and notes](docs/images/approvals.png) | ![The claim completed with an ERP reference](docs/images/expenses.png) |
+| The manager sees the claim, the policy version and the approval level the amount needs. Nobody approves their own claim. | After approval, the claim goes to the ERP once (idempotent submission) and gets a reference. |
+
+## Measured, not claimed
+
+From [the evaluation report](docs/reports/evaluation-report.md) (92 golden questions, 30 agent
+tasks), [the load report](docs/reports/load-report.md) and
+[the security report](docs/reports/security-report.md):
+
+| | Result |
+|---|---|
+| Retrieval recall@5 / MRR | 0.918 / 0.794 |
+| Answer correctness (calibrated judge) | 0.875 |
+| Restricted documents retrieved | 0 of 92 questions |
+| Superseded or draft documents cited | 0 |
+| Agent task success | 0.767 (target 0.80, missed; no failure caused harm) |
+| Throughput (150 users, provider simulated at 1 s) | 36 req/s, 0 failures; median answer 1.5 s |
+
+## Try it on your machine
+
+The production images run the whole stack, including a mock ERP, on one host:
+
+```
+cp .env.prod.example .env.prod   # fill in the secrets and your Gemini and Jina keys
+docker compose -f docker-compose.prod.yml --env-file .env.prod --profile demo up -d --build
+```
+
+The UI is on http://127.0.0.1:8200. Register an organization with `POST /api/v1/auth/register`
+(API on port 8000), add departments and users, and upload documents; see
+[Production images](#production-images-phase-10) below. To share it for a while, put a tunnel
+in front of port 8200; the UI sets secure cookies, so serve it over HTTPS.
+
+**Status:** Phases 0–9 complete (advanced RAG; a LangGraph agent with validated intent routing, audited tools, planned workflows, human approval of sensitive steps, Postgres checkpoints and conversation memory). Phase 5 (token lifecycle, permissions, rate limits, audit, guardrails and security test suites) is complete; see [docs/reports/security-report.md](docs/reports/security-report.md). Phase 6 (expense reimbursements from a chat message to the ERP, with deterministic policy rules, tiered human approval and idempotent submission; plus the web UI) is complete; see [ADR-0014](docs/adr/0014-llm-proposes-code-validates-human-approves.md). Phase 7 (golden set, LLM judge, agent evaluation, CI regression gate, coverage floors, load tests) is complete; see [docs/reports/evaluation-report.md](docs/reports/evaluation-report.md) and [docs/reports/load-report.md](docs/reports/load-report.md). Phase 8 (request-correlated, redacted logs; provider cost per request and per organization; Prometheus metrics with Grafana dashboards and alerts; optional Sentry) is complete; see the Observability section below. Phase 9 (timeouts, retries and circuit breakers; a tested degradation matrix; scope-safe caches; dead letters; backups with a verified restore drill; chaos scenarios) is complete; see [docs/reports/reliability-report.md](docs/reports/reliability-report.md). Phase 10 is prepared but not deployed: production images, CI with dependency and image scans, Terraform for Google Cloud, a gated staging-to-production pipeline and one-command rollback; see [docs/deployment.md](docs/deployment.md). The live cloud deployment (P10-06) is on hold: no billing account is available, so the stack is demonstrated on the production images locally. See [docs/execution-plan.md](docs/execution-plan.md) and [docs/project-plan.md](docs/project-plan.md).
 
 ## Repository layout
 
 - `src/nexusai/` — backend package (API, RAG, agents, workflows, security, evaluation)
-- `apps/` — Streamlit UI and mock ERP service
+- `apps/` — web UI (FastAPI + htmx) and mock ERP service
 - `tests/` — unit, integration, API, security, RAG, agent, and load tests
 - `eval/` — golden datasets and evaluation reports
 - `infra/` — Docker and Terraform
