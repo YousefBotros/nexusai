@@ -143,16 +143,14 @@ class HybridIndex:
         try:
             self._write_v2_flags(prior, is_current)
         except Exception as exc:
-            self._restore_v2(
-                prior, cause=exc
-            )  # best effort; raises IndexDivergenceError if it fails
+            self._restore_v2(prior)  # best effort; raises IndexDivergenceError if it fails
             raise IndexWriteError(
                 "hybrid collection flag update failed; hybrid flags restored"
             ) from exc
         try:
             self._legacy.set_version_current(version_id, is_current)
         except Exception as exc:
-            self._restore_v2(prior, cause=exc)
+            self._restore_v2(prior)
             raise IndexWriteError(
                 "legacy collection flag update failed; hybrid flags restored"
             ) from exc
@@ -215,7 +213,7 @@ class HybridIndex:
                 wait=True,
             )
 
-    def _restore_v2(self, prior: dict[str, bool], *, cause: BaseException) -> None:
+    def _restore_v2(self, prior: dict[str, bool]) -> None:
         """Write the recorded per-point values back. Raises IndexDivergenceError if that fails."""
         try:
             for value in (True, False):

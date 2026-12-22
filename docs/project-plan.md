@@ -78,9 +78,9 @@ Pick **one** domain and fake it convincingly.
 - Include **deliberate traps**: contradictory policy versions, near-duplicate files, a restricted HR document, a document containing an embedded prompt injection, a scanned-style messy PDF.
 
 **Tasks**
-- [ ] Generate synthetic documents (use an LLM, then hand-edit for realism and traps).
-- [ ] Write `scripts/seed_demo.py` that creates orgs, departments, users, roles, and uploads documents.
-- [ ] Document the demo domain in `docs/demo-domain.md`.
+- [x] Generate synthetic documents (use an LLM, then hand-edit for realism and traps).
+- [x] Write `scripts/seed_demo.py` that creates orgs, departments, users, roles, and uploads documents. *(documents load with `scripts/seed_documents.py`)*
+- [x] Document the demo domain in `docs/demo-domain.md`. *(lives in `data/manifests/corpus_inventory_report.md`)*
 
 ---
 
@@ -511,15 +511,15 @@ Request → classify → retrieve applicable policy → extract requirements
 
 **Goal:** Turn a working system into a defensible portfolio piece.
 
-- [ ] **README:** problem, architecture diagram, quick start, demo GIF, tech choices, headline metrics.
-- [ ] **Architecture doc:** C4-style diagrams (Mermaid) for context, containers, RAG pipeline, agent graph, security boundaries, deployment.
-- [ ] **API docs:** curated OpenAPI + usage examples (`docs/api.md`).
-- [ ] **ADRs:** all 18 completed and cross-linked.
-- [ ] **Reports in `docs/reports/`:** evaluation report (ablation + final metrics), load/performance report, security report (isolation + injection results), reliability/chaos report, cost report.
-- [ ] **Runbook:** deploy, rollback, restore, rotate secrets, replay dead-letter tasks, investigate an alert.
-- [ ] **Demo:** seeded demo tenants; 5-minute scripted walkthrough (Section 13); 3–5 minute recorded video.
-- [ ] **Cleanup:** remove dead code, resolve TODOs, tag `v1.0.0`, write a changelog.
-- [ ] **Resume bullets:** 4–5 quantified bullets drawn from your reports.
+- [x] **README:** problem, architecture diagram, quick start, demo GIF, tech choices, headline metrics.
+- [x] **Architecture doc:** C4-style diagrams (Mermaid) for context, containers, RAG pipeline, agent graph, security boundaries, deployment.
+- [x] **API docs:** curated OpenAPI + usage examples (`docs/api.md`).
+- [x] **ADRs:** all 18 completed and cross-linked. *(0001–0018, plus 0020 and 0021; 0019 retired, AMD-010)*
+- [x] **Reports in `docs/reports/`:** evaluation report (ablation + final metrics), load/performance report, security report (isolation + injection results), reliability/chaos report, cost report.
+- [x] **Runbook:** deploy, rollback, restore, rotate secrets, replay dead-letter tasks, investigate an alert.
+- [ ] **Demo:** seeded demo tenants; 5-minute scripted walkthrough (Section 13); 3–5 minute recorded video. *(script in `docs/interview-pack.md` and a 20-second clip in the README; the full video is the owner's)*
+- [ ] **Cleanup:** remove dead code, resolve TODOs, tag `v1.0.0`, write a changelog. *(done except the tag, which waits for the owner's go)*
+- [x] **Resume bullets:** 4–5 quantified bullets drawn from your reports. *(`docs/interview-pack.md`)*
 
 **Exit criteria:** a stranger can clone the repo, run `make up && make seed`, and complete the demo script using only the README.
 
@@ -751,17 +751,17 @@ Cut in this order — each cut still leaves a coherent, defensible project:
 
 ## 15. Master Checklist (Progress Tracker)
 
-- [ ] Phase 0 — Setup & Foundations
-- [ ] Phase 1 — Backend Foundation & Database
-- [ ] Phase 2 — Document Ingestion & Processing
-- [ ] Phase 3 — Advanced RAG
+- [x] Phase 0 — Setup & Foundations
+- [x] Phase 1 — Backend Foundation & Database
+- [x] Phase 2 — Document Ingestion & Processing
+- [x] Phase 3 — Advanced RAG
 - [x] Phase 4 — LangGraph Agent Orchestration
 - [x] Phase 5 — Enterprise Auth & AI Security
 - [x] Phase 6 — Business Workflow Automation
 - [x] Phase 7 — AI Evaluation & Testing
 - [x] Phase 8 — Observability & Monitoring
 - [x] Phase 9 — Reliability & Scalability
-- [ ] Phase 10 — Docker, CI/CD & Cloud Deployment
+- [ ] Phase 10 — Docker, CI/CD & Cloud Deployment *(prepared and tested; live rollout P10-06 on hold: no billing account)*
 - [ ] Phase 11 — Finalization & Interview Prep
 
-> **Next step:** start Phase 0, Day 1. When you're ready, ask me to scaffold the repository (folder structure, `pyproject.toml`, `docker-compose.yml`, `Makefile`, CI workflow) and we'll begin building.
+> **Status (2026-12-22):** Phases 0–9 done; Phase 10 prepared; Phase 11 in progress (interview pack and the `v1.0.0` tag remain).
