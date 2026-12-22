@@ -165,3 +165,23 @@ def test_ci_checks_the_terraform_without_cloud_credentials() -> None:
     assert "validate" in commands and 'terraform -chdir="infra/terraform/$root" test' in commands
     assert "config" in commands and "--exit-code 1" in commands
     assert "id-token" not in str(job.get("permissions", {}))
+
+
+def test_a_rerun_for_the_same_commit_reuses_its_pushed_images() -> None:
+    """Review P10 F7: tags are immutable, so pushing the same commit's tag twice fails."""
+    push = next(s for s in steps("deploy.yml", "build") if s.get("id") == "push")
+    script = push["run"]
+    assert script.index("gcloud artifacts docker images describe") < script.index("buildx build")
+    assert 'if [ -z "$digest" ]' in script
+
+
+def test_each_stage_has_its_own_concurrency_group() -> None:
+    """Review P10 F8: a run waiting for production approval does not hold back staging."""
+    deploy = load("deploy.yml")
+    assert "concurrency" not in deploy
+    groups = {job: spec["concurrency"]["group"] for job, spec in deploy["jobs"].items()}
+    assert groups == {
+        "build": "deploy-build",
+        "staging": "deploy-staging",
+        "production": "deploy-production",
+    }

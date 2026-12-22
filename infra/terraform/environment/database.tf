@@ -48,6 +48,12 @@ resource "google_sql_database_instance" "this" {
       }
     }
 
+    # db-f1-micro defaults to 25 connections; idle ones cost little memory.
+    database_flags {
+      name  = "max_connections"
+      value = tostring(var.db_max_connections)
+    }
+
     maintenance_window {
       day  = 7 # Sunday
       hour = 3

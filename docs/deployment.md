@@ -57,11 +57,14 @@ production:
 ```
 cd ../environment
 terraform init -backend-config="bucket=$PROJECT-tfstate" -backend-config="prefix=env/staging"
-terraform apply -var-file=staging.tfvars -var=project_id=$PROJECT -var=alert_email=<you>
+terraform apply -var-file=staging.tfvars -var=project_id=$PROJECT -var=alert_email=<you> \
+  -var=registration_enabled=true
 ```
 
-Use `terraform init -reconfigure` with the other prefix when switching environments. The
-services start on a placeholder image; the first deploy replaces it.
+`registration_enabled=true` opens self-service sign-up for step 7 only. It is not saved
+anywhere, so the next apply without it closes sign-up again; that is the default. Use
+`terraform init -reconfigure` with the other prefix when switching environments. The services
+start on a placeholder image; the first deploy replaces it.
 
 **4. The provider keys.** Terraform creates these secrets with a placeholder and never sees
 the real values. Add each key as a new version; nothing prints it:
@@ -118,15 +121,19 @@ scripts/smoke_cloud.sh setup $API
 scripts/smoke_cloud.sh run $API     # the full journey, by hand, once
 ```
 
-Give the deploy workflow the same accounts, then close sign-up:
+Give the deploy workflow the same accounts. Then close sign-up: apply without
+`registration_enabled`, and deploy again so the change is served (see "Changing a setting"):
 
 ```
 gh variable set SMOKE_ADMIN_EMAIL --env staging --body "$SMOKE_ADMIN_EMAIL"
 gh variable set SMOKE_EMPLOYEE_EMAIL --env staging --body "$SMOKE_EMPLOYEE_EMAIL"
 printf %s "$SMOKE_ADMIN_PASSWORD" | gh secret set SMOKE_ADMIN_PASSWORD --env staging
 printf %s "$SMOKE_EMPLOYEE_PASSWORD" | gh secret set SMOKE_EMPLOYEE_PASSWORD --env staging
-terraform apply -var-file=staging.tfvars -var=project_id=$PROJECT -var=alert_email=<you> \
-  -var=registration_enabled=false
+terraform apply -var-file=staging.tfvars -var=project_id=$PROJECT -var=alert_email=<you>
+gh workflow run deploy.yml
+# once it has passed: sign-up must now be refused
+curl -s -o /dev/null -w '%{http_code}\n' -X POST $API/api/v1/auth/register \
+  -H 'content-type: application/json' -d '{}'          # 403
 ```
 
 Open sign-up on a public URL lets anyone create organizations that share the daily provider
@@ -159,6 +166,18 @@ not touched.
 has run, and a rollback does not undo it. Add columns and tables in one release; stop using
 and drop the old ones in a later release (expand, then contract).
 
+## Changing a setting
+
+Terraform owns each service's settings; the deploy workflow owns which revision gets traffic.
+So a `terraform apply` that changes a setting creates a new revision that **serves nothing
+yet**: the running revision keeps its old settings. Run the deploy workflow again
+(`gh workflow run deploy.yml`) to serve the change. It reuses the commit's images, runs the
+smoke test against the new revision and moves traffic. This applies to every Terraform
+setting: sign-up, token caps, `extra_env`, instance counts on the API and UI.
+
+Two changes take effect at once: `parked`, and the worker's settings, because the worker pool
+has no traffic to move.
+
 ## Rolling back
 
 ```
@@ -190,14 +209,26 @@ The API and the worker get the same settings. The UI gets only `UI_ENV`, `UI_API
 Each workload reads only the secrets it uses; the UI reads none.
 
 **Rotating a secret.** For a provider key, add a new version (setup step 4). For a generated
-secret, replace it: `terraform apply ... -replace='random_password.generated["jwt"]'`. The
-database password rotates together with its Cloud SQL user, so expect a short break. Running
-instances keep the value they started with; re-run the latest Deploy workflow (or deploy
-again) so new revisions read the new version.
+secret, replace it: `terraform apply ... -replace='random_password.generated["jwt"]'`. Running
+instances keep the value they started with; run the deploy workflow again so new revisions read
+the new version.
+
+Three generated secrets are shared with something that does not read `latest` on its own,
+so rotating them causes a short break:
+
+- the database password, which Terraform changes together with the Cloud SQL user;
+- the Redis password (`redis`) and the Qdrant key (`qdrant`), which the state VM reads only
+  when its service starts. After the apply, restart it, and then deploy:
+
+```
+gcloud compute ssh nexusai-<env>-state --zone ${REGION}-b --tunnel-through-iap \
+  --command 'sudo systemctl restart nexusai-state'
+gh workflow run deploy.yml
+```
 
 ## Parking and removing
 
-**Park** an environment when nobody is using it. This stops the database, the VM and the
+**Park** an environment when nobody is using it (this one takes effect at once). This stops the database, the VM and the
 worker and keeps all data; parked, it costs about $5 a month (ADR-0018):
 
 ```
@@ -229,5 +260,9 @@ These were designed from the documentation and need the first live deployment to
 - that the deployer's job-level and worker-pool-level roles are enough to run
   `jobs execute --wait` and `worker-pools deploy`;
 - the smallest worker size the platform accepts, if the owner wants it smaller;
-- that the state VM pulls its images through Cloud NAT and serves Redis and Qdrant to the
-  subnet.
+- that the state VM pulls its images through Cloud NAT, serves Redis and Qdrant to the subnet,
+  and brings both back after a reboot (`gcloud compute instances reset`) and after
+  `systemctl restart nexusai-state`;
+- that an upload is written through the Cloud Storage mount (`uid=10001`) and read by the
+  worker;
+- that `gcloud artifacts docker images describe` returns the digest the deploy workflow reuses.

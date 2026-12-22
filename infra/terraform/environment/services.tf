@@ -16,6 +16,10 @@ locals {
     GEMINI_DAILY_TOKEN_CAP = tostring(var.gemini_daily_token_cap)
     JINA_DAILY_TOKEN_CAP   = tostring(var.jina_daily_token_cap)
     REGISTRATION_ENABLED   = tostring(var.registration_enabled)
+    # Per process: at most 5 connections. Worst case about 31 (3 API instances, the worker's
+    # processes, the migration job) against db_max_connections (50).
+    DB_POOL_SIZE    = "3"
+    DB_MAX_OVERFLOW = "2"
   }, var.extra_env)
 
   backend_secret_env = {
@@ -64,6 +68,9 @@ resource "google_cloud_run_v2_service" "api" {
       name = "uploads"
       gcs {
         bucket = google_storage_bucket.uploads.name
+        # The images run as uid 10001 (infra/docker/Dockerfile); without these the mount is
+        # root's and uploads cannot be written.
+        mount_options = ["uid=10001", "gid=10001"]
       }
     }
 
@@ -129,7 +136,11 @@ resource "google_cloud_run_v2_service" "api" {
     ]
   }
 
-  depends_on = [google_secret_manager_secret_iam_member.access]
+  depends_on = [
+    google_secret_manager_secret_iam_member.access,
+    google_secret_manager_secret_version.generated,
+    google_secret_manager_secret_version.external_placeholder,
+  ]
 }
 
 # ---- UI --------------------------------------------------------------------------------------------
@@ -231,7 +242,11 @@ resource "google_cloud_run_v2_service" "mock_erp" {
     ]
   }
 
-  depends_on = [google_secret_manager_secret_iam_member.access]
+  depends_on = [
+    google_secret_manager_secret_iam_member.access,
+    google_secret_manager_secret_version.generated,
+    google_secret_manager_secret_version.external_placeholder,
+  ]
 }
 
 # Anyone may reach the API, UI and mock ERP; each authenticates every request itself.
@@ -303,7 +318,11 @@ resource "google_cloud_run_v2_job" "migrate" {
     ignore_changes = [template[0].template[0].containers[0].image, client, client_version]
   }
 
-  depends_on = [google_secret_manager_secret_iam_member.access]
+  depends_on = [
+    google_secret_manager_secret_iam_member.access,
+    google_secret_manager_secret_version.generated,
+    google_secret_manager_secret_version.external_placeholder,
+  ]
 }
 
 # ---- worker (ADR-0017) --------------------------------------------------------------------------
@@ -333,6 +352,9 @@ resource "google_cloud_run_v2_worker_pool" "worker" {
       name = "uploads"
       gcs {
         bucket = google_storage_bucket.uploads.name
+        # The images run as uid 10001 (infra/docker/Dockerfile); without these the mount is
+        # root's and uploads cannot be written.
+        mount_options = ["uid=10001", "gid=10001"]
       }
     }
 
@@ -383,5 +405,9 @@ resource "google_cloud_run_v2_worker_pool" "worker" {
     ]
   }
 
-  depends_on = [google_secret_manager_secret_iam_member.access]
+  depends_on = [
+    google_secret_manager_secret_iam_member.access,
+    google_secret_manager_secret_version.generated,
+    google_secret_manager_secret_version.external_placeholder,
+  ]
 }

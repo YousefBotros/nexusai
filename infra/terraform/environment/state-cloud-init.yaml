@@ -1,6 +1,9 @@
 #cloud-config
 # Container-Optimized OS runs this at every boot. /run is memory only: the secrets written
-# there never reach a disk.
+# there never reach a disk. The containers restart on a crash but not when Docker starts at
+# boot (no --restart always): at that point /run is empty, and Docker would recreate the
+# missing config file's path as a directory. This script starts them, after writing the files,
+# on every boot and on `systemctl restart nexusai-state` (secret rotation, docs/deployment.md).
 
 write_files:
   - path: /etc/systemd/system/nexusai-state.service
@@ -45,17 +48,18 @@ write_files:
           | field data | base64 -d
       }
 
+      docker rm -f redis qdrant >/dev/null 2>&1 || true
+      rm -rf /run/nexusai
       install -d -m 0700 /run/nexusai
       printf 'requirepass %s\nappendonly yes\ndir /data\n' "$(secret ${redis_secret})" > /run/nexusai/redis.conf
       chmod 0644 /run/nexusai/redis.conf  # the redis user in the container reads it; the directory stays 0700
       printf 'QDRANT__SERVICE__API_KEY=%s\n' "$(secret ${qdrant_secret})" > /run/nexusai/qdrant.env
       chmod 0600 /run/nexusai/qdrant.env
 
-      docker rm -f redis qdrant >/dev/null 2>&1 || true
-      docker run -d --name redis --restart always -p 6379:6379 \
+      docker run -d --name redis --restart on-failure -p 6379:6379 \
         -v "$data/redis:/data" -v /run/nexusai/redis.conf:/usr/local/etc/redis/redis.conf:ro \
         --log-driver gcplogs redis:7.4-alpine redis-server /usr/local/etc/redis/redis.conf
-      docker run -d --name qdrant --restart always -p 6333:6333 \
+      docker run -d --name qdrant --restart on-failure -p 6333:6333 \
         -v "$data/qdrant:/qdrant/storage" --env-file /run/nexusai/qdrant.env \
         --log-driver gcplogs qdrant/qdrant:v1.12.4
 

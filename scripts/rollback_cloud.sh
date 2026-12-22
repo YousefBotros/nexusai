@@ -49,12 +49,18 @@ for name in "${services[@]}"; do
     exit 1
   fi
 done
+worker_image="$region-docker.pkg.dev/$project/nexusai/worker:$target"
+if ! gcloud artifacts docker images describe "$worker_image" --project "$project" \
+  --format 'value(image_summary.digest)' >/dev/null 2>&1; then
+  echo "the worker image for $tag is no longer in the registry: nothing was changed" >&2
+  exit 1
+fi
 
 for name in "${services[@]}"; do
   gcloud run services update-traffic "nexusai-$name-$env" "${where[@]}" --to-tags "$tag=100" --quiet
   echo "rollback: nexusai-$name-$env now serves $tag"
 done
 gcloud run worker-pools deploy "nexusai-worker-$env" "${where[@]}" \
-  --image "$region-docker.pkg.dev/$project/nexusai/worker:$target" --quiet
+  --image "$worker_image" --quiet
 echo "rollback: nexusai-worker-$env runs $tag"
 echo "rollback: $env is on $tag"

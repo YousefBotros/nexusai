@@ -13,7 +13,19 @@
 
 name: nexusai-prod
 
+# Hardening for every application container, with no settings: the UI and mock ERP use only
+# this, so they never receive the backend's secrets from .env.prod.
+x-hardened: &hardened
+  read_only: true
+  tmpfs:
+    - /tmp
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+
+# The API, worker and migration job: hardening plus .env.prod and the backend settings.
 x-app: &app
+  <<: *hardened
   env_file:
     - path: .env.prod
       required: true
@@ -26,12 +38,6 @@ x-app: &app
     SECURITY_STATE_BACKEND: redis
     STORAGE_ROOT: /data/storage
     ERP_BASE_URL: ${ERP_BASE_URL:-http://mock-erp:8100}
-  read_only: true
-  tmpfs:
-    - /tmp
-  cap_drop: [ALL]
-  security_opt: ["no-new-privileges:true"]
-  restart: unless-stopped
   networks: [stores]
 
 x-build: &build
@@ -120,7 +126,7 @@ services:
       qdrant: {condition: service_healthy}
 
   ui:
-    <<: *app
+    <<: *hardened
     image: ${IMAGE_PREFIX:-nexusai}-ui:${IMAGE_TAG:-local}
     build: {<<: *build, target: ui}
     environment:
@@ -133,7 +139,7 @@ services:
       api: {condition: service_healthy}
 
   mock-erp:
-    <<: *app
+    <<: *hardened
     image: ${IMAGE_PREFIX:-nexusai}-mock-erp:${IMAGE_TAG:-local}
     build: {<<: *build, target: mock-erp}
     profiles: [demo]
