@@ -37,6 +37,47 @@ tasks), [the load report](docs/reports/load-report.md) and
 | Agent task success | 0.767 (target 0.80, missed; no failure caused harm) |
 | Throughput (150 users, provider simulated at 1 s) | 36 req/s, 0 failures; median answer 1.5 s |
 
+## Architecture
+
+```mermaid
+flowchart LR
+    user(["Browser"]) -->|HTTPS| ui["Web UI<br/>FastAPI + htmx"]
+    ui --> api["API<br/>FastAPI, async"]
+    api --> pg[("Postgres<br/>identity, access rules,<br/>runs, audit")]
+    api --> qd[("Qdrant<br/>dense + sparse")]
+    api --> rd[("Redis")]
+    worker["Worker<br/>Celery: ingestion"] --> pg & qd & rd
+    api --> llm["Gemini<br/>generate, route, plan"]
+    api & worker --> jina["Jina<br/>embed, rerank"]
+    api -->|approved claims| erp["ERP"]
+```
+
+- **One package, several processes** (a modular monolith): API, worker, UI and a mock ERP.
+- **Postgres decides who may read what.** Retrieval is filtered by the readable document ids
+  before search; generated text is never post-filtered.
+- **One agent graph with one validated routing decision.** Sensitive steps pause for a person,
+  with the run checkpointed in Postgres.
+- **The model proposes, code validates, a human approves.** Expense rules are deterministic and
+  read from the written policy.
+
+More: [docs/architecture.md](docs/architecture.md) (context, containers, ingestion, RAG pipeline,
+agent graph, security layers, deployment) and [docs/api.md](docs/api.md) (roles, flows, examples).
+The decisions behind each choice are in [docs/adr/](docs/adr/).
+
+## Tech choices
+
+| Area | Choice | Why (ADR) |
+|---|---|---|
+| API | FastAPI, async SQLAlchemy, Pydantic | typed boundaries; model output parsed like any input |
+| Data | Postgres 16 (+ Alembic) | the authority for tenants and access ([0002](docs/adr/0002-tenant-isolation.md), [0012](docs/adr/0012-fail-closed-document-authorization.md)) |
+| Vectors | Qdrant, named dense + sparse vectors | hybrid search with RRF in one store ([0005](docs/adr/0005-qdrant-layout.md), [0007](docs/adr/0007-hybrid-retrieval-sparse-and-fusion.md)) |
+| Retrieval | Jina embeddings + Jina reranker (top 8 of 30) | the largest measured gain ([0020](docs/adr/0020-default-rag-pipeline-and-streaming.md)) |
+| Generation | Gemini 3.5 Flash Lite, versioned prompts | a free-tier quota large enough for evaluation and demos; met the answer targets ([AMD-027](docs/plan-amendments.md)) |
+| Agent | LangGraph with a Postgres checkpointer | pause for approval, resume later ([0010](docs/adr/0010-agent-graph-shape.md), [0011](docs/adr/0011-langgraph-postgres-checkpointer.md)) |
+| Background work | Celery on Redis | ingestion, retries, dead letters ([0017](docs/adr/0017-celery-hosting.md)) |
+| UI | server-rendered Jinja + htmx | sessions and tokens stay on the server; no SPA build |
+| Observability | structured logs, Prometheus, Grafana | cost per request and per organization |
+
 ## Try it on your machine
 
 The production images run the whole stack, including a mock ERP, on one host:
@@ -51,7 +92,7 @@ The UI is on http://127.0.0.1:8200. Register an organization with `POST /api/v1/
 [Production images](#production-images-phase-10) below. To share it for a while, put a tunnel
 in front of port 8200; the UI sets secure cookies, so serve it over HTTPS.
 
-**Status:** Phases 0–9 complete (advanced RAG; a LangGraph agent with validated intent routing, audited tools, planned workflows, human approval of sensitive steps, Postgres checkpoints and conversation memory). Phase 5 (token lifecycle, permissions, rate limits, audit, guardrails and security test suites) is complete; see [docs/reports/security-report.md](docs/reports/security-report.md). Phase 6 (expense reimbursements from a chat message to the ERP, with deterministic policy rules, tiered human approval and idempotent submission; plus the web UI) is complete; see [ADR-0014](docs/adr/0014-llm-proposes-code-validates-human-approves.md). Phase 7 (golden set, LLM judge, agent evaluation, CI regression gate, coverage floors, load tests) is complete; see [docs/reports/evaluation-report.md](docs/reports/evaluation-report.md) and [docs/reports/load-report.md](docs/reports/load-report.md). Phase 8 (request-correlated, redacted logs; provider cost per request and per organization; Prometheus metrics with Grafana dashboards and alerts; optional Sentry) is complete; see the Observability section below. Phase 9 (timeouts, retries and circuit breakers; a tested degradation matrix; scope-safe caches; dead letters; backups with a verified restore drill; chaos scenarios) is complete; see [docs/reports/reliability-report.md](docs/reports/reliability-report.md). Phase 10 is prepared but not deployed: production images, CI with dependency and image scans, Terraform for Google Cloud, a gated staging-to-production pipeline and one-command rollback; see [docs/deployment.md](docs/deployment.md). The live cloud deployment (P10-06) is on hold: no billing account is available, so the stack is demonstrated on the production images locally. See [docs/execution-plan.md](docs/execution-plan.md) and [docs/project-plan.md](docs/project-plan.md).
+**Status:** Phases 0–9 complete (advanced RAG; a LangGraph agent with validated intent routing, audited tools, planned workflows, human approval of sensitive steps, Postgres checkpoints and conversation memory). Phase 5 (token lifecycle, permissions, rate limits, audit, guardrails and security test suites) is complete; see [docs/reports/security-report.md](docs/reports/security-report.md). Phase 6 (expense reimbursements from a chat message to the ERP, with deterministic policy rules, tiered human approval and idempotent submission; plus the web UI) is complete; see [ADR-0014](docs/adr/0014-llm-proposes-code-validates-human-approves.md). Phase 7 (golden set, LLM judge, agent evaluation, CI regression gate, coverage floors, load tests) is complete; see [docs/reports/evaluation-report.md](docs/reports/evaluation-report.md) and [docs/reports/load-report.md](docs/reports/load-report.md). Phase 8 (request-correlated, redacted logs; provider cost per request and per organization; Prometheus metrics with Grafana dashboards and alerts; optional Sentry) is complete; see the Observability section below. Phase 9 (timeouts, retries and circuit breakers; a tested degradation matrix; scope-safe caches; dead letters; backups with a verified restore drill; chaos scenarios) is complete; see [docs/reports/reliability-report.md](docs/reports/reliability-report.md). Phase 10 is prepared but not deployed: production images, CI with dependency and image scans, Terraform for Google Cloud, a gated staging-to-production pipeline and one-command rollback; see [docs/deployment.md](docs/deployment.md). The live cloud deployment (P10-06) is on hold: no billing account is available, so the stack is demonstrated on the production images locally. Phase 11 (finalization) adds [docs/architecture.md](docs/architecture.md), [docs/api.md](docs/api.md), the [cost report](docs/reports/cost-report.md), the [runbook](docs/runbook.md) and the [changelog](CHANGELOG.md). See [docs/execution-plan.md](docs/execution-plan.md) and [docs/project-plan.md](docs/project-plan.md).
 
 ## Repository layout
 
