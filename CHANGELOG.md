@@ -15,8 +15,6 @@ from the plan are recorded in [docs/plan-amendments.md](docs/plan-amendments.md)
   the demo stack.
 - `docs/runbook.md`: start, release, roll back, restore, rotate secrets, replay failed work,
   and what to do for each alert.
-- `docs/interview-pack.md`: a 5-minute demo script, interview answers with their sources, and
-  resume bullets.
 - Removed an unused parameter from the hybrid index's restore helper.
 
 ## 2026-12-22: Phase 10, deployment (prepared)
