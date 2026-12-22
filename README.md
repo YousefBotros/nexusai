@@ -4,7 +4,7 @@ Enterprise intelligence and agentic workflow platform: document intelligence,
 advanced RAG with citations, LangGraph agents with human approval, multi-tenant
 security, evaluation, observability, and cloud deployment.
 
-**Status:** Phases 0–9 complete (advanced RAG; a LangGraph agent with validated intent routing, audited tools, planned workflows, human approval of sensitive steps, Postgres checkpoints and conversation memory). Phase 5 (token lifecycle, permissions, rate limits, audit, guardrails and security test suites) is complete; see [docs/reports/security-report.md](docs/reports/security-report.md). Phase 6 (expense reimbursements from a chat message to the ERP, with deterministic policy rules, tiered human approval and idempotent submission; plus the web UI) is complete; see [ADR-0014](docs/adr/0014-llm-proposes-code-validates-human-approves.md). Phase 7 (golden set, LLM judge, agent evaluation, CI regression gate, coverage floors, load tests) is complete; see [docs/reports/evaluation-report.md](docs/reports/evaluation-report.md) and [docs/reports/load-report.md](docs/reports/load-report.md). Phase 8 (request-correlated, redacted logs; provider cost per request and per organization; Prometheus metrics with Grafana dashboards and alerts; optional Sentry) is complete; see the Observability section below. Phase 9 (timeouts, retries and circuit breakers; a tested degradation matrix; scope-safe caches; dead letters; backups with a verified restore drill; chaos scenarios) is complete; see [docs/reports/reliability-report.md](docs/reports/reliability-report.md). Phase 10 is next. See [docs/execution-plan.md](docs/execution-plan.md) and [docs/project-plan.md](docs/project-plan.md).
+**Status:** Phases 0–9 complete (advanced RAG; a LangGraph agent with validated intent routing, audited tools, planned workflows, human approval of sensitive steps, Postgres checkpoints and conversation memory). Phase 5 (token lifecycle, permissions, rate limits, audit, guardrails and security test suites) is complete; see [docs/reports/security-report.md](docs/reports/security-report.md). Phase 6 (expense reimbursements from a chat message to the ERP, with deterministic policy rules, tiered human approval and idempotent submission; plus the web UI) is complete; see [ADR-0014](docs/adr/0014-llm-proposes-code-validates-human-approves.md). Phase 7 (golden set, LLM judge, agent evaluation, CI regression gate, coverage floors, load tests) is complete; see [docs/reports/evaluation-report.md](docs/reports/evaluation-report.md) and [docs/reports/load-report.md](docs/reports/load-report.md). Phase 8 (request-correlated, redacted logs; provider cost per request and per organization; Prometheus metrics with Grafana dashboards and alerts; optional Sentry) is complete; see the Observability section below. Phase 9 (timeouts, retries and circuit breakers; a tested degradation matrix; scope-safe caches; dead letters; backups with a verified restore drill; chaos scenarios) is complete; see [docs/reports/reliability-report.md](docs/reports/reliability-report.md). Phase 10 is prepared but not deployed: production images, CI with dependency and image scans, Terraform for Google Cloud, a gated staging-to-production pipeline and one-command rollback; see [docs/deployment.md](docs/deployment.md). The live deployment (P10-06) is done with the owner. See [docs/execution-plan.md](docs/execution-plan.md) and [docs/project-plan.md](docs/project-plan.md).
 
 ## Repository layout
 
@@ -56,6 +56,54 @@ Who can call which endpoint comes from the role → permission matrix (AMD-033).
 `documents:write` (org_admin, dept_admin), and classification needs `documents:classify`
 (org_admin). The table also shows each role's data scope. Request bodies other than uploads are
 capped by `MAX_JSON_BODY_BYTES` (64 KiB; 413 `payload_too_large`).
+
+## Production images (Phase 10)
+
+One multi-stage Dockerfile, `infra/docker/Dockerfile`, builds four targets from the lockfile:
+`api`, `worker`, `ui` and `mock-erp`. Each target runs as an unprivileged user (uid 10001) with
+the code read-only; only the upload store (`/data/storage`) and `/tmp` are writable. Each has a
+health check. The build context is an allowlist (`.dockerignore`), so `.env` files, data and
+the venv cannot reach an image.
+
+```
+docker build -f infra/docker/Dockerfile --target api -t nexusai-api .
+```
+
+`docker-compose.prod.yml` runs the whole stack from those images on one host:
+
+- the application containers have read-only filesystems, no Linux capabilities, and
+  no-new-privileges;
+- Postgres, Redis and Qdrant sit on an internal network with no published ports, and Redis
+  and Qdrant need a password;
+- migrations run once, and the API and worker start only after they succeed;
+- the API and UI are published on 127.0.0.1 only.
+
+```
+cp .env.prod.example .env.prod   # fill in the required secrets
+docker compose -f docker-compose.prod.yml --env-file .env.prod --profile demo up -d --build
+```
+
+Behind a reverse proxy or Cloud Run, set `TRUSTED_PROXY_HOPS` to the number of proxies that
+append to `X-Forwarded-For`. The per-address sign-in limit is then counted per real caller;
+forged entries further left are ignored. With 0, the default, the socket peer is used.
+
+## Deploying to Google Cloud (Phase 10)
+
+`infra/terraform` describes the whole deployment: Cloud Run for the API, UI and worker (a
+worker pool), a migration job, Cloud SQL on a private IP, Redis and Qdrant on a small private
+VM, Secret Manager, keyless GitHub access, and a budget alert. A merge to `main` deploys to
+staging, smoke-tests the new revisions before they get traffic, and waits for approval before
+production. `scripts/rollback_cloud.sh <env> <sha>` rolls back in seconds.
+
+Nothing is deployed until the owner turns it on. Setup, releases, rollback, parking and costs:
+[docs/deployment.md](docs/deployment.md). The decisions: ADR-0017 and ADR-0018.
+
+Two settings matter on a public deployment:
+
+- `POST /api/v1/departments` lets an org admin create departments, because seeding is refused
+  in production;
+- `REGISTRATION_ENABLED=false` closes self-service sign-up. The cloud deployment keeps it
+  closed except while the owner creates the organizations.
 
 ## Reliability (Phase 9)
 

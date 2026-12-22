@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+!.env.prod.example
 
 # Python
 __pycache__/
@@ -34,3 +35,12 @@ coverage.json
 
 # P9-06: backup archives hold every tenant's data
 /backups/
+
+# Terraform: local working files and real variable values. Lock files and the committed
+# staging/prod tfvars (no secrets) stay tracked.
+.terraform/
+*.tfstate
+*.tfstate.*
+terraform.tfvars
+*.auto.tfvars
+crash.log

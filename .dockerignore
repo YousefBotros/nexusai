@@ -1,0 +1,12 @@
+# Allowlist (P10-01): only what the images need is sent to the builder. Anything not listed
+# here, including .env files, data, uploads, the venv and git history, never reaches an image.
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!alembic.ini
+!src/
+!prompts/
+!apps/
+**/__pycache__
+**/*.pyc

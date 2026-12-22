@@ -30,6 +30,7 @@ RULES: dict[tuple[str, str], tuple[Permission | str, dict[str, Any] | None]] = {
     ("GET", "/auth/me"): (ANY_MEMBER, None),
     ("GET", "/users"): (Permission.USERS_READ, None),
     ("GET", "/departments"): (ANY_MEMBER, None),
+    ("POST", "/departments"): (Permission.USERS_MANAGE, {"name": "Matrix"}),
     ("POST", "/users"): (
         Permission.USERS_MANAGE,
         {"email": "new@acme.example.com", "password": "x" * 12, "full_name": "New"},

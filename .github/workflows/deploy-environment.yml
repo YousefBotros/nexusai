@@ -1,0 +1,101 @@
+name: Deploy one environment
+
+# Called by deploy.yml, once per environment, with the image digests built once for both.
+# Order: migrate, deploy new revisions without traffic, smoke-test them on their tagged URLs,
+# move traffic, then update the worker. A failure before the traffic move leaves the running
+# revisions serving. Migrations must therefore keep the previous release working
+# (expand, then contract in a later release; docs/deployment.md).
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        type: string
+        required: true
+      sha:
+        type: string
+        required: true
+      images:
+        description: JSON object, image target -> registry reference by digest
+        type: string
+        required: true
+      bootstrap:
+        description: Gate on readiness and the UI page only (first deploy; set by hand)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      REGION: ${{ vars.GCP_REGION }}
+      SUFFIX: ${{ vars.NAME_SUFFIX }}  # "staging" or "prod": the Terraform environment name
+      SHA: ${{ inputs.sha }}
+      IMAGES: ${{ inputs.images }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ inputs.sha }}
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+      - name: Migrate
+        run: |
+          image=$(jq -r .api <<< "$IMAGES")
+          gcloud run jobs update "nexusai-migrate-$SUFFIX" --region "$REGION" --image "$image" --quiet
+          gcloud run jobs execute "nexusai-migrate-$SUFFIX" --region "$REGION" --wait --quiet
+      - name: New revisions, no traffic yet
+        run: |
+          tag="sha-${SHA:0:7}"
+          for target in api ui mock-erp; do
+            service="nexusai-$target-$SUFFIX"
+            if ! gcloud run services describe "$service" --region "$REGION" --format 'value(name)' >/dev/null 2>&1; then
+              echo "$service is not part of this environment; skipped"
+              continue
+            fi
+            gcloud run deploy "$service" --region "$REGION" --image "$(jq -r --arg t "$target" '.[$t]' <<< "$IMAGES")" \
+              --no-traffic --tag "$tag" --quiet
+          done
+      - uses: astral-sh/setup-uv@caf0cab7a618c569241d31dcd442f54681755d39 # v3
+      - name: Smoke test the new revisions
+        # Sign-in, upload, ask, cited answer, expense claim, approval, ERP (scripts/smoke_cloud.py),
+        # against the new revisions' tagged URLs, with the environment's two smoke accounts.
+        env:
+          SMOKE_ADMIN_EMAIL: ${{ vars.SMOKE_ADMIN_EMAIL }}
+          SMOKE_ADMIN_PASSWORD: ${{ secrets.SMOKE_ADMIN_PASSWORD }}
+          SMOKE_EMPLOYEE_EMAIL: ${{ vars.SMOKE_EMPLOYEE_EMAIL }}
+          SMOKE_EMPLOYEE_PASSWORD: ${{ secrets.SMOKE_EMPLOYEE_PASSWORD }}
+          BOOTSTRAP: ${{ inputs.bootstrap }}
+        run: |
+          tag="sha-${SHA:0:7}"
+          url() { gcloud run services describe "nexusai-$1-$SUFFIX" --region "$REGION" --format json \
+            | jq -r --arg tag "$tag" '.status.traffic[] | select(.tag == $tag) | .url'; }
+          api=$(url api)
+          ui=$(url ui)
+          if [ "$BOOTSTRAP" = true ]; then
+            echo "::warning::bootstrap deploy: readiness and UI checks only"
+            curl -fsS --retry 5 --retry-all-errors "$api/health/ready"
+            test "$(curl -s -o /dev/null -w '%{http_code}' "$ui/login")" = 200
+          else
+            scripts/smoke_cloud.sh run "$api" --ui "$ui"
+          fi
+      - name: Move traffic to the new revisions
+        run: |
+          for target in api ui mock-erp; do
+            service="nexusai-$target-$SUFFIX"
+            gcloud run services describe "$service" --region "$REGION" --format 'value(name)' >/dev/null 2>&1 || continue
+            gcloud run services update-traffic "$service" --region "$REGION" --to-tags "sha-${SHA:0:7}=100" --quiet
+          done
+      - name: Worker
+        run: |
+          gcloud run worker-pools deploy "nexusai-worker-$SUFFIX" --region "$REGION" \
+            --image "$(jq -r .worker <<< "$IMAGES")" --quiet

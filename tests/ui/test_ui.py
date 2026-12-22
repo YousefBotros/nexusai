@@ -99,6 +99,13 @@ async def _answer_with_source(api: Setup, answer: str) -> None:
 # --- sessions, cookies, CSRF ---------------------------------------------------------------
 
 
+async def test_the_liveness_probe_answers_without_a_session(ui: Ui) -> None:
+    resp = await ui.http.get("/health/live")
+
+    assert resp.status_code == 200 and resp.json() == {"status": "ok"}
+    assert "set-cookie" not in resp.headers
+
+
 async def test_the_session_cookie_is_httponly_and_samesite_strict(ui: Ui) -> None:
     resp = await ui.http.get("/login")
 

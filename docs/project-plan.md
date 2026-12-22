@@ -486,22 +486,22 @@ Request → classify → retrieve applicable policy → extract requirements
 **Goal:** One-command, repeatable, rollback-able deployment.
 
 **Tasks**
-- [ ] **Docker:** multi-stage builds, slim base image, non-root user, pinned dependencies, healthcheck, separate targets for API, worker, UI, mock ERP.
-- [ ] **Compose:** `dev`, `test`, and `prod-like` configurations.
-- [ ] **CI pipeline (GitHub Actions):**
+- [x] **Docker:** multi-stage builds, slim base image, non-root user, pinned dependencies, healthcheck, separate targets for API, worker, UI, mock ERP. *(P10-01: `infra/docker/Dockerfile`; uid 10001, read-only code, allowlist build context; Trivy: no fixable HIGH/CRITICAL.)*
+- [x] **Compose:** `dev`, `test`, and `prod-like` configurations. *(P10-01: `docker-compose.prod.yml`, hardened, run and smoke-tested in CI.)*
+- [x] **CI pipeline (GitHub Actions):** *(P10-02: pip-audit, Trivy, image builds, Compose smoke, Terraform checks; `deploy.yml` gated by `DEPLOY_ENABLED`.)*
   `lint → type-check → unit tests → integration tests (service containers) → eval smoke gate → security scan (pip-audit, container scan such as Trivy) → build images → push to Artifact Registry → deploy to staging → smoke tests → (manual approval) → production`.
-- [ ] **Secrets:** GCP Secret Manager; no secrets in images, repo, or CI logs; GitHub → GCP via **Workload Identity Federation** (no long-lived keys).
-- [ ] **Terraform:** remote state (GCS bucket), modules for Cloud Run services, Cloud SQL (Postgres), Artifact Registry, Secret Manager, service accounts with least-privilege IAM, networking, budget alerts.
-- [ ] **Hosting decisions (ADR-18):**
+- [x] **Secrets:** GCP Secret Manager; no secrets in images, repo, or CI logs; GitHub → GCP via **Workload Identity Federation** (no long-lived keys).
+- [x] **Terraform:** remote state (GCS bucket), modules for Cloud Run services, Cloud SQL (Postgres), Artifact Registry, Secret Manager, service accounts with least-privilege IAM, networking, budget alerts.
+- [x] **Hosting decisions (ADR-18):** *(ADR-0017, ADR-0018; Redis self-hosted next to Qdrant, AMD-056, to confirm at P10-06.)*
   - Postgres → Cloud SQL.
   - Qdrant → Qdrant Cloud (free/low tier) or a small VM.
   - Redis → managed Redis (Memorystore is relatively expensive; evaluate a cheaper managed option).
   - Celery workers → Cloud Run is built for request-driven services, so choose deliberately: a Cloud Run worker/always-on-CPU configuration or a small VM. Document the reasoning.
-- [ ] **Migrations:** Alembic runs as a pre-deploy job (e.g., Cloud Run Job); deploys abort if migration fails.
-- [ ] **Deploy safety:** health-check gated rollout, traffic split for canary, **documented one-command rollback** to the previous revision; rehearse it.
-- [ ] **Environments:** `staging` and `prod` configs (can share a project with separate services if cost-constrained).
-- [ ] **Cost control:** budget alert, scale-to-zero where possible, a `terraform destroy` path for demos.
-- [ ] **Post-deploy smoke test:** login → upload → ask → cited answer → run workflow → approve.
+- [x] **Migrations:** Alembic runs as a pre-deploy job (e.g., Cloud Run Job); deploys abort if migration fails.
+- [ ] **Deploy safety:** health-check gated rollout, traffic split for canary, **documented one-command rollback** to the previous revision; rehearse it. *(P10-02/05: smoke-gated no-traffic rollout instead of a percentage canary, AMD-055; `scripts/rollback_cloud.sh`. The rehearsal needs the live deployment, P10-06.)*
+- [x] **Environments:** `staging` and `prod` configs (can share a project with separate services if cost-constrained).
+- [x] **Cost control:** budget alert, scale-to-zero where possible, a `terraform destroy` path for demos. *(Plus `parked`, ADR-0018.)*
+- [ ] **Post-deploy smoke test:** login → upload → ask → cited answer → run workflow → approve. *(P10-05: `scripts/smoke_cloud.py`, tested against a scripted API; the live run is P10-06.)*
 
 **Exit criteria:** merging to `main` deploys automatically to staging; promotion to prod is gated; a bad release is rolled back in under 5 minutes; the live URL passes the smoke test.
 
