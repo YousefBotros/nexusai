@@ -24,8 +24,8 @@ This brief is large. These rules keep it finishable.
 4. **Evaluation starts in Phase 2, not Phase 7.** Build the golden dataset while you ingest documents. Every RAG change from Phase 3 onward is measured against it. Phase 7 formalizes it.
 5. **Depth in one domain beats breadth.** Pick one demo domain (Section 4) and make it excellent.
 6. **Mock the outside world, make the core real.** Use a mock ERP/expense API; keep retrieval, agents, security, and evaluation genuinely engineered.
-7. **Write ADRs as you decide**, not at the end (Section 6). They become your interview talking points.
-8. **Keep an experiment log** (`docs/experiments.md`): config → metrics table. "Hybrid + rerank improved Recall@5 from 0.71 to 0.88" is the sentence that wins interviews.
+7. **Write ADRs as you decide**, not at the end (Section 6).
+8. **Keep an experiment log** (`docs/experiments.md`): config → metrics table. "Hybrid + rerank improved Recall@5 from 0.71 to 0.88" is the kind of result to record.
 9. **Control cost.** Use Gemini's cheaper/free tiers for development, cache aggressively, run only a small eval subset in CI.
 
 ---
@@ -34,7 +34,7 @@ This brief is large. These rules keep it finishable.
 
 | Tier | Meaning | Contents |
 |------|---------|----------|
-| **Tier 1 — Must ship** | The defensible core. If only this exists, the project still works in interviews. | Ingestion pipeline · Hybrid RAG + rerank + citations · LangGraph agent with HITL · Reimbursement workflow · JWT + RBAC + tenant isolation · Core guardrails · Eval framework with metrics · Structured logs + Prometheus/Grafana basics · Docker + CI · Deployed on Cloud Run |
+| **Tier 1 — Must ship** | The defensible core. If only this exists, the project still works end to end. | Ingestion pipeline · Hybrid RAG + rerank + citations · LangGraph agent with HITL · Reimbursement workflow · JWT + RBAC + tenant isolation · Core guardrails · Eval framework with metrics · Structured logs + Prometheus/Grafana basics · Docker + CI · Deployed on Cloud Run |
 | **Tier 2 — Should ship** | What makes it "enterprise-grade". | Full OpenTelemetry tracing · Sentry · LangSmith dashboards · Circuit breakers + provider fallback · Second workflow · Locust load report · Terraform · Backup/restore drill · Prompt-injection red-team suite |
 | **Tier 3 — Stretch** | Impressive if time allows. | Semantic cache · Contextual retrieval · External OAuth IdP (Google/Keycloak) · WebSockets · Multi-agent supervisor pattern · Near-duplicate detection · Postgres Row-Level Security |
 
@@ -57,7 +57,7 @@ If a phase falls behind, cut from Tier 3 first, then Tier 2 (see Section 12).
 | 8 | Observability & Monitoring | 18–19 | Traces, metrics, dashboards, cost tracking, alerts | 1–2 |
 | 9 | Reliability & Scalability | 20–21 | Caching, retries, breakers, fallback, DLQ, backup, chaos tests | 2 |
 | 10 | Docker, CI/CD & Cloud | 22–23 | Terraform, Cloud Run deployment, rollback, smoke tests | 1–2 |
-| 11 | Finalization & Interview Prep | 24 | Docs, reports, demo video, interview pack | 1 |
+| 11 | Finalization | 24 | Docs, reports, demo video | 1 |
 
 > Docker Compose and a basic GitHub Actions pipeline start in **Phase 0/1**. Phase 10 only adds cloud deployment, Terraform, and release automation.
 
@@ -206,8 +206,6 @@ Write one short ADR (Context → Options → Decision → Consequences) per item
 
 **Exit criteria:** a user from Org A can register, log in, and call a protected endpoint; a repository query without `org_id` is impossible by design (test proves it); CI runs migrations + tests green.
 
-**Interview angle:** layered architecture, dependency injection, why tenant scoping lives in the repository base class.
-
 ---
 
 ## Phase 2 — Document Ingestion & Processing *(Weeks 4–5)*
@@ -241,8 +239,6 @@ Upload → Store file → Create document/version/job → [Celery]
 **Deliverables:** ingestion pipeline, status API, seeded corpus indexed for both demo orgs, golden set v0.
 
 **Exit criteria:** bulk-upload the demo corpus; all documents reach `ready`; killing the worker mid-ingestion and restarting it does not duplicate or lose data; re-uploading an unchanged file does nothing.
-
-**Interview angle:** idempotency, versioning without downtime, why deterministic point IDs matter.
 
 ---
 
@@ -282,8 +278,6 @@ Upload → Store file → Create document/version/job → [Celery]
 
 **Exit criteria:** ablation table filled; chosen default config justified in an ADR; unanswerable questions return an abstention; every answer has verifiable citations.
 
-**Interview angle:** why hybrid beats dense alone on policy/ID-heavy text, reranker trade-offs, how you verified citations.
-
 ---
 
 ## Phase 4 — LangGraph Agent Orchestration *(Weeks 9–11)*
@@ -310,8 +304,6 @@ Upload → Store file → Create document/version/job → [Celery]
 - [x] **Tests:** run the graph with a **fake/deterministic LLM** to test routing and state transitions; trajectory tests (expected node/tool sequence for scripted scenarios); interrupt/resume tests.
 
 **Exit criteria:** the same endpoint correctly handles (a) a pure knowledge question, (b) a workflow request that pauses for approval, (c) an ambiguous request that triggers clarification, (d) an out-of-scope request that is refused.
-
-**Interview angle:** why a graph instead of a free-running ReAct loop, how interrupts/checkpoints make HITL reliable.
 
 ---
 
@@ -345,8 +337,6 @@ Upload → Store file → Create document/version/job → [Celery]
 - [x] **Abuse tests:** oversized files, malformed JWTs, replayed/expired tokens, rate-limit bypass attempts. *(`tests/security/test_abuse.py`; JSON body cap added, AMD-038.)*
 
 **Exit criteria:** zero cross-tenant leaks across the test suite; injection suite report generated; every sensitive tool is unreachable without both permission and approval.
-
-**Interview angle:** "authorization is deterministic and enforced before retrieval/execution; guardrails are defense-in-depth, not the security boundary."
 
 ---
 
@@ -507,7 +497,7 @@ Request → classify → retrieve applicable policy → extract requirements
 
 ---
 
-## Phase 11 — Finalization & Interview Prep *(Week 24)*
+## Phase 11 — Finalization *(Week 24)*
 
 **Goal:** Turn a working system into a defensible portfolio piece.
 
@@ -517,9 +507,8 @@ Request → classify → retrieve applicable policy → extract requirements
 - [x] **ADRs:** all 18 completed and cross-linked. *(0001–0018, plus 0020 and 0021; 0019 retired, AMD-010)*
 - [x] **Reports in `docs/reports/`:** evaluation report (ablation + final metrics), load/performance report, security report (isolation + injection results), reliability/chaos report, cost report.
 - [x] **Runbook:** deploy, rollback, restore, rotate secrets, replay dead-letter tasks, investigate an alert.
-- [ ] **Demo:** seeded demo tenants; 5-minute scripted walkthrough (Section 13); 3–5 minute recorded video. *(script in `docs/interview-pack.md` and a 20-second clip in the README; the full video is the owner's)*
-- [ ] **Cleanup:** remove dead code, resolve TODOs, tag `v1.0.0`, write a changelog. *(done except the tag, which waits for the owner's go)*
-- [x] **Resume bullets:** 4–5 quantified bullets drawn from your reports. *(`docs/interview-pack.md`)*
+- [ ] **Demo:** seeded demo tenants; 3–5 minute recorded video. *(a 20-second clip is in the README; the full video is the owner's)*
+- [x] **Cleanup:** remove dead code, resolve TODOs, tag `v1.0.0`, write a changelog.
 
 **Exit criteria:** a stranger can clone the repo, run `make up && make seed`, and complete the demo script using only the README.
 
@@ -713,29 +702,7 @@ Cut in this order — each cut still leaves a coherent, defensible project:
 
 ---
 
-## 13. Interview Readiness
-
-**5-minute demo script**
-1. Show two tenants; log in as an employee of Org A.
-2. Upload a new policy version → watch ingestion status → ask a question → show cited, hybrid-retrieved answer.
-3. Ask a question about a restricted/other-tenant document → show safe refusal and the audit/security event.
-4. Paste a prompt-injection attempt → show it blocked and, even if bypassed, the tool still refuses.
-5. Request a reimbursement → agent retrieves policy, validates, pauses for approval → log in as manager, approve → show ERP submission + audit trail.
-6. Open Grafana + a trace + the cost-per-request panel; show the eval report and CI gate.
-
-**Questions to be able to answer fluently**
-- *RAG:* Why hybrid over dense-only? How did you choose chunk size? How do you verify citations? What did reranking cost and gain?
-- *Agents:* Why LangGraph over a plain ReAct loop? How does HITL survive a restart? How do you prevent runaway loops?
-- *Security:* How do you guarantee tenant isolation? What happens if prompt injection fully succeeds? Where is the authorization boundary?
-- *Evaluation:* How do you know the system got better? How did you validate your LLM judge? What does the CI gate check?
-- *Reliability:* What happens when Qdrant/LLM/Redis is down? How do you avoid double submission? What's your DLQ story given Redis?
-- *Cost/ops:* What does a request cost? How would you scale 10×? How do you roll back?
-
-**Resume bullet formula:** *Action + technique + measurable result* — e.g., "Raised Recall@5 from X to Y by combining hybrid retrieval and Jina reranking, validated on a 150-question golden set with a CI regression gate."
-
----
-
-## 14. First 7 Days (Concrete Start)
+## 13. First 7 Days (Concrete Start)
 
 | Day | Focus |
 |-----|-------|
@@ -749,7 +716,7 @@ Cut in this order — each cut still leaves a coherent, defensible project:
 
 ---
 
-## 15. Master Checklist (Progress Tracker)
+## 14. Master Checklist (Progress Tracker)
 
 - [x] Phase 0 — Setup & Foundations
 - [x] Phase 1 — Backend Foundation & Database
@@ -762,6 +729,6 @@ Cut in this order — each cut still leaves a coherent, defensible project:
 - [x] Phase 8 — Observability & Monitoring
 - [x] Phase 9 — Reliability & Scalability
 - [ ] Phase 10 — Docker, CI/CD & Cloud Deployment *(prepared and tested; live rollout P10-06 on hold: no billing account)*
-- [ ] Phase 11 — Finalization & Interview Prep
+- [x] Phase 11 — Finalization *(v1.0.0, 2026-12-22; the full demo video is the owner's)*
 
-> **Status (2026-12-22):** Phases 0–9 done; Phase 10 prepared; Phase 11 in progress (interview pack and the `v1.0.0` tag remain).
+> **Status (2026-12-22):** v1.0.0 released. Phases 0–9 and 11 done; Phase 10 prepared and tested, its live rollout (P10-06) closed as not planned for lack of a billing account.

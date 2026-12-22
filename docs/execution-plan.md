@@ -29,7 +29,7 @@
 
 **Escalation.** H fails twice → the same brief goes to S. S fails twice → Opus diagnoses with `diagnosing-bugs`. The owner is only contacted for the stop conditions: unclear or conflicting requirements, auth/tenant/migration/public-API changes beyond this plan, a new dependency not listed in D1, credentials or billing, a big architecture change, or a risk of losing work.
 
-**Phase end.** Full test suite plus `debate-review --local` (Sonnet main, Opus challenger), fix what's real, update docs and the master-plan checkboxes, then a phase summary for the owner: what was built, checks passed, what's incomplete, interview talking points. "Go" means merge into `main` (no rebase) and push.
+**Phase end.** Full test suite plus `debate-review --local` (Sonnet main, Opus challenger), fix what's real, update docs and the master-plan checkboxes, then a phase summary for the owner: what was built, checks passed, what's incomplete. "Go" means merge into `main` (no rebase) and push.
 
 ### Where tickets live
 
@@ -69,7 +69,7 @@ Every ticket is a GitHub Issue in `YousefBotros/nexusai` (#4–#68). The title s
 | **D5** | **Backup LLM provider:** none. If Gemini is down, the answer degrades to "retrieved passages + notice" (the plan's own degradation rule). A second provider adds a key, a bill and a second output-schema path. | No second provider. Interface stays provider-neutral so one can be added later. |
 | **D6** | **LLM judge for generation metrics (Phase 7):** ~~`gemini-2.5-pro`~~ retired. Now the strongest free-tier flash model with a strict rubric, validated against ~15 hand-labelled answers (AMD-027). No RAGAS. |
 | **D7** | **Golden set size:** grow v0 (40) to **v1 ≈ 90** items (the cut list's floor is 80). Sonnet drafts from the corpus, Opus reviews every item, you spot-check 15. | Yes. |
-| **D8** | **Streaming design:** answers are verified *after* generation (citation check), so streaming raw tokens would show unverified text. SSE streams **stage events** (`rewrite`, `retrieve`, `rerank`, `generate`) and then the **verified answer** with citations as the final event. | Yes. Recorded in ADR-0020; a good interview point ("we chose verifiability over time-to-first-token"). |
+| **D8** | **Streaming design:** answers are verified *after* generation (citation check), so streaming raw tokens would show unverified text. SSE streams **stage events** (`rewrite`, `retrieve`, `rerank`, `generate`) and then the **verified answer** with citations as the final event. | Yes. Recorded in ADR-0020 ("we chose verifiability over time-to-first-token"). |
 | **D9** | **Rate limiter when Redis is down:** fail **open** for read/chat endpoints (log a security event), fail **closed** for upload and workflow submission. | Yes. |
 
 ---
@@ -216,7 +216,7 @@ Each ticket lists acceptance criteria (AC). "Tests" always means new tests that 
 | P11-01 | README rewrite (problem, architecture diagram, quick start, headline metrics); `docs/architecture.md` with Mermaid C4 diagrams; `docs/api.md`. | H | |
 | P11-02 | Reports from real outputs only: evaluation, security, load, reliability, cost. | S | |
 | P11-03 | Runbook, changelog, remove dead code and TODOs, tick the master plan, tag `v1.0.0` (on owner "go"). | H | |
-| P11-04 | Interview pack: 5-minute demo script, Q&A crib sheet, 4–5 resume bullets using the measured numbers. | O | |
+| P11-04 | Owner's demo preparation, kept outside the repository. | O | |
 
 The demo video is recorded by the owner.
 
