@@ -518,7 +518,7 @@ Request → classify → retrieve applicable policy → extract requirements
 - [x] **Reports in `docs/reports/`:** evaluation report (ablation + final metrics), load/performance report, security report (isolation + injection results), reliability/chaos report, cost report.
 - [x] **Runbook:** deploy, rollback, restore, rotate secrets, replay dead-letter tasks, investigate an alert.
 - [ ] **Demo:** seeded demo tenants; 5-minute scripted walkthrough (Section 13); 3–5 minute recorded video. *(script in `docs/interview-pack.md` and a 20-second clip in the README; the full video is the owner's)*
-- [ ] **Cleanup:** remove dead code, resolve TODOs, tag `v1.0.0`, write a changelog. *(done except the tag, which waits for the owner's go)*
+- [x] **Cleanup:** remove dead code, resolve TODOs, tag `v1.0.0`, write a changelog.
 - [x] **Resume bullets:** 4–5 quantified bullets drawn from your reports. *(`docs/interview-pack.md`)*
 
 **Exit criteria:** a stranger can clone the repo, run `make up && make seed`, and complete the demo script using only the README.
@@ -762,6 +762,6 @@ Cut in this order — each cut still leaves a coherent, defensible project:
 - [x] Phase 8 — Observability & Monitoring
 - [x] Phase 9 — Reliability & Scalability
 - [ ] Phase 10 — Docker, CI/CD & Cloud Deployment *(prepared and tested; live rollout P10-06 on hold: no billing account)*
-- [ ] Phase 11 — Finalization & Interview Prep
+- [x] Phase 11 — Finalization & Interview Prep *(v1.0.0, 2026-12-22; the full demo video is the owner's)*
 
-> **Status (2026-12-22):** Phases 0–9 done; Phase 10 prepared; Phase 11 in progress (interview pack and the `v1.0.0` tag remain).
+> **Status (2026-12-22):** v1.0.0 released. Phases 0–9 and 11 done; Phase 10 prepared and tested, its live rollout (P10-06) closed as not planned for lack of a billing account.

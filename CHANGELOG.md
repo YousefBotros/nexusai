@@ -4,7 +4,7 @@ All notable changes, newest first. The project follows the phases of
 [docs/project-plan.md](docs/project-plan.md); each entry names the phase it closes. Deviations
 from the plan are recorded in [docs/plan-amendments.md](docs/plan-amendments.md).
 
-## [Unreleased]: Phase 11, finalization
+## [1.0.0] 2026-12-22: Phase 11, finalization
 
 - README: a 20-second demo, screenshots of the ask → claim → approve → ERP journey, measured
   results, an architecture diagram, tech choices and local "try it" steps.
