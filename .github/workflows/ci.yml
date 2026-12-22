@@ -8,6 +8,12 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Actions are pinned to commit SHAs (P10-02): a moved tag cannot change what runs here.
+
 jobs:
   checks:
     runs-on: ubuntu-latest
@@ -26,8 +32,8 @@ jobs:
       DATABASE_URL: postgresql+asyncpg://nexus:nexus@localhost:5432/nexusai
       TEST_DATABASE_URL: postgresql+asyncpg://nexus:nexus@localhost:5432/nexusai_test
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v3
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: astral-sh/setup-uv@caf0cab7a618c569241d31dcd442f54681755d39 # v3
         with:
           enable-cache: true
       - run: uv python install 3.12
@@ -50,3 +56,90 @@ jobs:
         run: uv run pytest --cov=nexusai --cov-report=term-missing --cov-report=json
       - name: Coverage floors (80% on services, security, rag, workflows)
         run: uv run python scripts/check_coverage.py coverage.json
+
+  dependency-audit:
+    # Known vulnerabilities in the locked runtime dependencies (P10-02). The lockfile is exported
+    # with hashes and audited as-is: nothing is resolved or installed.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: astral-sh/setup-uv@caf0cab7a618c569241d31dcd442f54681755d39 # v3
+      - name: Export the locked runtime dependencies
+        run: uv export --frozen --no-dev --no-emit-project --format requirements-txt -o requirements.lock.txt
+      - name: pip-audit
+        run: uvx pip-audit==2.10.1 --strict --disable-pip --require-hashes -r requirements.lock.txt
+
+  images:
+    # Builds the four production images, scans them, and runs the production Compose stack on
+    # them with throwaway secrets (P10-01, P10-02). Nothing is pushed from CI.
+    runs-on: ubuntu-latest
+    env:
+      TRIVY_IMAGE: aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build
+        run: |
+          for target in api worker ui mock-erp; do
+            docker buildx build -f infra/docker/Dockerfile --target "$target" \
+              --cache-from type=gha,scope=images --cache-to type=gha,scope=images,mode=max \
+              --load -t "nexusai-$target:ci" .
+          done
+      - name: Trivy (fixable HIGH and CRITICAL fail the build)
+        run: |
+          mkdir -p "$RUNNER_TEMP/trivy-cache"
+          for target in api worker ui mock-erp; do
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+              -v "$RUNNER_TEMP/trivy-cache:/root/.cache/trivy" "$TRIVY_IMAGE" image \
+              --quiet --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 \
+              "nexusai-$target:ci"
+          done
+      - name: Throwaway secrets for the Compose smoke test
+        run: |
+          gen() { python3 -c "import secrets; print(secrets.token_hex(24))"; }
+          {
+            for name in POSTGRES_PASSWORD REDIS_PASSWORD QDRANT_API_KEY JWT_SECRET_KEY ERP_API_KEY METRICS_TOKEN; do
+              echo "$name=$(gen)"
+            done
+            echo "GEMINI_API_KEY=unused"
+            echo "JINA_API_KEY=unused"
+            echo "IMAGE_TAG=ci"
+          } > .env.prod
+      - name: Production Compose stack comes up healthy
+        run: docker compose -f docker-compose.prod.yml --env-file .env.prod --profile demo up -d --no-build --wait --wait-timeout 180
+      - name: Smoke test
+        run: scripts/smoke_compose.sh
+      - name: Logs on failure
+        if: failure()
+        run: docker compose -f docker-compose.prod.yml --env-file .env.prod --profile demo logs --no-color --tail 200
+      - name: Tear down
+        if: always()
+        run: |
+          docker compose -f docker-compose.prod.yml --env-file .env.prod --profile demo down -v || true
+          rm -f .env.prod
+
+  terraform:
+    # Infrastructure code (P10-03): formatting, validity, the mocked-provider tests and a
+    # misconfiguration scan. No credentials: nothing here talks to Google Cloud.
+    runs-on: ubuntu-latest
+    env:
+      TRIVY_IMAGE: aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+      - name: terraform fmt
+        run: terraform -chdir=infra/terraform fmt -recursive -check -diff
+      - name: terraform validate and test
+        run: |
+          for root in shared environment; do
+            terraform -chdir="infra/terraform/$root" init -backend=false -input=false -lockfile=readonly
+            terraform -chdir="infra/terraform/$root" validate
+            terraform -chdir="infra/terraform/$root" test
+          done
+      - name: Trivy misconfiguration scan (HIGH and CRITICAL fail the build)
+        run: |
+          docker run --rm -v "$PWD/infra/terraform:/src:ro" "$TRIVY_IMAGE" config \
+            --quiet --severity HIGH,CRITICAL --skip-dirs '**/.terraform' --exit-code 1 /src

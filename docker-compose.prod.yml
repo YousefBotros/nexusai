@@ -1,0 +1,159 @@
+# Production-like stack (P10-01): the four images, built locally, with their own Postgres,
+# Redis and Qdrant. For a single host, a demo, or rehearsing a release before the cloud.
+#
+#   cp .env.prod.example .env.prod      # fill in every value marked "required"
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod --profile demo up -d  # + mock ERP
+#
+# Hardening on every application container: read-only root filesystem (only /tmp and the upload
+# volume are writable), all Linux capabilities dropped, no privilege escalation, a non-root user
+# (set in the image). The data stores are on an internal network with no published ports, and
+# Redis and Qdrant require a password. Migrations run once, before the API starts; a failed
+# migration keeps the API down.
+
+name: nexusai-prod
+
+# Hardening for every application container, with no settings: the UI and mock ERP use only
+# this, so they never receive the backend's secrets from .env.prod.
+x-hardened: &hardened
+  read_only: true
+  tmpfs:
+    - /tmp
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+
+# The API, worker and migration job: hardening plus .env.prod and the backend settings.
+x-app: &app
+  <<: *hardened
+  env_file:
+    - path: .env.prod
+      required: true
+  environment: &app-env
+    APP_ENV: prod
+    DATABASE_URL: postgresql+asyncpg://nexus:${POSTGRES_PASSWORD:?required in .env.prod}@postgres:5432/nexusai
+    REDIS_URL: redis://:${REDIS_PASSWORD:?required in .env.prod}@redis:6379/0
+    QDRANT_URL: http://qdrant:6333
+    QDRANT_API_KEY: ${QDRANT_API_KEY:?required in .env.prod}
+    SECURITY_STATE_BACKEND: redis
+    STORAGE_ROOT: /data/storage
+    ERP_BASE_URL: ${ERP_BASE_URL:-http://mock-erp:8100}
+  networks: [stores]
+
+x-build: &build
+  context: .
+  dockerfile: infra/docker/Dockerfile
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: nexus
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?required in .env.prod}
+      POSTGRES_DB: nexusai
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nexus -d nexusai"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+    networks: [stores]
+
+  redis:
+    image: redis:7-alpine
+    # The password comes from the environment, not the command line, so `ps` does not show it.
+    command: ["sh", "-c", "exec redis-server --requirepass \"$$REDIS_PASSWORD\" --appendonly yes"]
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" --no-auth-warning ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?required in .env.prod}
+    restart: unless-stopped
+    networks: [stores]
+
+  qdrant:
+    image: qdrant/qdrant:v1.12.4
+    environment:
+      QDRANT__SERVICE__API_KEY: ${QDRANT_API_KEY:?required in .env.prod}
+    volumes: [qdrantdata:/qdrant/storage]
+    healthcheck:
+      # the qdrant image has no curl/wget, so probe the TCP port with bash
+      test: ["CMD-SHELL", "bash -c ':> /dev/tcp/127.0.0.1/6333'"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+    networks: [stores]
+
+  migrate:
+    <<: *app
+    image: ${IMAGE_PREFIX:-nexusai}-api:${IMAGE_TAG:-local}
+    build: {<<: *build, target: api}
+    command: ["alembic", "upgrade", "head"]
+    restart: "no"
+    healthcheck: {disable: true}
+    depends_on:
+      postgres: {condition: service_healthy}
+
+  api:
+    <<: *app
+    image: ${IMAGE_PREFIX:-nexusai}-api:${IMAGE_TAG:-local}
+    build: {<<: *build, target: api}
+    ports: ["127.0.0.1:${API_PORT:-8000}:8000"]
+    volumes: [uploads:/data/storage]
+    networks: [stores, edge]  # edge: the providers (Gemini, Jina) and the UI
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+      qdrant: {condition: service_healthy}
+
+  worker:
+    <<: *app
+    image: ${IMAGE_PREFIX:-nexusai}-worker:${IMAGE_TAG:-local}
+    build: {<<: *build, target: worker}
+    environment:
+      <<: *app-env
+      WORKER_BEAT: "1"  # the only worker here, so it runs the periodic dispatcher (ADR-0017)
+    volumes: [uploads:/data/storage]
+    networks: [stores, edge]  # edge: Jina, for embeddings
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+      qdrant: {condition: service_healthy}
+
+  ui:
+    <<: *hardened
+    image: ${IMAGE_PREFIX:-nexusai}-ui:${IMAGE_TAG:-local}
+    build: {<<: *build, target: ui}
+    environment:
+      UI_ENV: prod
+      UI_API_BASE_URL: http://api:8000
+      UI_COOKIE_SECURE: "true"
+    ports: ["127.0.0.1:${UI_PORT:-8200}:8200"]
+    networks: [edge]
+    depends_on:
+      api: {condition: service_healthy}
+
+  mock-erp:
+    <<: *hardened
+    image: ${IMAGE_PREFIX:-nexusai}-mock-erp:${IMAGE_TAG:-local}
+    build: {<<: *build, target: mock-erp}
+    profiles: [demo]
+    networks: [edge]
+    environment:
+      MOCK_ERP_API_KEYS: ${ERP_API_KEY:?required in .env.prod}
+
+volumes:
+  pgdata:
+  redisdata:
+  qdrantdata:
+  uploads:
+
+networks:
+  stores:
+    internal: true  # no route in or out: the data stores are reachable only by the services
+  edge:
